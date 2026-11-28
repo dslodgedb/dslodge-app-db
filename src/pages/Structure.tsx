@@ -321,7 +321,7 @@ function Laundry({ lodgeId }: { lodgeId: string }) {
   );
 }
 
-type HouseRow = { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; active: boolean };
+type HouseRow = { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; active: boolean; report_prefix: string };
 
 function Houses() {
   const { t } = useI18n();
@@ -331,7 +331,7 @@ function Houses() {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("lodges").select("id, name, short_name, has_dinner, has_laundry, active").order("created_at");
+    const { data } = await supabase.from("lodges").select("id, name, short_name, has_dinner, has_laundry, active, report_prefix").order("created_at");
     setHouses((data ?? []) as HouseRow[]);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -392,7 +392,7 @@ function AddHouse({ onClose, onDone }: { onClose: () => void; onDone: () => Prom
   );
 }
 
-function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean } }) {
+function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; report_prefix?: string } }) {
   const { t } = useI18n();
   const { refresh } = useAuth();
   const toast = useToast();
@@ -400,9 +400,14 @@ function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: s
   const [short, setShort] = useState(lodge.short_name);
   const [dinner, setDinner] = useState(lodge.has_dinner);
   const [laundry, setLaundry] = useState(lodge.has_laundry);
+  const [prefix, setPrefix] = useState(lodge.report_prefix ?? "");
   const [error, setError] = useState<string | null>(null);
   async function save() {
     setError(null);
+    if (lodge.report_prefix !== undefined && prefix !== lodge.report_prefix) {
+      const { error: pe } = await supabase.rpc("set_lodge_report_prefix", { p_lodge: lodge.id, p_prefix: prefix });
+      if (pe) return setError(t(errorKey(pe)));
+    }
     const { error: e } = await supabase.rpc("update_lodge", { p_lodge: lodge.id, p_name: name, p_short_name: short, p_has_dinner: dinner, p_has_laundry: laundry });
     if (e) return setError(t(errorKey(e)));
     await refresh?.();
@@ -414,6 +419,9 @@ function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: s
       <div className="system-fields">
         <label className="filter-field"><span>{t("structure.name")}</span><input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
         <label className="filter-field"><span>{t("structure.shortName")}</span><input value={short} maxLength={30} onChange={(e) => setShort(e.target.value)} /></label>
+        {lodge.report_prefix !== undefined && (
+          <label className="filter-field"><span>{t("report.prefix")}</span><input value={prefix} maxLength={3} onChange={(e) => setPrefix(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} aria-describedby="prefix-hint" /><small id="prefix-hint" className="hint">{t("report.prefixHint")}</small></label>
+        )}
       </div>
       <label className="switch-row"><span>{t("structure.dinner")}</span><input type="checkbox" role="switch" checked={dinner} onChange={(e) => setDinner(e.target.checked)} aria-label={t("structure.dinner")} /></label>
       <label className="switch-row"><span>{t("structure.laundry")}</span><input type="checkbox" role="switch" checked={laundry} onChange={(e) => setLaundry(e.target.checked)} aria-label={t("structure.laundry")} /></label>
