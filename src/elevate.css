@@ -340,3 +340,5 @@ a { transition:color 140ms var(--ios-ease), opacity 140ms }
 .timeline-item.is-attention, .attention-item { box-shadow:inset 3px 0 0 var(--danger, #b3261e) }
 .attention-box { border:1px solid var(--danger, #b3261e);border-radius:14px;padding:.75rem 1rem;display:grid;gap:.5rem }
 .attention-item { display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.5rem .75rem;border-radius:10px }
+.report-lookup { display:flex;gap:.5rem;align-items:center;flex-wrap:wrap }
+.report-lookup input { width:11rem;font-family:var(--font-mono, ui-monospace, monospace);text-transform:uppercase }
