@@ -50,7 +50,9 @@ Deno.serve(async (req) => {
   const ids = (recipients ?? []) as string[];
   if (ids.length === 0) return Response.json({ sent: 0 });
   const { data: lodge } = n.lodge_id ? await admin.from("lodges").select("short_name").eq("id", n.lodge_id).single() : { data: null };
-  const msg = message(n.kind, n.payload ?? {}, lodge?.short_name ?? "");
+  const raw = message(n.kind, n.payload ?? {}, lodge?.short_name ?? "");
+  const code = (n.payload as { report_code?: string } | null)?.report_code;
+  const msg = code ? { ...raw, title: `${code} · ${raw.title}` } : raw;
   const { data: subs } = await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("staff_id", ids);
 
   let sent = 0;
