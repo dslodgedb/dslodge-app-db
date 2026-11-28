@@ -50,6 +50,7 @@ create table public.report_counters (
 );
 alter table public.report_counters enable row level security;
 revoke all on public.report_counters from anon, authenticated;
+create policy house_scope on public.report_counters as restrictive for select to authenticated using (lodge_id is null or public.can_see_lodge(lodge_id));
 
 create or replace function public.next_report_code(p_lodge uuid) returns text
 language plpgsql security definer set search_path = public as $$
