@@ -1301,6 +1301,8 @@ const enIE = {
     nightStart: "Night shift starts",
     sSecurity: "Security",
     sSecurityHint: "Protects shared computers.",
+    sReports: "Report codes",
+    sReportsHint: "How long an existing report can be reused for a Warning, and whether the Warning code must be retyped.",
     idleMinutes: "Sign out after inactivity (minutes)",
     thisDevice: "Notifications on this device",
     needsInstall: "On iPhone: Share → Add to Home Screen, then open the app from its icon.",

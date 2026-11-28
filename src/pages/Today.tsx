@@ -12,6 +12,7 @@ import { HomeDashboard } from "@/components/HomeDashboard";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { PresenceAlertCard } from "@/components/PresenceAlertCard";
 import { PendingTile } from "@/components/PendingTile";
+import { AttentionTile } from "@/components/AttentionTile";
 
 export function Today() {
   const { t, locale } = useI18n();
@@ -116,6 +117,7 @@ export function Today() {
 
       <div className="bento">
         <PresenceAlertCard />
+        <AttentionTile />
         <PendingTile />
       </div>
 
