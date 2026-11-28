@@ -34,6 +34,18 @@ export function notificationText(
   lodgeName: (id: string | null) => string,
 ): string {
   const p = n.payload as Record<string, string | number>;
+  const code = p.report_code ? `${p.report_code} · ` : "";
+  return code + notificationBody(n.kind, p, n.lodge_id, t, lodgeName);
+}
+
+function notificationBody(
+  kind: NotificationRow["kind"],
+  p: Record<string, string | number>,
+  lodge_id: string | null,
+  t: (key: MessageKey, vars?: Vars) => string,
+  lodgeName: (id: string | null) => string,
+): string {
+  const n = { kind, lodge_id };
   switch (n.kind) {
     case "fridge_out_of_range":
       return t("notifications.fridge_out_of_range", { lodge: lodgeName(n.lodge_id), fridge: String(p.fridge_name ?? "Fridge"), temperature: p.temperature, min: p.min, max: p.max });

@@ -7,7 +7,7 @@ import { errorKey } from "./errors";
 
 const INTERNAL = new Set([
   "invalid_priority", "invalid_warning_type", "invalid_slot", "invalid_round_slot", "invalid_quantities",
-  "invalid_performer", "audit_log_is_immutable", "not_required", "password_session_required",
+  "invalid_performer", "audit_log_is_immutable", "report_code_immutable", "not_required", "password_session_required",
 ]);
 
 function codes(): string[] {

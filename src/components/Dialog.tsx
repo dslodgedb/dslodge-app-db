@@ -11,12 +11,15 @@ export function Dialog({
   children,
   footer,
   wide,
+  locked,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** Sem botão de fechar, Esc nem clique fora: só fecha pela própria ação do diálogo. */
+  locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [closing, setClosing] = useState(false);
@@ -32,10 +35,10 @@ export function Dialog({
   }, []);
 
   const requestClose = useCallback(() => {
-    if (closing) return;
+    if (closing || locked) return;
     setClosing(true);
     timer.current = window.setTimeout(onClose, CLOSE_MS);
-  }, [closing, onClose]);
+  }, [closing, locked, onClose]);
 
   return (
     <CloseContext.Provider value={requestClose}>
@@ -52,9 +55,11 @@ export function Dialog({
       >
         <header className="dialog-header">
           <h2>{title}</h2>
-          <button type="button" className="icon-button" onClick={requestClose} aria-label="×">
-            <X size={18} aria-hidden="true" />
-          </button>
+          {!locked && (
+            <button type="button" className="icon-button" onClick={requestClose} aria-label="×">
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
         </header>
         <div className="dialog-body">{children}</div>
         {footer && <footer className="dialog-footer">{footer}</footer>}

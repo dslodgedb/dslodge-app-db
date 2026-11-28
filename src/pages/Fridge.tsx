@@ -14,6 +14,7 @@ import { Tabs } from "@/components/Tabs";
 import { Notice } from "@/components/Notice";
 import { CorrectDialog } from "@/components/CorrectDialog";
 import { Skeleton } from "@/components/Skeleton";
+import { ReportCodeDialog } from "@/components/ReportCodeDialog";
 import { useToast } from "@/components/Toast";
 
 type FridgeRow = { id: string; lodge_id: string; name: string; sort_order: number };
@@ -35,6 +36,7 @@ export function Fridge() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [alertReport, setAlertReport] = useState<{ code: string; summary: string } | null>(null);
   const begin = useLatestRequest();
 
   const load = useCallback(async () => {
@@ -68,11 +70,15 @@ export function Fridge() {
     if (parsed === null) return setError(t("fridge.blankHint"));
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.rpc("record_fridge_reading", { p_fridge: fridgeId, p_temperature: parsed, p_note: note });
+    const { data: readingId, error: err } = await supabase.rpc("record_fridge_reading", { p_fridge: fridgeId, p_temperature: parsed, p_note: note });
     setBusy(false);
     if (err) return setError(t(errorKey(err)));
-    if (isOutOfRange(parsed, range.min, range.max)) toast.error(t("fridge.savedAlert"));
-    else toast.success(t("fridge.saved"));
+    if (isOutOfRange(parsed, range.min, range.max)) {
+      toast.error(t("fridge.savedAlert"));
+      const { data: row } = await supabase.from("fridge_readings").select("handover_entries(report_code)").eq("id", readingId as string).limit(1);
+      const code = (row as { handover_entries?: { report_code?: string } | null }[] | null)?.[0]?.handover_entries?.report_code;
+      if (code) setAlertReport({ code, summary: `${fridge?.name ?? ""} · ${parsed.toFixed(1)} °C` });
+    } else toast.success(t("fridge.saved"));
     setValue("");
     setNote("");
     await load();
@@ -176,6 +182,7 @@ export function Fridge() {
           onDone={() => { setCorrecting(null); void load(); }}
         />
       )}
+      {alertReport && <ReportCodeDialog title={t("report.fridgeAlert")} code={alertReport.code} summary={alertReport.summary} onClose={() => setAlertReport(null)} />}
     </section>
   );
 }

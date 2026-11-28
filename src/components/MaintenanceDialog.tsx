@@ -3,6 +3,7 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { formatDateTime } from "@/lib/time";
+import { ReportCodeDialog } from "./ReportCodeDialog";
 import { Dialog, DialogCancel } from "./Dialog";
 import { Notice } from "./Notice";
 import { Tabs } from "./Tabs";
@@ -19,6 +20,7 @@ export function MaintenanceDialog({ lodgeId, onClose, onDone }: { lodgeId: strin
   const [priority, setPriority] = useState<Priority>("normal");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ code: string; summary: string } | null>(null);
   // Mesmo pedido mesmo se o botão for clicado duas vezes (o servidor não duplica).
   const requestKey = useMemo(() => crypto.randomUUID(), []);
 
@@ -26,7 +28,7 @@ export function MaintenanceDialog({ lodgeId, onClose, onDone }: { lodgeId: strin
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.rpc("create_maintenance", {
+    const { data, error: err } = await supabase.rpc("create_maintenance", {
       p_lodge: lodgeId,
       p_location: location,
       p_description: description,
@@ -35,8 +37,12 @@ export function MaintenanceDialog({ lodgeId, onClose, onDone }: { lodgeId: strin
     });
     setBusy(false);
     if (err) return setError(t(errorKey(err)));
-    onDone();
+    const code = (data as { report_code?: string } | null)?.report_code;
+    if (code) setCreated({ code, summary: `${location} — ${description}` });
+    else onDone();
   }
+
+  if (created) return <ReportCodeDialog title={t("report.maintenanceOpened")} code={created.code} summary={created.summary} onClose={onDone} />;
 
   return (
     <Dialog
