@@ -329,3 +329,16 @@ a { transition:color 140ms var(--ios-ease), opacity 140ms }
   .table-cards td.nowrap { white-space: normal; }
   .row-actions { flex-wrap: wrap; }
 }
+
+/* Código de report: selo clicável e destaque */
+.report-code { display:inline-block;font-family:var(--font-mono, ui-monospace, monospace);font-size:.78rem;font-weight:600;letter-spacing:.02em;padding:1px 8px;border-radius:999px;border:1px solid var(--line-strong, currentColor);text-decoration:none;color:inherit;background:var(--surface-2, transparent) }
+.report-code:hover { text-decoration:underline }
+.report-code-big { display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem 1rem;border-radius:12px;border:1px solid var(--line-strong, currentColor);background:var(--surface-2, transparent) }
+.report-code-big code { font-size:1.35rem;font-weight:700;letter-spacing:.04em }
+.report-summary { font-weight:500 }
+.timeline-item.is-highlighted { outline:2px solid var(--accent, currentColor);outline-offset:2px;border-radius:12px }
+.timeline-item.is-attention, .attention-item { box-shadow:inset 3px 0 0 var(--danger, #b3261e) }
+.attention-box { border:1px solid var(--danger, #b3261e);border-radius:14px;padding:.75rem 1rem;display:grid;gap:.5rem }
+.attention-item { display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.5rem .75rem;border-radius:10px }
+.report-lookup { display:flex;gap:.5rem;align-items:center;flex-wrap:wrap }
+.report-lookup input { width:11rem;font-family:var(--font-mono, ui-monospace, monospace);text-transform:uppercase }

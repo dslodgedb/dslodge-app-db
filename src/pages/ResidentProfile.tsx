@@ -11,6 +11,8 @@ import { FreeBedSelect } from "@/components/AdmitDialog";
 import { DateTimeField } from "@/components/DateTimeField";
 import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
+import { ReportCodeDialog } from "@/components/ReportCodeDialog";
+import { ReportCodeLink } from "@/components/ReportCodeLink";
 import { WARNING_LABEL, WarningDialog, type WarningType } from "@/components/WarningDialog";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { Skeleton } from "@/components/Skeleton";
@@ -46,7 +48,7 @@ type Stay = {
 
 type Action = "edit" | "decideOut" | "effectOut" | "transfer" | "warning" | null;
 type ProfileWarning = { id: string; type: WarningType; note: string | null; issued_at: string; active: boolean };
-type ProfileEntry = { id: string; kind: string; body: string; occurred_at: string; status: string; lodge_id: string };
+type ProfileEntry = { id: string; kind: string; body: string; occurred_at: string; status: string; lodge_id: string; report_code: string | null };
 
 export function ResidentProfile() {
   const { id = "" } = useParams();
@@ -72,7 +74,7 @@ export function ResidentProfile() {
       supabase.from("warnings").select("id, type, note, issued_at, active").eq("resident_id", id).order("issued_at", { ascending: false }),
       supabase
         .from("handover_mentions")
-        .select("entry:handover_entries(id, kind, body, occurred_at, status, lodge_id)")
+        .select("entry:handover_entries(id, kind, body, occurred_at, status, lodge_id, report_code)")
         .eq("resident_id", id)
         .limit(50),
     ]);
@@ -92,6 +94,12 @@ export function ResidentProfile() {
   const canWriteHere = !!open && canWriteLodge(open.lodge_id);
   const canEdit = isManagement || !!post;
 
+  const [report, setReport] = useState<{ title: string; code: string; summary?: string } | null>(null);
+  async function reportDone(title: string, data: unknown) {
+    await done(t("residents.saved"));
+    const code = (data as { report_code?: string } | null)?.report_code;
+    if (code) setReport({ title, code, summary: `${resident?.first_name ?? ""} ${resident?.last_name ?? ""}`.trim() });
+  }
   async function done(message: string) {
     setAction(null);
     toast.success(message);
@@ -158,9 +166,9 @@ export function ResidentProfile() {
               {open.status === "out_pending" && canWriteHere && (
                 <button
                   onClick={async () => {
-                    const { error: e } = await supabase.rpc("withdraw_out", { p_stay: open.id });
+                    const { data, error: e } = await supabase.rpc("withdraw_out", { p_stay: open.id });
                     if (e) setError(t(errorKey(e)));
-                    else void done(t("residents.saved"));
+                    else void reportDone(t("report.outWithdrawn"), data);
                   }}
                 >
                   {t("residents.withdrawOut")}
@@ -205,7 +213,7 @@ export function ResidentProfile() {
               {occurrences.map((e) => (
                 <li key={e.id} className={`timeline-item${e.status === "voided" ? " is-voided" : ""}`}>
                   <span className="timeline-time">{formatDateTime(e.occurred_at, locale)}</span>
-                  <div className="timeline-body"><p className="timeline-text">{e.body}</p></div>
+                  <div className="timeline-body">{e.report_code && <ReportCodeLink code={e.report_code} />}<p className="timeline-text">{e.body}</p></div>
                 </li>
               ))}
             </ol>
@@ -256,24 +264,25 @@ export function ResidentProfile() {
         />
       )}
       {action === "edit" && <EditResident resident={resident} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
-      {action === "decideOut" && open && <DecideOut stayId={open.id} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
-      {action === "effectOut" && open && <EffectOut stayId={open.id} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
+      {action === "decideOut" && open && <DecideOut stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone(t("report.cancelled"), d)} />}
+      {action === "effectOut" && open && <EffectOut stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone(t("report.outDone"), d)} />}
+      {report && <ReportCodeDialog title={report.title} code={report.code} summary={report.summary} onClose={() => setReport(null)} />}
       {action === "transfer" && open && <Transfer stay={open} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
     </section>
   );
 }
 
-function useSubmit(onDone: () => void) {
+function useSubmit(onDone: (data?: unknown) => void) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function run(fn: () => PromiseLike<{ error: unknown }>) {
+  async function run(fn: () => PromiseLike<{ data?: unknown; error: unknown }>) {
     setBusy(true);
     setError(null);
-    const { error: e } = await fn();
+    const { data, error: e } = await fn();
     setBusy(false);
     if (e) setError(t(errorKey(e)));
-    else onDone();
+    else onDone(data);
   }
   return { busy, error, run };
 }
@@ -333,7 +342,7 @@ function EditResident({ resident, onClose, onDone }: { resident: Resident; onClo
   );
 }
 
-function DecideOut({ stayId, onClose, onDone }: { stayId: string; onClose: () => void; onDone: () => void }) {
+function DecideOut({ stayId, onClose, onDone }: { stayId: string; onClose: () => void; onDone: (data?: unknown) => void }) {
   const { t } = useI18n();
   const [reason, setReason] = useState("");
   const { busy, error, run } = useSubmit(onDone);
@@ -360,7 +369,7 @@ function DecideOut({ stayId, onClose, onDone }: { stayId: string; onClose: () =>
   );
 }
 
-function EffectOut({ stayId, onClose, onDone }: { stayId: string; onClose: () => void; onDone: () => void }) {
+function EffectOut({ stayId, onClose, onDone }: { stayId: string; onClose: () => void; onDone: (data?: unknown) => void }) {
   const { t } = useI18n();
   const [at, setAt] = useState<Date | null>(null);
   const { busy, error, run } = useSubmit(onDone);

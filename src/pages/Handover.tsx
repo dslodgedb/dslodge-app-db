@@ -3,7 +3,7 @@ import { FilterBar } from "@/components/FilterBar";
 import { csv, type FilterDef } from "@/lib/filters";
 import { useUrlFilters } from "@/lib/useUrlFilters";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -25,6 +25,8 @@ import { useLodgeState } from "@/lib/activeLodge";
 import { MaintenanceDialog } from "@/components/MaintenanceDialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
+import { ReportCodeLink } from "@/components/ReportCodeLink";
+import { normalizeReportCode, REPORT_CODE_RE } from "@/lib/reportCode";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { WarningDialog } from "@/components/WarningDialog";
@@ -32,7 +34,8 @@ import { WarningDialog } from "@/components/WarningDialog";
 export type Entry = {
   id: string;
   lodge_id: string;
-  kind: "note" | "round" | "maintenance" | "warning" | "laundry" | "shift";
+  kind: "note" | "round" | "maintenance" | "warning" | "laundry" | "shift" | "bed_cancel" | "bed_out" | "out_withdrawn" | "fw_deactivated" | "fridge_alert";
+  report_code?: string | null;
   body: string;
   occurred_at: string;
   operational_day: string;
@@ -56,6 +59,11 @@ const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
   warning: "handover.filterWarnings",
   laundry: "handover.filterLaundry",
   shift: "handover.shiftTag",
+  bed_cancel: "report.cancelled",
+  bed_out: "report.outDone",
+  out_withdrawn: "report.outWithdrawn",
+  fw_deactivated: "report.fwDeactivated",
+  fridge_alert: "report.fridgeOut",
 };
 
 /** Agrupa linhas de ronda seguidas numa só (s.6: o Handover não fica poluído). */
@@ -86,6 +94,14 @@ export function Handover() {
   const [dialog, setDialog] = useState<"maintenance" | "warning" | null>(null);
   const [editing, setEditing] = useState<{ entry: Entry; mode: "edit" | "void" } | null>(null);
   const [shiftStaff, setShiftStaff] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [codes, setCodes] = useState<Map<string, string>>(new Map());
+  const [attention, setAttention] = useState<Map<string, { kind: "fridge" | "warning"; reading_id?: string }>>(new Map());
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [lookup, setLookup] = useState("");
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [handling, setHandling] = useState<{ reading_id: string } | null>(null);
+  const [handledNote, setHandledNote] = useState("");
   const [entryTags, setEntryTags] = useState<{ entry_id: string; tag_id: string }[]>([]);
   const [coAuthors, setCoAuthors] = useState<{ entry_id: string; staff_id: string; position: number }[]>([]);
   const allTags = useHandoverTags(false);
@@ -138,7 +154,17 @@ export function Handover() {
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
       : [{ data: [] }, { data: [] }, { data: [] }];
+    const [{ data: cd }, { data: att }] = await Promise.all([
+      ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [] }),
+      supabase.rpc("attention_items", { p_lodge: lodgeId }),
+    ]);
     if (!isLatest()) return;
+    setCodes(new Map(((cd ?? []) as { id: string; report_code: string | null }[]).filter((r) => r.report_code).map((r) => [r.id, r.report_code!])));
+    const a = (att ?? {}) as { fridge_alerts?: { entry_id: string; reading_id: string }[]; unconfirmed_warnings?: { entry_id: string }[] };
+    const am = new Map<string, { kind: "fridge" | "warning"; reading_id?: string }>();
+    for (const f of a.fridge_alerts ?? []) am.set(f.entry_id, { kind: "fridge", reading_id: f.reading_id });
+    for (const w of a.unconfirmed_warnings ?? []) am.set(w.entry_id, { kind: "warning" });
+    setAttention(am);
     setEntries(list);
     setMentions((m ?? []) as Mention[]);
     setEntryTags((et ?? []) as { entry_id: string; tag_id: string }[]);
@@ -149,6 +175,42 @@ export function Handover() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const codeParam = params.get("code");
+  const openCode = useCallback(async (raw: string) => {
+    const code = normalizeReportCode(raw);
+    setLookupError(null);
+    if (!REPORT_CODE_RE.test(code)) return setLookupError(t("report.lookupNotFound"));
+    const { data } = await supabase.rpc("report_by_code", { p_code: code });
+    const r = data as { entry_id: string; lodge_id: string; operational_day: string } | null;
+    if (!r) return setLookupError(t("report.lookupNotFound"));
+    setFilters({});
+    setLodgeId(r.lodge_id);
+    setDay(r.operational_day);
+    setHighlight(r.entry_id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+  useEffect(() => {
+    if (!codeParam) return;
+    void openCode(codeParam);
+    const next = new URLSearchParams(params);
+    next.delete("code");
+    setParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codeParam]);
+  useEffect(() => {
+    if (!highlight || entries === null) return;
+    document.getElementById(`entry-${highlight}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [highlight, entries]);
+
+  async function markHandled() {
+    if (!handling) return;
+    const { error } = await supabase.rpc("handle_fridge_alert", { p_reading: handling.reading_id, p_note: handledNote });
+    if (error) return toast.error(t(errorKey(error)));
+    setHandling(null);
+    setHandledNote("");
+    void load();
+  }
 
   const onFloatChange = useCallback(() => void load(), [load]);
   const onShiftChange = useCallback((id: string | null) => {
@@ -223,8 +285,8 @@ export function Handover() {
           lodgeId={lodgeId}
           shiftStaff={shiftStaff}
           residents={beds}
-          onPosted={() => {
-            toast.success(t("handover.posted"));
+          onPosted={(code) => {
+            toast.success(code ? `${t("handover.posted")} ${code}` : t("handover.posted"));
             void load();
           }}
           onMaintenance={() => setDialog("maintenance")}
@@ -233,6 +295,11 @@ export function Handover() {
       )}
 
       <div className="toolbar">
+        <form className="report-lookup" onSubmit={(e) => { e.preventDefault(); if (lookup.trim()) void openCode(lookup); }}>
+          <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="AMS261128001" aria-label={t("report.lookup")} autoCapitalize="characters" spellCheck={false} />
+          <button type="submit" className="small">{t("report.lookupGo")}</button>
+          {lookupError && <span className="small-text muted" role="alert">{lookupError}</span>}
+        </form>
         <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("sheet.day")} />
         <Tabs
           size="sm"
@@ -272,7 +339,7 @@ export function Handover() {
                 </div>
               </li>
             ) : (
-              <li key={item.id} className={`timeline-item kind-${item.kind}${item.status === "voided" ? " is-voided" : ""}`}>
+              <li key={item.id} id={`entry-${item.id}`} className={`timeline-item kind-${item.kind}${item.status === "voided" ? " is-voided" : ""}${attention.has(item.id) ? " is-attention" : ""}${highlight === item.id ? " is-highlighted" : ""}`}>
                 <span className="timeline-time">{formatTime(item.occurred_at, locale)}{searching && item.operational_day && <small className="muted">{formatCivilDate(item.operational_day, locale).slice(0, 5)}</small>}</span>
                 <div className="timeline-body">
                   <div className="timeline-meta">
@@ -281,6 +348,9 @@ export function Handover() {
                       <span className="muted">{t("handover.withAuthors", { names: coAuthors.filter((c) => c.entry_id === item.id).map((c) => nameOf(c.staff_id)).join(", ") })}</span>
                     )}
                     {item.kind !== "note" && KIND_LABEL[item.kind] && <span className="tag tag-kind">{t(KIND_LABEL[item.kind])}</span>}
+                    {(item.report_code ?? codes.get(item.id)) && <ReportCodeLink code={(item.report_code ?? codes.get(item.id))!} />}
+                    {attention.get(item.id)?.kind === "warning" && <span className="tag tag-danger">{t("report.unconfirmed")}</span>}
+                    {attention.get(item.id)?.kind === "fridge" && <span className="tag tag-danger">{t("report.attention")}</span>}
                     {item.late_reason && (
                       <span className="tag">{t("handover.lateTag", { reason: t(`handover.reasons.${item.late_reason}` as MessageKey) })}</span>
                     )}
@@ -307,6 +377,11 @@ export function Handover() {
                         )}
                     </div>
                   )}
+                  {attention.get(item.id)?.kind === "fridge" && canWrite && (
+                    <div className="timeline-actions">
+                      <button className="small ghost" onClick={() => setHandling({ reading_id: attention.get(item.id)!.reading_id! })}>{t("report.markHandled")}</button>
+                    </div>
+                  )}
                   {item.status === "voided" && <p className="small-text muted">{t("handover.voidedReason", { reason: item.void_reason ?? "" })}</p>}
                   {item.status === "active" && item.kind === "note" && (isManagement || (item.author_id === me?.id && canWrite)) && (
                     <div className="timeline-actions">
@@ -321,6 +396,23 @@ export function Handover() {
         </ol>
       )}
 
+      {handling && (
+        <Dialog
+          title={t("report.markHandled")}
+          onClose={() => setHandling(null)}
+          footer={
+            <>
+              <DialogCancel>{t("app.cancel")}</DialogCancel>
+              <button className="primary" disabled={!handledNote.trim()} onClick={() => void markHandled()}>{t("report.handled")}</button>
+            </>
+          }
+        >
+          <label className="form">
+            {t("report.handledNote")}
+            <textarea rows={3} value={handledNote} onChange={(e) => setHandledNote(e.target.value)} autoFocus />
+          </label>
+        </Dialog>
+      )}
       {dialog === "maintenance" && (
         <MaintenanceDialog
           lodgeId={lodgeId}
@@ -490,7 +582,7 @@ function Composer({
   lodgeId: string;
   shiftStaff?: string | null;
   residents: ReturnType<typeof useOccupancy>["beds"];
-  onPosted: () => void;
+  onPosted: (code: string | null) => void;
   onMaintenance: () => void;
   onWarning: () => void;
 }) {
@@ -562,7 +654,7 @@ function Composer({
     const mentions = picked
       .filter((s) => body.includes(`@${s.label}`))
       .map((s) => (s.kind === "resident" ? { resident_id: s.id } : { staff_id: s.id }));
-    const { error: err } = await supabase.rpc("add_handover_note", {
+    const { data: noteId, error: err } = await supabase.rpc("add_handover_note", {
       p_lodge: lodgeId,
       p_body: body,
       p_occurred_at: occurredAt ? occurredAt.toISOString() : null,
@@ -581,7 +673,12 @@ function Composer({
     setPicked([]);
     setOccurredAt(new Date());
     setReason("");
-    onPosted();
+    let code: string | null = null;
+    if (typeof noteId === "string") {
+      const { data: row } = await supabase.from("handover_entries").select("report_code").eq("id", noteId).maybeSingle();
+      code = (row as { report_code?: string | null } | null)?.report_code ?? null;
+    }
+    onPosted(code);
   }
 
   return (
