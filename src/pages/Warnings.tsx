@@ -18,6 +18,8 @@ import { useLodgeState } from "@/lib/activeLodge";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { WARNING_LABEL, WarningDialog, type WarningType } from "@/components/WarningDialog";
+import { ReportCodeDialog } from "@/components/ReportCodeDialog";
+import { ReportCodeLink } from "@/components/ReportCodeLink";
 
 type WarningRow = {
   id: string;
@@ -28,6 +30,8 @@ type WarningRow = {
   issued_at: string;
   active: boolean;
   deactivation_reason: string | null;
+  code_confirmed_at: string | null;
+  entry: { report_code: string | null } | null;
   residents: { first_name: string; last_name: string } | null;
 };
 
@@ -43,6 +47,8 @@ export function Warnings() {
   const [recording, setRecording] = useState(false);
   const [deactivating, setDeactivating] = useState<WarningRow | null>(null);
   const [reason, setReason] = useState("");
+  const [deactivated, setDeactivated] = useState<{ code: string; name: string } | null>(null);
+  const [confirming, setConfirming] = useState<WarningRow | null>(null);
   const begin = useLatestRequest();
 
   const load = useCallback(async () => {
@@ -50,7 +56,7 @@ export function Warnings() {
     setRows(null);
     const { data } = await supabase
       .from("warnings")
-      .select("id, resident_id, type, note, issued_by, issued_at, active, deactivation_reason, residents(first_name, last_name)")
+      .select("id, resident_id, type, note, issued_by, issued_at, active, deactivation_reason, code_confirmed_at, entry:handover_entries(report_code), residents(first_name, last_name)")
       .eq("lodge_id", lodgeId)
       .order("issued_at", { ascending: false })
       .limit(200);
@@ -81,9 +87,11 @@ export function Warnings() {
 
   async function deactivate() {
     if (!deactivating) return;
-    const { error } = await supabase.rpc("deactivate_final_warning", { p_id: deactivating.id, p_reason: reason });
+    const { data, error } = await supabase.rpc("deactivate_final_warning", { p_id: deactivating.id, p_reason: reason });
     if (error) return toast.error(t(errorKey(error)));
     toast.success(t("warnings.deactivated"));
+    const code = (data as { report_code?: string } | null)?.report_code;
+    if (code) setDeactivated({ code, name: deactivating.residents ? residentName(deactivating.residents) : "" });
     setDeactivating(null);
     setReason("");
     await load();
@@ -117,7 +125,15 @@ export function Warnings() {
                   {w.type === "final_warning" && w.active && <span className="tag tag-danger fw-tag">FW</span>}
                 </td>
                 <td>{t(WARNING_LABEL[w.type])}{!w.active && ` · ${t("warnings.inactive")}`}</td>
-                <td>{w.note}</td>
+                <td>
+                  {w.note}
+                  {w.entry?.report_code && <> <ReportCodeLink code={w.entry.report_code} /></>}
+                  {w.entry?.report_code && !w.code_confirmed_at && (
+                    canWriteLodge(lodgeId) ? (
+                      <button className="small tag tag-warning" onClick={() => setConfirming(w)}>{t("report.unconfirmed")}</button>
+                    ) : <span className="tag tag-warning">{t("report.unconfirmed")}</span>
+                  )}
+                </td>
                 <td className="nowrap">{formatDateTime(w.issued_at, locale)} · {nameOf(w.issued_by)}</td>
                 <td>
                   {isManagement && w.type === "final_warning" && w.active && (
@@ -147,17 +163,42 @@ export function Warnings() {
           onClose={() => setDeactivating(null)}
           footer={
             <>
-              <DialogCancel>{t("app.cancel")}</DialogCancel>
-              <button className="danger" disabled={!reason.trim()} onClick={() => void deactivate()}>{t("warnings.deactivate")}</button>
+              <DialogCancel>{t("report.deactivateNo")}</DialogCancel>
+              <button className="danger" disabled={!reason.trim()} onClick={() => void deactivate()}>{t("report.deactivateYes")}</button>
             </>
           }
         >
           <p>{deactivating.residents ? residentName(deactivating.residents) : ""}</p>
+          {deactivating.entry?.report_code && (
+            <p>{t("report.recordedIn")} <ReportCodeLink code={deactivating.entry.report_code} /></p>
+          )}
+          <p><strong>{t("report.deactivateAsk")}</strong></p>
           <label className="form">
             {t("warnings.deactivateReason")}
             <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
           </label>
         </Dialog>
+      )}
+      {deactivated && (
+        <ReportCodeDialog
+          title={t("report.fwDeactivated")}
+          code={deactivated.code}
+          summary={deactivated.name}
+          onClose={() => setDeactivated(null)}
+        />
+      )}
+      {confirming?.entry?.report_code && (
+        <ReportCodeDialog
+          title={t("report.unconfirmed")}
+          code={confirming.entry.report_code}
+          summary={confirming.residents ? residentName(confirming.residents) : ""}
+          retype
+          onConfirm={async (typed) => {
+            const { error } = await supabase.rpc("confirm_warning_code", { p_warning: confirming.id, p_code: typed });
+            return error ? t(errorKey(error)) : null;
+          }}
+          onClose={() => { setConfirming(null); void load(); }}
+        />
       )}
     </section>
   );

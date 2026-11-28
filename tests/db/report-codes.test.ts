@@ -6,7 +6,6 @@ import { Db, type Actor } from "./helpers";
 
 let db: Db;
 let manager: Actor;
-let owner: Actor;
 let stationA: Actor;
 let stationC: Actor;
 let amiens: string;
@@ -17,7 +16,6 @@ const CODE = /^(AMS|CNL)\d{6}\d{3}$/;
 beforeEach(async () => {
   db = await Db.open();
   manager = await db.createStaff("manager", "Gestão");
-  owner = await db.createStaff("owner", "Dono");
   stationA = await db.createStaff("station", "Amiens Reception");
   stationC = await db.createStaff("station", "Connolly Reception", { home: "CONNOLLY" });
   amiens = await db.lodgeId("AMIENS");
@@ -303,12 +301,12 @@ describe("manutenção e geladeira", () => {
     await db.as(stationA);
     const r = (await db.one<{ id: string }>("select public.record_fridge_reading($1, 12, null) as id", [fridge])).id;
     await db.as(manager);
-    let items = (await db.one<{ r: { fridge_alerts: { reading_id: string; report_code: string }[]; unconfirmed_warnings: unknown[] } }>("select public.attention_items($1) as r", [amiens])).r;
+    let items: { fridge_alerts: { reading_id: string; report_code: string }[]; unconfirmed_warnings: unknown[] } = (await db.one<{ r: { fridge_alerts: { reading_id: string; report_code: string }[]; unconfirmed_warnings: unknown[] } }>("select public.attention_items($1) as r", [amiens])).r;
     expect(items.fridge_alerts.map((x) => x.reading_id)).toEqual([r]);
     expect(items.fridge_alerts[0].report_code).toMatch(CODE);
     expect(await db.error("select public.handle_fridge_alert($1, '  ')", [r])).toMatch(/note_required/);
     await db.query("select public.handle_fridge_alert($1, 'técnico chamado, compressor trocado')", [r]);
-    items = (await db.one<{ r: { fridge_alerts: unknown[]; unconfirmed_warnings: unknown[] } }>("select public.attention_items($1) as r", [amiens])).r;
+    items = (await db.one<{ r: typeof items }>("select public.attention_items($1) as r", [amiens])).r;
     expect(items.fridge_alerts).toEqual([]);
   });
   it("Warning não confirmado aparece em attention_items até a confirmação", async () => {
@@ -317,12 +315,12 @@ describe("manutenção e geladeira", () => {
     const w = (await db.one<{ id: string }>("select public.record_warning($1, 'warning', 'x') as id", [stay])).id;
     const code = (await db.one<{ r: { report_code: string } }>("select public.warning_report($1) as r", [w])).r.report_code;
     await db.as(manager);
-    let items = (await db.one<{ r: { unconfirmed_warnings: { warning_id: string }[] } }>("select public.attention_items($1) as r", [amiens])).r;
+    let items: { unconfirmed_warnings: { warning_id: string }[] } = (await db.one<{ r: { unconfirmed_warnings: { warning_id: string }[] } }>("select public.attention_items($1) as r", [amiens])).r;
     expect(items.unconfirmed_warnings.map((x) => x.warning_id)).toEqual([w]);
     await db.as(stationA);
     await db.query("select public.confirm_warning_code($1, $2)", [w, code]);
     await db.as(manager);
-    items = (await db.one<{ r: { unconfirmed_warnings: unknown[] } }>("select public.attention_items($1) as r", [amiens])).r;
+    items = (await db.one<{ r: typeof items }>("select public.attention_items($1) as r", [amiens])).r;
     expect(items.unconfirmed_warnings).toEqual([]);
   });
 });
