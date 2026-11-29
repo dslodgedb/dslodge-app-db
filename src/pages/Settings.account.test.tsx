@@ -111,13 +111,10 @@ describe("Minha conta", () => {
 });
 
 describe("Sistema (Admin)", () => {
-  it("mostra os valores atuais e salva só o grupo alterado pelo servidor, com número inteiro", async () => {
+  it("não oferece encerrar a sessão por inatividade", async () => {
     show("/settings?tab=system");
-    const idle = (await screen.findByLabelText("Sign out after inactivity (minutes)")) as HTMLInputElement;
-    expect(idle.value).toBe("15");
-    fireEvent.change(idle, { target: { value: "30" } });
-    fireEvent.click(within(idle.closest("section")!).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_system_parameter", { p_key: "security.session_idle_minutes", p_value: 30 }));
+    await screen.findByLabelText("Fridge maximum (°C)");
+    expect(screen.queryByLabelText("Sign out after inactivity (minutes)")).toBeNull();
   });
   it("faixa das geladeiras e horários de Welfare Check (adicionar e remover)", async () => {
     show("/settings?tab=system");
@@ -135,9 +132,9 @@ describe("Sistema (Admin)", () => {
   it("erro do servidor aparece em linguagem clara", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { message: "invalid_parameter" } });
     show("/settings?tab=system");
-    const idle = (await screen.findByLabelText("Sign out after inactivity (minutes)")) as HTMLInputElement;
-    fireEvent.change(idle, { target: { value: "1" } });
-    fireEvent.click(within(idle.closest("section")!).getByRole("button", { name: "Save" }));
+    const max = (await screen.findByLabelText("Fridge maximum (°C)")) as HTMLInputElement;
+    fireEvent.change(max, { target: { value: "99" } });
+    fireEvent.click(within(max.closest("section")!).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("That value is not allowed for this setting.")).toBeTruthy();
   });
 });
