@@ -138,7 +138,6 @@ function SystemForms({ p, onSaved }: { p: Params; onSaved: () => Promise<void> }
   const [reminder, setReminder] = useState(str(p["maintenance.reminder_hours"]));
   const [correction, setCorrection] = useState(str(p["records.correction_window_hours"]));
   const [noShow, setNoShow] = useState(str(p["presence.no_show_monthly_alert"]));
-  const [idle, setIdle] = useState(str(p["security.session_idle_minutes"]));
   const [expiryDays, setExpiryDays] = useState(str(p["delivery.expiry_alert_days"], "2"));
   const [dayStart, setDayStart] = useState((p["shift.day_start"] as string) ?? "07:00");
   const [nightStart, setNightStart] = useState((p["shift.night_start"] as string) ?? "19:00");
@@ -199,9 +198,6 @@ function SystemForms({ p, onSaved }: { p: Params; onSaved: () => Promise<void> }
         <NumberField label="settings.noShowAlert" value={noShow} onChange={setNoShow} />
       </Section>
 
-      <Section id="s-security" title="settings.sSecurity" hint="settings.sSecurityHint" onSave={after(() => setParam("security.session_idle_minutes", num(idle)))}>
-        <NumberField label="settings.idleMinutes" value={idle} onChange={setIdle} />
-      </Section>
       <Section id="s-reports" title="settings.sReports" hint="settings.sReportsHint"
         onSave={after(async () => {
           await setParam("reports.reuse_window_days", num(reuseDays));
