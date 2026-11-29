@@ -93,5 +93,5 @@ SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/bootstrap-account.mj
 - **Transferência** de residente: pode fazer quem registra no Lodge de origem ou no de destino.
 - Office/Float podem **retirar** um Out que decidiram; Manager/Owner também.
 - Idioma escolhido por usuário e guardado no cadastro (s.15.1, "a confirmar").
-- Sessão encerra após 15 min sem atividade (parâmetro `security.session_idle_minutes`).
+- A sessão não é encerrada por inatividade (o usuário só sai ao clicar em Sign out ou se for desativado).
 - Textos em polonês precisam de revisão por falante nativo antes do uso real.

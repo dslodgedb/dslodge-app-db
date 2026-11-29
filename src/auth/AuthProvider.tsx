@@ -39,7 +39,6 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const ACTIVITY_EVENTS = ["mousedown", "keydown", "touchstart", "wheel"] as const;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -48,7 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [staff, setStaff] = useState<Staff | null>(null);
   const [allLodges, setLodges] = useState<Lodge[]>([]);
   const [post, setPost] = useState<DutyPost | null>(null);
-  const [idleMinutes, setIdleMinutes] = useState(15);
   const [serverOffsetMs, setServerOffsetMs] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const loadSeq = useRef(0);
@@ -105,15 +103,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const [{ data: lodgeRows }, { data: idle }, { data: serverNow }] = await Promise.all([
+      const [{ data: lodgeRows }, { data: serverNow }] = await Promise.all([
         supabase.from("lodges").select("id, code, name, short_name, has_dinner, has_laundry").eq("active", true).order("name"),
-        supabase.rpc("param_value", { p_key: "security.session_idle_minutes" }),
         supabase.rpc("server_now"),
       ]);
       if (seq !== loadSeq.current) return;
 
       setLodges((lodgeRows ?? []) as Lodge[]);
-      if (typeof idle === "number" && idle > 0) setIdleMinutes(idle);
       if (typeof serverNow === "string") setServerOffsetMs(new Date(serverNow).getTime() - Date.now());
       await refreshPost();
       if (seq !== loadSeq.current) return;
@@ -135,24 +131,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [load]);
-
-  // Encerramento por inatividade (computadores compartilhados da recepção).
-  useEffect(() => {
-    if (!session) return;
-    let timer: number | undefined;
-    const reset = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        void signOut(t("auth.idleSignedOut", { minutes: idleMinutes }));
-      }, idleMinutes * 60_000);
-    };
-    reset();
-    ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, reset, { passive: true }));
-    return () => {
-      window.clearTimeout(timer);
-      ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, reset));
-    };
-  }, [session, idleMinutes, signOut, t]);
 
   // Usuário desativado: a próxima verificação já não o reconhece e a sessão é encerrada (B02).
   useEffect(() => {
