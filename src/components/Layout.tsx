@@ -16,6 +16,7 @@ import { MaintenanceReminder } from "@/pages/Maintenance";
 import { Clock } from "./Clock";
 import { Dialog } from "./Dialog";
 import { ThemeToggle } from "./ThemeToggle";
+import { TaskDuePrompt } from "./TaskDuePrompt";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { useContinuitySnapshot } from "@/lib/continuity";
 import { ActiveLodgeProvider, houseOf, useActiveLodge } from "@/lib/activeLodge";
@@ -290,6 +291,7 @@ function Shell() {
       <main className="content" key={location.pathname} data-transition={kindFor.current.kind}>
         <Outlet />
       </main>
+      <TaskDuePrompt />
 
       <nav className="bottom-nav" aria-label="Menu">
         {(isManagement ? BOTTOM_ADMIN : BOTTOM).map((item) => item.to === "#presence" ? (
