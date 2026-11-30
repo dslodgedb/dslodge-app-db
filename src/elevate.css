@@ -354,11 +354,13 @@ a { transition:color 140ms var(--ios-ease), opacity 140ms }
 
 /* ---------- Notice Board (quadro de avisos da gestão, ao lado do cartão do dia) ---------- */
 @media (min-width: 900px) {
-  .today-top { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 280px; }
+  .today-top { grid-template-columns: minmax(280px, .7fr) minmax(0, 1.3fr) 260px; align-items: stretch; }
   .today-top:not(:has(.notice-board)) { grid-template-columns: minmax(0, 1fr) 320px; }
+  /* O quadro de avisos não aumenta a linha: ele ocupa a altura do cartão do dia e rola por dentro. */
+  .notice-board { contain: size; min-height: 12rem; max-height: none; }
 }
 .notice-board {
-  display: flex; flex-direction: column; min-height: 0; max-height: 17rem; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   padding: 1rem 1.15rem 0.6rem; border-radius: var(--radius-lg); color: #f3eee8;
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--house, #c2570c) 24%, #16120f) 0%, #16120f 62%);
   border: 1px solid rgb(255 255 255 / .09); box-shadow: 0 1px 0 rgb(255 255 255 / .06) inset, 0 8px 24px rgb(0 0 0 / .14);
@@ -401,3 +403,18 @@ a { transition:color 140ms var(--ios-ease), opacity 140ms }
 :root[data-theme] .notice-board .notice-item .notice-actions button { background: transparent !important; background-image: none !important; border-color: transparent !important; color: rgb(243 238 232 / .82) !important; box-shadow: none !important; }
 :root[data-theme] .notice-board .notice-item .notice-actions button:hover:not(:disabled) { background: rgb(255 255 255 / .14) !important; color: #fff !important; }
 :root[data-theme] .notice-board button.notice-new { background-image: none !important; }
+
+/* ---------- Home: tamanhos dos painéis ---------- */
+.dash-kpis div { display: flex; flex-direction: column; justify-content: space-between; gap: .25rem; }
+.dash-kpis dt { line-height: 1.2; }
+.dash-houses { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); align-items: stretch; }
+.dash-houses > .dash-card { align-content: start; }
+.dash-charts { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); align-items: stretch; }
+.today-head { padding-top: .25rem; }
+.today-head .button-row { margin-top: .75rem; }
+.dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dash-kpis div { min-height: 3.5rem; }
+.dash-maint a { align-content: center; min-height: 4.5rem; }
+.linechart, .barchart { height: 10rem; }
+.linechart { grid-template-rows: 10rem; }
+.linechart svg { height: 10rem; }
