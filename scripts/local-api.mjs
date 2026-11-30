@@ -65,11 +65,11 @@ function parseSelect(sel) {
     const m = item.match(/^(?:([A-Za-z0-9_]+):)?([A-Za-z0-9_*]+)(?:!([A-Za-z0-9_]+))?(?:\((.*)\))?$/s);
     if (!m) throw httpError(400, "PGRST100", `select inválido: ${item}`);
     const [, alias, name, hint, inner] = m;
-    return inner !== undefined ? { embed: true, alias: alias ?? name, table: name, hint, inner: inner.trim() === "" ? "*" : inner } : { embed: false, name, alias };
+    return inner !== undefined ? { embed: true, alias: alias ?? name, table: name, hint: hint === "inner" ? undefined : hint, inner_join: hint === "inner", inner: inner.trim() === "" ? "*" : inner } : { embed: false, name, alias };
   });
 }
 let aliasN = 0;
-function selectList(table, ref, sel) {
+function selectList(table, ref, sel, ctx) {
   const items = parseSelect(sel || "*");
   const parts = [];
   for (const it of items) {
@@ -88,8 +88,14 @@ function selectList(table, ref, sel) {
     const rel = (it.hint && rels.find((r) => r.name === it.hint || r.theirs.includes(it.hint) || r.mine.includes(it.hint))) || rels[0];
     if (!rel) throw httpError(400, "PGRST200", `sem relação entre ${table} e ${to}`);
     const a = `e${++aliasN}`;
-    const cond = rel.mine.map((c, i) => `${a}.${ident(rel.theirs[i])} = ${ref}.${ident(c)}`).join(" and ");
-    const inner = selectList(to, a, it.inner);
+    let cond = rel.mine.map((c, i) => `${a}.${ident(rel.theirs[i])} = ${ref}.${ident(c)}`).join(" and ");
+    // filtros sobre o embutido (ex.: stays.lodge_id=eq.X) e !inner (só pais que têm filho)
+    for (const [k, v] of ctx?.query ?? []) {
+      const dot = k.indexOf(".");
+      if (dot > 0 && (k.slice(0, dot) === it.alias || k.slice(0, dot) === to)) cond += ` and ${oneFilter(to, a, k.slice(dot + 1), v, ctx.params)}`;
+    }
+    if (it.inner_join && ref === "t") ctx.inner.push(`exists (select 1 from public.${ident(to)} ${a} where ${cond})`);
+    const inner = selectList(to, a, it.inner, ctx);
     parts.push(rel.many
       ? `(select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) from (select ${inner} from public.${ident(to)} ${a} where ${cond}) x) as ${ident(it.alias)}`
       : `(select to_jsonb(x) from (select ${inner} from public.${ident(to)} ${a} where ${cond} limit 1) x) as ${ident(it.alias)}`);
@@ -138,9 +144,9 @@ function oneFilter(table, ref, key, raw, params) {
   const s = cond(table, ref, key, m[2], m[3], params);
   return m[1] ? `not (${s})` : s;
 }
-function whereOf(table, ref, query, params) {
-  const out = [];
-  for (const [k, v] of query) if (!RESERVED.has(k)) out.push(oneFilter(table, ref, k, v, params));
+function whereOf(table, ref, query, params, extra = []) {
+  const out = [...extra];
+  for (const [k, v] of query) if (!RESERVED.has(k) && !k.includes(".")) out.push(oneFilter(table, ref, k, v, params));
   return out.length ? ` where ${out.join(" and ")}` : "";
 }
 function orderOf(ref, order) {
@@ -213,15 +219,19 @@ async function rest(req, url, body, claims) {
   if (req.method === "GET" || req.method === "HEAD") {
     return withRole(claims, async (c) => {
       const params = [];
-      const where = whereOf(table, "t", q, params);
-      let sql = `select ${selectList(table, "t", sel)} from ${T} t${where}${orderOf("t", get("order"))}`;
+      const ctx = { query: q, params, inner: [] };
+      const list = selectList(table, "t", sel, ctx);
+      const where = whereOf(table, "t", q, params, ctx.inner);
+      let sql = `select ${list} from ${T} t${where}${orderOf("t", get("order"))}`;
       if (get("limit")) sql += ` limit ${Number(get("limit")) | 0}`;
       if (get("offset")) sql += ` offset ${Number(get("offset")) | 0}`;
       const rows = (await c.query(`select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) as j from (${sql}) r`, params)).rows[0].j;
       let total = null;
       if (/count=/.test(prefer)) {
         const p2 = [];
-        total = Number((await c.query(`select count(*)::int as n from ${T} t${whereOf(table, "t", q, p2)}`, p2)).rows[0].n);
+        const ctx2 = { query: q, params: p2, inner: [] };
+        selectList(table, "t", sel, ctx2);
+        total = Number((await c.query(`select count(*)::int as n from ${T} t${whereOf(table, "t", q, p2, ctx2.inner)}`, p2)).rows[0].n);
       }
       return { rows, status: 200, total, offset: Number(get("offset") ?? 0) };
     });
@@ -247,7 +257,7 @@ async function rest(req, url, body, claims) {
     } else if (req.method === "DELETE") {
       cte = `delete from ${T}${whereOf(table, T, q, params)} returning *`;
     } else throw httpError(405, "PGRST117", "método não suportado");
-    const out = (await c.query(`with w as (${cte}) select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) as j from (select ${selectList(table, "t", sel)} from w t) r`, params)).rows[0].j;
+    const out = (await c.query(`with w as (${cte}) select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb) as j from (select ${selectList(table, "t", sel, { query: [], params, inner: [] })} from w t) r`, params)).rows[0].j;
     return { rows: returning ? out : null, status: returning ? (req.method === "POST" ? 201 : 200) : (req.method === "POST" ? 201 : 204) };
   });
 }
@@ -324,7 +334,7 @@ http.createServer(async (req, res) => {
     return send(res, 404, { message: "não encontrado" });
   } catch (e) {
     const status = e.status ?? (e.code === "42501" ? 403 : e.code === "23505" ? 409 : 400);
-    if (!e.status) console.error(`${req.method} ${url.pathname}${url.search.slice(0, 160)} -> ${e.code} ${e.message}`);
+    console.error(`${req.method} ${url.pathname}${url.search.slice(0, 160)} -> ${e.code} ${e.message}`);
     send(res, status, { code: e.code ?? "PGRST000", message: e.message, details: e.detail ?? null, hint: e.hint ?? null });
   }
 }).listen(PORT, () => console.log(`API local em http://localhost:${PORT} (banco ${DB.replace(/\/\/.*@/, "//")})`));
