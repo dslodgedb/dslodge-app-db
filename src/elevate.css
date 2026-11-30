@@ -349,3 +349,12 @@ a { transition:color 140ms var(--ios-ease), opacity 140ms }
 .notice-body { margin: 0 0 .25rem; white-space: pre-wrap; font-size: 1.02rem }
 .notice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .82rem; color: var(--muted, inherit) }
 .notice-actions { margin-left: auto; display: inline-flex; gap: .25rem }
+
+/* ---------- Alinhamento: links com cara de botão e ações do Handover sempre visíveis ---------- */
+.button-link { text-decoration: none; line-height: 1; }
+.button-link.ghost { border-color: transparent; background: transparent; }
+.button-link.ghost:hover { background: var(--surface-2); border-color: transparent; }
+.dialog-footer { align-items: center; }
+.dialog-footer > * { margin: 0; }
+.timeline-actions { position: static; opacity: 1; display: flex; flex-wrap: wrap; gap: .4rem; margin: .55rem 0 0; background: none; }
+.timeline-item:hover .timeline-actions { opacity: 1; }

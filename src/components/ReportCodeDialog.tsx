@@ -60,7 +60,7 @@ export function ReportCodeDialog({
           <button type="submit" form="report-code-form" className="primary" disabled={busy || !typed.trim()}>{t("report.confirm")}</button>
         ) : (
           <>
-            <Link className="button ghost" to={reportHref(code)} onClick={onClose}>{t("report.open")}</Link>
+            <Link className="button-link ghost" to={reportHref(code)} onClick={onClose}>{t("report.open")}</Link>
             <button type="button" className="primary" onClick={onClose}>{t("report.done")}</button>
           </>
         )
