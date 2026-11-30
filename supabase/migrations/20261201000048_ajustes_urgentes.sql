@@ -11,3 +11,18 @@ begin
     raise exception 'correction_window_closed' using errcode = '42501';
   end if;
 end $$;
+
+-- 2) Nomes: a lista de presença dos horários fixos (12h, 18h, 22h) é a "Check-In List";
+--    "Welfare Check" são os checks de 2 em 2 horas do Handover. Troca o texto que o banco grava.
+do $$
+declare d text; r oid;
+begin
+  r := 'public.room_check_done(uuid, date, text)'::regprocedure;
+  d := pg_get_functiondef(r);
+  if position($a$'Room Check Done'$a$ in d) = 0 then raise exception 'ponto de patch de room_check_done não encontrado'; end if;
+  execute replace(d, $a$'Room Check Done'$a$, $a$'Welfare Check Done'$a$);
+  r := 'public.launch_room_check(uuid)'::regprocedure;
+  d := pg_get_functiondef(r);
+  if position($a$'Room Check Done'$a$ in d) = 0 then raise exception 'ponto de patch de launch_room_check não encontrado'; end if;
+  execute replace(d, $a$'Room Check Done'$a$, $a$'Check-In List Done'$a$);
+end $$;

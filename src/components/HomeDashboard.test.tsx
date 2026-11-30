@@ -61,7 +61,7 @@ describe("Home — painéis", () => {
     render(<I18nProvider><MemoryRouter><HomeDashboard /></MemoryRouter></I18nProvider>);
     await screen.findByText("Amiens St.");
     fireEvent.click(screen.getByRole("button", { name: "Collapse Amiens St." }));
-    expect(screen.getByText(/30\/37 beds · 90% seen · 1\/3 Checks/)).toBeTruthy();
+    expect(screen.getByText(/30\/37 beds · 90% seen · 1\/3 Check-Ins/)).toBeTruthy();
     expect(JSON.parse(window.localStorage.getItem("home.collapsed")!)).toContain("house:a");
     fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
     expect(screen.getByRole("button", { name: "Expand all" })).toBeTruthy();

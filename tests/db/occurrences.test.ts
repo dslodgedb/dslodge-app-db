@@ -113,7 +113,7 @@ describe("Handover (Livro Ata)", () => {
 });
 
 describe("Rondas de 2 em 2 horas", () => {
-  it("B14: 'Room Check Done' gera uma só linha no Handover, mesmo com clique duplo", async () => {
+  it("B14: 'Welfare Check Done' gera uma só linha no Handover, mesmo com clique duplo", async () => {
     await db.as(officeA);
     const day = (await db.one<{ d: string }>("select public.operational_day(now() - interval '3 hours')::text as d")).d;
     const slot = (await db.one<{ s: string }>("select to_char(date_trunc('hour', (now() - interval '3 hours') at time zone 'Europe/Dublin') - make_interval(hours => (extract(hour from (now() - interval '3 hours') at time zone 'Europe/Dublin')::int % 2)), 'HH24:MI') as s")).s;
@@ -122,6 +122,7 @@ describe("Rondas de 2 em 2 horas", () => {
     expect(r1.status).toBe("recorded");
     expect(r2.status).toBe("already_recorded");
     await db.asSuperuser();
+    expect((await db.one("select body from public.handover_entries where kind = 'round' and lodge_id = $1 and round_slot = $2", [amiens, slot])).body).toBe("Welfare Check Done");
     expect((await db.one("select count(*)::int as n from public.handover_entries where kind = 'round' and lodge_id = $1 and round_slot = $2", [amiens, slot])).n).toBe(1);
   });
 

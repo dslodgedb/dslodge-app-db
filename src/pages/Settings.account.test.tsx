@@ -123,9 +123,9 @@ describe("Sistema (Admin)", () => {
     fireEvent.click(within(max.closest("section")!).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_system_parameter", { p_key: "fridge.range_celsius", p_value: { min: 0, max: 6 } }));
     fireEvent.click(screen.getByRole("button", { name: "Remove 22:00" }));
-    fireEvent.change(screen.getByLabelText("New Welfare Check time"), { target: { value: "14:30" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add Welfare Check time" }));
-    const section = screen.getByLabelText("New Welfare Check time").closest("section")!;
+    fireEvent.change(screen.getByLabelText("New Check-In time"), { target: { value: "14:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add Check-In time" }));
+    const section = screen.getByLabelText("New Check-In time").closest("section")!;
     fireEvent.click(within(section).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_system_parameter", { p_key: "presence.check_times", p_value: ["12:00", "14:30", "18:00"] }));
   });
@@ -164,7 +164,7 @@ describe("Mais configurações (revisão 12)", () => {
   });
   it("Sistema: janela do Welfare Check (minutos) salva junto com os horários; link para o histórico", async () => {
     show("/settings?tab=system");
-    const win = (await screen.findByLabelText("Check window (minutes)")) as HTMLInputElement;
+    const win = (await screen.findByLabelText("Check-In window (minutes)")) as HTMLInputElement;
     expect(win.value).toBe("60");
     fireEvent.change(win, { target: { value: "45" } });
     fireEvent.click(within(win.closest("section")!).getByRole("button", { name: "Save" }));

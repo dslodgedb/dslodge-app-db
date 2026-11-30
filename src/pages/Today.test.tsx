@@ -61,10 +61,10 @@ describe("Hoje — de serviço agora", () => {
     expect(screen.getByText("Nobody")).toBeTruthy(); // Float vazio
   });
 
-  it("ação principal do turno: Office com check vencido vê 'Enter the 12:00 check'", () => {
+  it("ação principal do turno: Office com check vencido vê 'Enter the 12:00 Check-In'", () => {
     onDuty = { posts: [], loading: false };
     renderToday();
-    expect(screen.getByRole("button", { name: "Enter the 12:00 check" })).toBeTruthy();
-    expect(screen.getByText("1 check(s) due and not entered yet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Enter the 12:00 Check-In" })).toBeTruthy();
+    expect(screen.getByText("1 Check-In(s) due and not entered yet")).toBeTruthy();
   });
 });
