@@ -67,7 +67,7 @@ export function TaskDuePrompt() {
       footer={
         <>
           <button type="button" className="ghost" onClick={later}>{t("tasks.later")}</button>
-          <Link className="button primary" to="/tasks" onClick={() => setDue([])}>{t("tasks.openDaily")}</Link>
+          <Link className="button-link primary" to="/tasks" onClick={() => setDue([])}>{t("tasks.openDaily")}</Link>
         </>
       }
     >
