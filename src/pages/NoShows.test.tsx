@@ -54,7 +54,7 @@ describe("No Shows", () => {
   it("B27: com check por lançar, avisa lista incompleta e bloqueia confirmar", async () => {
     review = { operational_day: "2026-11-19", day_finished: true, complete: false, pending_slots: ["22:00"], candidates: [candidate], confirmed: [] };
     await renderPage();
-    expect(screen.getByText(/Incomplete: checks to enter \(22:00\)/)).toBeTruthy();
+    expect(screen.getByText(/Incomplete: Check-Ins to enter \(22:00\)/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Confirm selected" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

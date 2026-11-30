@@ -83,6 +83,17 @@ async function launchAllChecks(actor: Actor, lodge: string, day: string, results
   }
 }
 
+describe("Check-In List: texto no Handover", () => {
+  it("lançar a Check-In List registra 'Check-In List Done' (e não 'Welfare Check', que são os checks de 2 em 2 horas)", async () => {
+    await db.asSuperuser();
+    const day = (await db.one<{ d: string }>("select public.operational_day(now() - interval '1 day')::text as d")).d;
+    await launchAllChecks(officeA, amiens, day);
+    await db.asSuperuser();
+    const bodies = (await db.query<{ body: string }>("select distinct body from public.handover_entries where kind = 'round' and lodge_id = $1", [amiens])).rows.map((r) => r.body);
+    expect(bodies).toEqual(["Check-In List Done"]);
+  });
+});
+
 describe("Room Check e Seen", () => {
   it("A08/A09: visto nas 12h ou 18h → Seen Day; visto nas 22h → Seen Night, nos dois Lodges", async () => {
     const a = await admit("AMIENS", "Ana");

@@ -53,6 +53,35 @@ const entryOf = async (id: string) => {
     "select id, kind, report_code, status, body, lodge_id from public.handover_entries where id = $1", [id]);
 };
 
+describe("leitura direta do código pelo app (permissão por coluna)", () => {
+  it("usuário logado lê report_code em handover_entries, também embutido a partir de warnings", async () => {
+    const n = await note(stationA, amiens, "nota para ler o código");
+    await db.as(stationA);
+    const row = await db.one<{ report_code: string }>("select report_code from public.handover_entries where id = $1", [n.id]);
+    expect(row.report_code).toBe(n.code);
+    const { stay } = await admit("AMIENS", "Leitor");
+    await db.as(stationA);
+    await db.query("select public.record_warning($1, 'warning', 'x')", [stay]);
+    const w = await db.one<{ code: string }>("select (select report_code from public.handover_entries e where e.id = w.handover_entry_id) as code from public.warnings w order by w.issued_at desc limit 1");
+    expect(w.code).toMatch(CODE);
+  });
+});
+
+describe("registros antigos sem código", () => {
+  it("Warning anterior ao recurso (entrada sem código) não vira ponto de atenção", async () => {
+    const { stay } = await admit("AMIENS", "Antigo");
+    await db.as(stationA);
+    const w = (await db.one<{ id: string }>("select public.record_warning($1, 'warning', 'antigo') as id", [stay])).id;
+    await db.asSuperuser();
+    await db.query("alter table public.handover_entries disable trigger handover_report_code_immutable");
+    await db.query("update public.handover_entries set report_code = null where id = (select handover_entry_id from public.warnings where id = $1)", [w]);
+    await db.query("alter table public.handover_entries enable trigger handover_report_code_immutable");
+    await db.as(manager);
+    const a = (await db.one<{ a: { unconfirmed_warnings: unknown[] } }>("select public.attention_items($1) as a", [amiens])).a;
+    expect(a.unconfirmed_warnings).toEqual([]);
+  });
+});
+
 describe("prefixo da casa", () => {
   it("Amiens = AMS e Connolly = CNL; só 3 letras maiúsculas e únicas", async () => {
     await db.asSuperuser();

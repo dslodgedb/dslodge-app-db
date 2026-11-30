@@ -51,6 +51,8 @@ type Mention = { entry_id: string; resident_id: string | null; staff_id: string 
 type Filter = "all" | "note" | "round" | "maintenance" | "warning" | "laundry";
 type Suggestion = { kind: "resident" | "staff"; id: string; label: string; hint: string };
 
+/** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
+const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);
 const COLUMNS = "id, lodge_id, kind, body, occurred_at, operational_day, round_slot, author_id, filled_by, late_reason, status, void_reason, version";
 const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
   note: "handover.filterNotes",
@@ -67,12 +69,15 @@ const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
 };
 
 /** Agrupa linhas de ronda seguidas numa só (s.6: o Handover não fica poluído). */
+/** Entradas da Check-In List (12h, 18h, 22h) vs. Welfare Check (de 2 em 2 horas): o texto que o banco grava diferencia. */
+export const isCheckIn = (e: Pick<Entry, "body">) => e.body.startsWith("Check-In");
+
 export function groupRounds(entries: Entry[]): Array<Entry | { kind: "round-group"; id: string; entries: Entry[] }> {
   const out: Array<Entry | { kind: "round-group"; id: string; entries: Entry[] }> = [];
   for (const e of entries) {
     const last = out[out.length - 1];
     if (e.kind === "round" && e.status === "active") {
-      if (last && last.kind === "round-group") last.entries.push(e);
+      if (last && last.kind === "round-group" && isCheckIn(last.entries[0]) === isCheckIn(e)) last.entries.push(e);
       else out.push({ kind: "round-group", id: `g-${e.id}`, entries: [e] });
     } else out.push(e);
   }
@@ -81,7 +86,7 @@ export function groupRounds(entries: Entry[]): Array<Entry | { kind: "round-grou
 
 export function Handover() {
   const { t, locale } = useI18n();
-  const { canWriteLodge, isManagement, staff: me, serverOffsetMs } = useAuth();
+  const { canWriteLodge, isManagement, serverOffsetMs } = useAuth();
   const toast = useToast();
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
@@ -96,6 +101,7 @@ export function Handover() {
   const [shiftStaff, setShiftStaff] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const [codes, setCodes] = useState<Map<string, string>>(new Map());
+  const [warnLinks, setWarnLinks] = useState<Map<string, { type: string; name: string }[]>>(new Map());
   const [attention, setAttention] = useState<Map<string, { kind: "fridge" | "warning"; reading_id?: string }>>(new Map());
   const [highlight, setHighlight] = useState<string | null>(null);
   const [lookup, setLookup] = useState("");
@@ -154,11 +160,18 @@ export function Handover() {
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
       : [{ data: [] }, { data: [] }, { data: [] }];
-    const [{ data: cd }, { data: att }] = await Promise.all([
+    const [{ data: cd }, { data: att }, { data: wl }] = await Promise.all([
       ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [] }),
       supabase.rpc("attention_items", { p_lodge: lodgeId }),
+      ids.length ? supabase.from("warnings").select("id, handover_entry_id, type, residents(first_name, last_name)").in("handover_entry_id", ids) : Promise.resolve({ data: [] }),
     ]);
     if (!isLatest()) return;
+    const wm = new Map<string, { type: string; name: string }[]>();
+    for (const w of ((wl ?? []) as unknown) as { handover_entry_id: string | null; type: string; residents: { first_name: string; last_name: string } | null }[]) {
+      if (!w.handover_entry_id) continue;
+      wm.set(w.handover_entry_id, [...(wm.get(w.handover_entry_id) ?? []), { type: w.type, name: w.residents ? residentName(w.residents) : "" }]);
+    }
+    setWarnLinks(wm);
     setCodes(new Map(((cd ?? []) as { id: string; report_code: string | null }[]).filter((r) => r.report_code).map((r) => [r.id, r.report_code!])));
     const a = (att ?? {}) as { fridge_alerts?: { entry_id: string; reading_id: string }[]; unconfirmed_warnings?: { entry_id: string }[] };
     const am = new Map<string, { kind: "fridge" | "warning"; reading_id?: string }>();
@@ -226,9 +239,9 @@ export function Handover() {
   const nameOf = (id: string) => staffName(staffList.find((s) => s.id === id)) || "—";
 
   const visible = useMemo(() => {
-    const list = (entries ?? []).filter((e) => (filter === "all" || e.kind === filter));
+    const list = (entries ?? []).filter((e) => (filter === "all" || e.kind === filter || (filter === "warning" && warnLinks.has(e.id))));
     return filter === "all" ? groupRounds(list) : list;
-  }, [entries, filter]);
+  }, [entries, filter, warnLinks]);
 
   const doneRounds = new Set((entries ?? []).filter((e) => e.kind === "round" && e.operational_day === day).map((e) => e.round_slot));
 
@@ -333,7 +346,7 @@ export function Handover() {
                 <span className="timeline-time">{formatTime(item.entries[item.entries.length - 1].occurred_at, locale)}</span>
                 <div className="timeline-body">
                   <span className="muted small-text">
-                    {t("handover.roundDone")} · {t("handover.roundsGrouped", { n: item.entries.length })} ·{" "}
+                    {t(isCheckIn(item.entries[0]) ? "handover.checkInDone" : "handover.roundDone")} · {t(isCheckIn(item.entries[0]) ? "handover.checkInsGrouped" : "handover.roundsGrouped", { n: item.entries.length })} ·{" "}
                     {item.entries.map((e) => `${e.round_slot} (${t("handover.roundActual", { time: formatTime(e.occurred_at, locale) })}, ${nameOf(e.filled_by ?? e.author_id)})`).reverse().join(" · ")}
                   </span>
                 </div>
@@ -349,6 +362,7 @@ export function Handover() {
                     )}
                     {item.kind !== "note" && KIND_LABEL[item.kind] && <span className="tag tag-kind">{t(KIND_LABEL[item.kind])}</span>}
                     {(item.report_code ?? codes.get(item.id)) && <ReportCodeLink code={(item.report_code ?? codes.get(item.id))!} />}
+                    {(warnLinks.get(item.id) ?? []).map((w, i) => <span key={`w${i}`} className="tag tag-danger">{t(w.type === "final_warning" ? "warnings.t_final_warning" : "warnings.t_warning")} · {w.name}</span>)}
                     {attention.get(item.id)?.kind === "warning" && <span className="tag tag-danger">{t("report.unconfirmed")}</span>}
                     {attention.get(item.id)?.kind === "fridge" && <span className="tag tag-danger">{t("report.attention")}</span>}
                     {item.late_reason && (
@@ -383,7 +397,7 @@ export function Handover() {
                     </div>
                   )}
                   {item.status === "voided" && <p className="small-text muted">{t("handover.voidedReason", { reason: item.void_reason ?? "" })}</p>}
-                  {item.status === "active" && item.kind === "note" && (isManagement || (item.author_id === me?.id && canWrite)) && (
+                  {item.status === "active" && CORRECTABLE.has(item.kind) && (isManagement || canWriteLodge(item.lodge_id)) && (
                     <div className="timeline-actions">
                       <button className="small ghost" onClick={() => setEditing({ entry: item, mode: "edit" })}>{t("handover.edit")}</button>
                       <button className="small ghost" onClick={() => setEditing({ entry: item, mode: "void" })}>{t("handover.void")}</button>
