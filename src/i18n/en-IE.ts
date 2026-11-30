@@ -674,6 +674,8 @@ const enIE = {
     alertNew: "New",
     seeTasks: "Open tasks",
     later: "Later",
+    dueTitle: "Time for a task",
+    openDaily: "Open Daily Tasks",
   },
   maintenance: {
     title: "Maintenance",
