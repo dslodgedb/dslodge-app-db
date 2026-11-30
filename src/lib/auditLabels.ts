@@ -8,14 +8,14 @@ const TABLES: Record<string, string> = {
   purchase_lines: "Purchase line", purchases: "Purchase", room_check_marks: "Check-In mark", room_check_runs: "Check-In List",
   rota_shifts: "Roster shift", shop_items: "Shop item", shop_order_lines: "Order line", shop_orders: "Order", sightings: "Seen",
   task_extras: "Extra task", task_signatures: "Task signature", task_templates: "Task", vacations: "Holiday", warnings: "Warning",
-  work_intervals: "Hours entry",
+  work_intervals: "Hours entry", notices: "Notice",
 };
 
 export const MODULES: { code: string; label: string; tables: string[] }[] = [
   { code: "people", label: "People", tables: ["staff", "duty_posts"] },
   { code: "residents", label: "Residents", tables: ["residents", "stays", "absences", "no_shows", "sightings", "warnings"] },
   { code: "presence", label: "Check-In List", tables: ["room_check_runs", "room_check_marks"] },
-  { code: "handover", label: "Handover", tables: ["handover_entries", "handover_entry_staff", "handover_shifts", "handover_tags"] },
+  { code: "handover", label: "Handover", tables: ["handover_entries", "handover_entry_staff", "handover_shifts", "handover_tags", "notices"] },
   { code: "maintenance", label: "Maintenance", tables: ["maintenance_tickets"] },
   { code: "services", label: "Services", tables: ["dinner_services", "dinner_marks", "laundry_uses", "fridges", "fridge_readings", "food_deliveries"] },
   { code: "roster", label: "Roster and hours", tables: ["rota_shifts", "work_intervals", "vacations", "holiday_locks"] },
