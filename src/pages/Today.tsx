@@ -37,7 +37,6 @@ export function Today() {
 
   return (
     <section className="page today">
-      <NoticeBoard />
       {/* Cabeçalho do turno: o dia, quem eu sou no turno e a próxima ação */}
       <div className="today-top">
         <header className="today-head">
@@ -70,6 +69,8 @@ export function Today() {
             {isManagement && !post && <span className="muted small-text">{t("today.managementHint")}</span>}
           </div>
         </header>
+
+        <NoticeBoard />
 
         {/* Quem está de serviço */}
         <aside className="duty-card">
