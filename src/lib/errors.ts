@@ -19,6 +19,7 @@ const RULES: Array<[RegExp, MessageKey]> = [
   [/_not_found|invalid input syntax for type uuid/, "errors.notFound"],
   [/absence_already_ended/, "errors.absenceEnded"],
   [/body_required|fields_required/, "errors.fieldRequired"],
+  [/body_too_long/, "errors.bodyTooLong"],
   [/dinner_already_closed|dinner_closed/, "errors.dinnerClosed"],
   [/dinner_not_finished/, "errors.dinnerNotFinished"],
   [/dinner_not_started/, "errors.dinnerNotStarted"],

@@ -13,6 +13,7 @@ import { useOccupancy } from "@/lib/useOccupancy";
 import { PresenceAlertCard } from "@/components/PresenceAlertCard";
 import { PendingTile } from "@/components/PendingTile";
 import { AttentionTile } from "@/components/AttentionTile";
+import { NoticeBoard } from "@/components/NoticeBoard";
 
 export function Today() {
   const { t, locale } = useI18n();
@@ -36,6 +37,7 @@ export function Today() {
 
   return (
     <section className="page today">
+      <NoticeBoard />
       {/* Cabeçalho do turno: o dia, quem eu sou no turno e a próxima ação */}
       <div className="today-top">
         <header className="today-head">
