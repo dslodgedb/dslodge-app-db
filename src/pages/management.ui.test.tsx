@@ -43,11 +43,14 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 beforeEach(() => {
+  // Relógio fixo no meio da semana: perto das 07:00 de segunda o dia operacional ainda é o domingo (semana anterior).
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-25T12:00:00Z") });
   management = true;
   for (const k of Object.keys(rpcResult)) delete rpcResult[k];
   for (const k of Object.keys(tables)) delete tables[k];
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   rpc.mockClear();
 });
