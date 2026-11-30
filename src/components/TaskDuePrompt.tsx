@@ -5,7 +5,7 @@ import { useI18n } from "@/i18n";
 import { useLodgeState } from "@/lib/activeLodge";
 import { pickTitle } from "@/lib/occurrences";
 import { supabase } from "@/lib/supabase";
-import { dueTasks, type DueTask } from "@/lib/taskDue";
+import { dueTasks, taskInstant, type DueTask } from "@/lib/taskDue";
 import { operationalDay, shiftOf } from "@/lib/time";
 import { Dialog } from "./Dialog";
 
@@ -38,7 +38,7 @@ export function TaskDuePrompt() {
       const now = new Date(Date.now() + live.current.serverOffsetMs);
       const day = operationalDay(now);
       const { data } = await supabase.rpc("shift_tasks", { p_lodge: lodgeId, p_day: day, p_shift: shiftOf(now) });
-      setDue(dueTasks(((data ?? []) as DueTask[]), day, now.getTime(), readSnooze()));
+      setDue(dueTasks(((data ?? []) as DueTask[]), day, now.getTime(), readSnooze()).sort((a, b) => (taskInstant(a, day) ?? 0) - (taskInstant(b, day) ?? 0)));
     } catch {
       /* sem rede: tenta de novo no próximo ciclo */
     } finally {
@@ -73,7 +73,7 @@ export function TaskDuePrompt() {
     >
       <ul className="due-list">
         {due.map((x) => (
-          <li key={x.task_id}><strong>{pickTitle(x.title, locale)}</strong>{x.suggested_time && <span className="muted"> · {t("tasks.suggested", { time: x.suggested_time })}</span>}</li>
+          <li key={x.task_id}><strong>{pickTitle(x.title, locale)}</strong>{x.suggested_time && <span className="due-time">{t("tasks.suggested", { time: x.suggested_time })}</span>}</li>
         ))}
       </ul>
     </Dialog>

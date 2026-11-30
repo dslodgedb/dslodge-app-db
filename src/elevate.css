@@ -381,3 +381,23 @@ a { transition:color 140ms var(--ios-ease), opacity 140ms }
 .notice-actions { margin-left: auto; display: inline-flex; gap: .2rem; }
 .notice-actions button { min-height: 1.75rem; padding: 0 .6rem; font-size: .78rem; color: rgb(243 238 232 / .8); background: transparent; border-color: transparent; }
 .notice-actions button:hover:not(:disabled) { background: rgb(255 255 255 / .12); border-color: transparent; color: #fff; }
+
+/* ---------- Formulários: rótulo e "(optional)" na mesma linha; campo logo abaixo ---------- */
+.form label, .field { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: .3rem .4rem; }
+.form label:not(.inline-check) > :is(input:not([type=checkbox]):not([type=radio]), select, textarea, div, p, ul, ol, table, fieldset, button, .time-list, .chip-row),
+.field > :is(input:not([type=checkbox]):not([type=radio]), select, textarea, div, p, ul, ol, table, fieldset, button, .time-list, .chip-row) { flex: 1 1 100%; min-width: 0; }
+.form label.inline-check { flex-wrap: nowrap; }
+.form label small, .field small { font-size: .8rem; }
+/* Pop-up de tarefas: lista alinhada com o título, horário à direita */
+.due-list { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; }
+.due-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+.due-list li:first-child { border-top: 0; }
+.due-list .due-time { font-family: var(--font-mono, ui-monospace, monospace); font-size: .85rem; color: var(--ink-3); white-space: nowrap; }
+.inline-check input[type=checkbox], .inline-check input[type=radio] { margin: 0; flex: none; }
+.notice-board button.notice-new { background: rgb(255 255 255 / .12) !important; border-color: rgb(255 255 255 / .28) !important; color: #fff !important; box-shadow: none !important; }
+.notice-board button.notice-new:hover:not(:disabled) { background: rgb(255 255 255 / .22) !important; }
+.notice-board .notice-actions button { background: transparent !important; border-color: transparent !important; color: rgb(243 238 232 / .8) !important; box-shadow: none !important; }
+.notice-board .notice-actions button:hover:not(:disabled) { background: rgb(255 255 255 / .14) !important; color: #fff !important; }
+:root[data-theme] .notice-board .notice-item .notice-actions button { background: transparent !important; background-image: none !important; border-color: transparent !important; color: rgb(243 238 232 / .82) !important; box-shadow: none !important; }
+:root[data-theme] .notice-board .notice-item .notice-actions button:hover:not(:disabled) { background: rgb(255 255 255 / .14) !important; color: #fff !important; }
+:root[data-theme] .notice-board button.notice-new { background-image: none !important; }
