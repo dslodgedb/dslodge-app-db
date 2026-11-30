@@ -51,6 +51,8 @@ type Mention = { entry_id: string; resident_id: string | null; staff_id: string 
 type Filter = "all" | "note" | "round" | "maintenance" | "warning" | "laundry";
 type Suggestion = { kind: "resident" | "staff"; id: string; label: string; hint: string };
 
+/** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
+const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);
 const COLUMNS = "id, lodge_id, kind, body, occurred_at, operational_day, round_slot, author_id, filled_by, late_reason, status, void_reason, version";
 const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
   note: "handover.filterNotes",
@@ -81,7 +83,7 @@ export function groupRounds(entries: Entry[]): Array<Entry | { kind: "round-grou
 
 export function Handover() {
   const { t, locale } = useI18n();
-  const { canWriteLodge, isManagement, staff: me, serverOffsetMs } = useAuth();
+  const { canWriteLodge, isManagement, serverOffsetMs } = useAuth();
   const toast = useToast();
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
@@ -383,7 +385,7 @@ export function Handover() {
                     </div>
                   )}
                   {item.status === "voided" && <p className="small-text muted">{t("handover.voidedReason", { reason: item.void_reason ?? "" })}</p>}
-                  {item.status === "active" && item.kind === "note" && (isManagement || (item.author_id === me?.id && canWrite)) && (
+                  {item.status === "active" && CORRECTABLE.has(item.kind) && (isManagement || canWriteLodge(item.lodge_id)) && (
                     <div className="timeline-actions">
                       <button className="small ghost" onClick={() => setEditing({ entry: item, mode: "edit" })}>{t("handover.edit")}</button>
                       <button className="small ghost" onClick={() => setEditing({ entry: item, mode: "void" })}>{t("handover.void")}</button>
