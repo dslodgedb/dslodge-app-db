@@ -79,6 +79,12 @@ describe("Handover", () => {
     expect(g.map((x) => (x.kind === "round-group" ? `g${x.entries.length}` : x.kind))).toEqual(["g2", "note", "g1"]);
   });
 
+  it("Check-In List e Welfare Check ficam em grupos separados no Handover", () => {
+    const ci = (id: string, at: string): Entry => ({ ...entry(id, "round", at), body: "Check-In List Done" });
+    const g = groupRounds([entry("1", "round", "2026-11-20T14:00:00Z"), ci("2", "2026-11-20T12:00:00Z"), ci("3", "2026-11-20T11:00:00Z"), entry("4", "round", "2026-11-20T10:00:00Z")]);
+    expect(g.map((x) => (x.kind === "round-group" ? `g${x.entries.length}` : x.kind))).toEqual(["g1", "g2", "g1"]);
+  });
+
   it("bug: anotação de lavanderia (tipo novo da Fase 2) aparece no Handover sem quebrar a tela", async () => {
     tables.handover_entries = [
       { id: "l1", lodge_id: "a", kind: "laundry", body: "Laundry — A · Wash", occurred_at: "2026-11-20T09:00:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 },

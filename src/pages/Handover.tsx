@@ -69,12 +69,15 @@ const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
 };
 
 /** Agrupa linhas de ronda seguidas numa só (s.6: o Handover não fica poluído). */
+/** Entradas da Check-In List (12h, 18h, 22h) vs. Welfare Check (de 2 em 2 horas): o texto que o banco grava diferencia. */
+export const isCheckIn = (e: Pick<Entry, "body">) => e.body.startsWith("Check-In");
+
 export function groupRounds(entries: Entry[]): Array<Entry | { kind: "round-group"; id: string; entries: Entry[] }> {
   const out: Array<Entry | { kind: "round-group"; id: string; entries: Entry[] }> = [];
   for (const e of entries) {
     const last = out[out.length - 1];
     if (e.kind === "round" && e.status === "active") {
-      if (last && last.kind === "round-group") last.entries.push(e);
+      if (last && last.kind === "round-group" && isCheckIn(last.entries[0]) === isCheckIn(e)) last.entries.push(e);
       else out.push({ kind: "round-group", id: `g-${e.id}`, entries: [e] });
     } else out.push(e);
   }
@@ -343,7 +346,7 @@ export function Handover() {
                 <span className="timeline-time">{formatTime(item.entries[item.entries.length - 1].occurred_at, locale)}</span>
                 <div className="timeline-body">
                   <span className="muted small-text">
-                    {t("handover.roundDone")} · {t("handover.roundsGrouped", { n: item.entries.length })} ·{" "}
+                    {t(isCheckIn(item.entries[0]) ? "handover.checkInDone" : "handover.roundDone")} · {t(isCheckIn(item.entries[0]) ? "handover.checkInsGrouped" : "handover.roundsGrouped", { n: item.entries.length })} ·{" "}
                     {item.entries.map((e) => `${e.round_slot} (${t("handover.roundActual", { time: formatTime(e.occurred_at, locale) })}, ${nameOf(e.filled_by ?? e.author_id)})`).reverse().join(" · ")}
                   </span>
                 </div>

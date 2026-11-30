@@ -106,7 +106,7 @@ describe("Folha do dia", () => {
 
   it("B28: 'Enter check' só habilita com todos marcados", async () => {
     await renderSheet();
-    const launch = screen.getByRole("button", { name: "Enter check" }) as HTMLButtonElement;
+    const launch = screen.getByRole("button", { name: "Enter Check-In" }) as HTMLButtonElement;
     expect(launch.disabled).toBe(true);
     fireEvent.click(within(screen.getByText("Resident1 X").closest("tr")!).getByRole("button", { name: "Seen" }));
     fireEvent.click(within(screen.getByText("Resident3 X").closest("tr")!).getByRole("button", { name: "Not seen" }));
@@ -137,6 +137,6 @@ describe("Folha do dia", () => {
     canWrite = false;
     await renderSheet();
     for (const b of screen.getAllByRole("button", { name: "Seen" }) as HTMLButtonElement[]) expect(b.disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Enter check" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enter Check-In" })).toBeNull();
   });
 });
