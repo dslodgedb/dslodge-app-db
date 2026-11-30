@@ -88,6 +88,21 @@ describe("Handover", () => {
     expect(screen.getAllByText("Laundry").length).toBeGreaterThan(0);
   });
 
+  it("Edit e Void aparecem em qualquer report com código (nota de outro autor, manutenção), não em Welfare Check nem turno", async () => {
+    station = true;
+    const base = { lodge_id: "a", occurred_at: "2026-11-20T09:00:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "someone-else", late_reason: null, status: "active", void_reason: null, version: 1 };
+    tables.handover_entries = [
+      { ...base, id: "n1", kind: "note", body: "Nota de outra pessoa" },
+      { ...base, id: "m1", kind: "maintenance", body: "Maintenance request: Room 2 — lamp" },
+      { ...base, id: "r1", kind: "round", body: "Welfare Check Done", round_slot: "08:00" },
+      { ...base, id: "sh1", kind: "shift", body: "Shift opened — Rafa" },
+    ];
+    wrap(<Handover />);
+    expect(await screen.findByText("Nota de outra pessoa")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Amend" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Void" })).toHaveLength(2);
+  });
+
   it("@ marca residente: escolhe na lista e envia a menção junto da anotação", async () => {
     wrap(<Handover />);
     const box = await screen.findByPlaceholderText(/Write an entry/);

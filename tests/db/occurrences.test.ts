@@ -98,12 +98,12 @@ describe("Handover (Livro Ata)", () => {
     expect(t.at).toBeTruthy();
   });
 
-  it("corrigir/anular preserva o histórico: autor até 72h; outro Office não; Manager sempre", async () => {
+  it("corrigir/anular preserva o histórico: qualquer usuário que escreve na casa, até 72h; outra casa não; Manager sempre", async () => {
     const { id } = await note(officeA, amiens, "Texto errado");
     await db.as(officeA);
     await db.query("select public.correct_handover_note($1, 'Texto certo')", [id]);
     await db.as(float);
-    expect(await db.error("select public.correct_handover_note($1, 'x')", [id])).toMatch(/not_author/);
+    await db.query("select public.correct_handover_note($1, 'Texto certo')", [id]);
     await db.as(manager);
     await db.query("select public.void_handover_note($1, 'Duplicada')", [id]);
     await db.asSuperuser();
