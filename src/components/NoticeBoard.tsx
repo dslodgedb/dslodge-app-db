@@ -40,25 +40,25 @@ export function NoticeBoard() {
   return (
     <aside className="notice-board" aria-label={t("notices.title")}>
       <header className="notice-head">
-        <span className="eyebrow">{t("notices.title")}</span>
-        {isManagement && <button type="button" className="small primary" onClick={() => setEditing("new")}>{t("notices.new")}</button>}
+        <span className="notice-title"><i aria-hidden="true" />{t("notices.title")}</span>
+        {isManagement && <button type="button" className="notice-new" onClick={() => setEditing("new")}>{t("notices.new")}</button>}
       </header>
       {rows.length === 0 ? (
-        <p className="muted">{t("notices.empty")}</p>
+        <p className="notice-empty">{t("notices.empty")}</p>
       ) : (
         <ul className="notice-list">
           {rows.map((n) => (
             <li key={n.id} className="notice-item">
               <p className="notice-body">{n.body}</p>
               <div className="notice-meta">
-                <span>{t("notices.author")}</span>
-                <span>· {formatDateTime(n.created_at, locale)}</span>
-                {(n.lodge_id !== null || isManagement) && <span className="tag">{house(n.lodge_id)}</span>}
-                {n.expires_at && <span className="muted">· {t("notices.until", { date: formatDateTime(n.expires_at, locale).slice(0, 10) })}</span>}
+                <span className="notice-by">{t("notices.author")}</span>
+                <span>{formatDateTime(n.created_at, locale)}</span>
+                {(n.lodge_id !== null || isManagement) && <span className="notice-house">{house(n.lodge_id)}</span>}
+                {n.expires_at && <span>{t("notices.until", { date: formatDateTime(n.expires_at, locale).slice(0, 10) })}</span>}
                 {isManagement && (
                   <span className="notice-actions">
-                    <button type="button" className="small ghost" onClick={() => setEditing(n)}>{t("notices.edit")}</button>
-                    <button type="button" className="small ghost" onClick={() => setRemoving(n)}>{t("notices.remove")}</button>
+                    <button type="button" onClick={() => setEditing(n)}>{t("notices.edit")}</button>
+                    <button type="button" onClick={() => setRemoving(n)}>{t("notices.remove")}</button>
                   </span>
                 )}
               </div>

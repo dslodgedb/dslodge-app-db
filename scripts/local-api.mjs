@@ -86,6 +86,8 @@ function selectList(table, ref, sel, ctx) {
       if (fk.from_t === to && fk.to_t === table) rels.push({ many: true, mine: fk.to_cols, theirs: fk.from_cols, name: fk.conname });
     }
     const rel = (it.hint && rels.find((r) => r.name === it.hint || r.theirs.includes(it.hint) || r.mine.includes(it.hint))) || rels[0];
+    // Como o PostgREST de verdade: duas relações possíveis e nenhuma dica = erro (a tela fica vazia em produção).
+    if (!it.hint && rels.length > 1) throw httpError(300, "PGRST201", `Could not embed because more than one relationship was found for '${table}' and '${to}'`);
     if (!rel) throw httpError(400, "PGRST200", `sem relação entre ${table} e ${to}`);
     const a = `e${++aliasN}`;
     let cond = rel.mine.map((c, i) => `${a}.${ident(rel.theirs[i])} = ${ref}.${ident(c)}`).join(" and ");
