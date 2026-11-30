@@ -104,7 +104,7 @@ export function breakdownLabelKey(field: string, name: string): MessageKey | nul
 /** Perfis que podem assumir cada função da Rota — espelha save_rota_shift (role_not_allowed). */
 export function rotaRoles(fn: RotaFunction): StaffRole[] {
   switch (fn) {
-    case "office": return ["porter"];
+    case "office": return ["porter", "manager", "owner", "developer"];
     case "float": return ["porter", "manager"];
     case "cleaner": return ["cleaner"];
     case "manager": return ["manager", "owner", "developer"];

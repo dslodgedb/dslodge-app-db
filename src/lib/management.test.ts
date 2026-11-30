@@ -81,8 +81,8 @@ describe("formatação do relatório", () => {
 import { rotaRoles as rotaRolesFn } from "./management";
 
 describe("quem pode assumir cada função na Rota (mesma regra do banco)", () => {
-  it("Office só Porter; Float Porter ou Manager; Cleaner só Cleaner; função Manager só gestão", () => {
-    expect(rotaRolesFn("office")).toEqual(["porter"]);
+  it("Office: Porter ou Admin; Float Porter ou Manager; Cleaner só Cleaner; função Manager só gestão", () => {
+    expect(rotaRolesFn("office")).toEqual(["porter", "manager", "owner", "developer"]);
     expect(rotaRolesFn("float")).toEqual(["porter", "manager"]);
     expect(rotaRolesFn("cleaner")).toEqual(["cleaner"]);
     expect(rotaRolesFn("manager")).toEqual(["manager", "owner", "developer"]);
