@@ -40,7 +40,7 @@ const shot = async (p, name, path, o = {}) => {
     if (path) await p.goto(BASE + path);
     await p.waitForTimeout(o.wait ?? 2500);
     await dismiss(p);
-    if (!o.keepHouse) { await p.getByRole("button", { name: /^Amiens/ }).first().click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(1200); }
+    if (!o.keepHouse) { await p.getByRole("radio", { name: /^Amiens/ }).first().click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(1200); }
     if (o.act) await o.act();
     await dismiss(p);
     await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: !!o.full, ...(o.clip ? { clip: o.clip } : {}) });
@@ -74,6 +74,10 @@ const esc = async (p) => { await p.keyboard.press("Escape"); await p.waitForTime
   await shot(a, "07-absences", "/absences");
   await shot(a, "07b-absence-new", "/absences", { act: async () => { await click(a, /Register absence|New absence|Register/); } });
   await esc(a);
+  const dia = (d) => async () => { await a.locator('input[type="date"]').first().fill(d); await a.waitForTimeout(2200); };
+  await shot(a, "05b-welfare-check-ontem", "/sheet", { act: async () => { await dia("2026-11-29")(); await click(a, /Check 18:00/).catch(() => {}); await a.waitForTimeout(1500); } });
+  await shot(a, "06b-seen-ontem", "/seen", { act: dia("2026-11-29") });
+  await shot(a, "15b-dinner-ontem", "/dinner", { act: dia("2026-11-29") });
   await shot(a, "08-no-shows", "/no-shows");
   await shot(a, "09-warnings", "/warnings");
   await shot(a, "10-bed-map", "/beds");
@@ -92,7 +96,7 @@ const esc = async (p) => { await p.keyboard.press("Escape"); await p.waitForTime
   await shot(a, "21-holidays", "/vacations");
   await shot(a, "22-reports", "/reports");
   await shot(a, "23-people", "/users");
-  await shot(a, "24-audit", "/audit");
+  await shot(a, "24-audit", "/audit", { act: async () => { await a.locator(".content").getByRole("button", { name: /^Welfare Check$/ }).first().click().catch(() => {}); await a.waitForTimeout(1800); } });
   await shot(a, "25-structure", "/settings?tab=registers");
   await shot(a, "25b-suppliers", "/settings?tab=registers&reg=suppliers");
   await shot(a, "26-settings", "/settings");
@@ -100,7 +104,7 @@ const esc = async (p) => { await p.keyboard.press("Escape"); await p.waitForTime
     await shot(a, n, "/settings", { act: async () => { await a.getByRole("tab", { name: label }).first().click().catch(async () => { await a.getByRole("button", { name: label }).first().click(); }); await a.waitForTimeout(1200); }, full: n.includes("system") });
   }
   await shot(a, "16-laundry", "/laundry", { keepHouse: true });
-  await shot(a, "27-switch-house", "/", { keepHouse: true, act: async () => { await a.getByRole("button", { name: /Connolly/ }).first().click().catch(() => {}); await a.waitForTimeout(2500); } });
+  await shot(a, "27-switch-house", "/", { keepHouse: true, act: async () => { await a.getByRole("radio", { name: /Connolly/ }).first().click().catch(() => {}); await a.waitForTimeout(2500); } });
   await shot(a, "28-dark", "/", { keepHouse: true, act: async () => { await a.getByRole("button", { name: /theme|dark|Dark/i }).first().click().catch(() => {}); await a.waitForTimeout(1200); } });
   // ---- Staff (conta de casa)
   const s = await session(b, "amiens.reception@demo.ds-lodge.test", V);
