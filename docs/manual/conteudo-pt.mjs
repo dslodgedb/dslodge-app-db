@@ -60,16 +60,16 @@ export const SECTIONS = [
     steps: [
       "O topo da tela mostra o dia da semana, a data e a hora do sistema.",
       "A Home mostra o dia operacional e o turno atual no cartão grande.",
-      "Os horários dos Welfare Checks e dos checks do Handover ficam em Settings > System (só Admin altera).",
+      "Os horários da Check-In List e dos Welfare Checks do Handover ficam em Settings > System (só Admin altera).",
     ],
   },
   {
     id: "home", part: 0, title: "Home: o painel do dia", who: "all", imgs: ["01-home", "01c-home-atencao"],
-    what: "A primeira tela depois do login. Resume o dia: quem está de plantão, ocupação das camas, Welfare Checks e Seen, manutenção aberta, gráficos dos últimos dias e os pontos que precisam de atenção.",
+    what: "A primeira tela depois do login. Resume o dia: quem está de plantão, ocupação das camas, Check-Ins e Seen, manutenção aberta, gráficos dos últimos dias e os pontos que precisam de atenção.",
     steps: [
       "Cartão grande no topo: dia operacional, turno atual e atalho para os No Shows da noite.",
       "On duty now: quem está nos turnos Office de cada casa e no Float.",
-      "Cartões de cada casa: camas ocupadas e livres, Seen de hoje, Welfare Checks feitos e quem está em ausência.",
+      "Cartões de cada casa: camas ocupadas e livres, Seen de hoje, Check-Ins e Welfare Checks feitos e quem está em ausência.",
       "Open maintenance: pedidos por prioridade (urgent, normal, low) e quantos passaram do prazo.",
       "Needs attention (vermelho): Warning cujo código ainda não foi confirmado e geladeira fora da faixa sem resposta. Cada linha mostra o código; clique nele para abrir o registro no Handover.",
       "Admin: o filtro 7d / 14d / 30d / 90d muda o período dos gráficos; os cartões podem ser minimizados.",
@@ -77,12 +77,22 @@ export const SECTIONS = [
     tips: ["O Admin vê as duas casas lado a lado; a conta de casa vê só a sua.", "Os números são links: clique para abrir a lista por trás deles."],
   },
   {
+    id: "notice", part: 0, title: "Notice Board: avisos da gestão", who: "all", imgs: ["01d-notice-board"],
+    what: "O quadro de avisos fica no topo da Home, ao lado do cartão do dia. Só o Admin publica; todas as pessoas das casas leem. Todo aviso aparece assinado como MANAGEMENT, não importa qual Admin o publicou (o histórico Audit guarda quem foi).",
+    steps: [
+      "Todos: os avisos mais novos aparecem primeiro; role o quadro para ver os outros. Sem avisos, a equipe nem vê o quadro.",
+      "Admin: clique em New Notice, escreva o texto (até 1.000 caracteres), escolha For (Both houses, Amiens ou Connolly) e, se quiser, Show until (data em que o aviso some sozinho).",
+      "Admin: Edit corrige o texto e Remove tira o aviso do quadro (fica no Audit).",
+    ],
+    tips: ["Use para avisos que todo o turno precisa ler: simulacro de incêndio, manutenção programada, reunião, mudança de regra."],
+  },
+  {
     id: "rotina", part: 0, title: "Rotina do turno em resumo", who: "all", diagram: "rotina",
     what: "O caminho de um turno comum, do começo ao fim.",
     steps: [
       "Entrou no turno: abra a Home e veja o que está pendente.",
       "Handover: clique em Open shift para assumir o turno (quem entra é quem assina as anotações).",
-      "Nos horários marcados faça o Welfare Check: Seen, Not seen ou Absence para cada cama.",
+      "Nos horários marcados (12:00, 18:00 e 22:00) faça a Check-In List: Seen, Not seen ou Absence para cada cama. De 2 em 2 horas, marque o Welfare Check no Handover.",
       "Durante o turno registre tudo no Handover. Quebrou algo? New Maintenance Request. Conduta de morador? New Warning.",
       "Jantar: marque quem recebeu a refeição em Dinner. Geladeiras: registre a temperatura em Fridge. Entregas: Food Delivery. Roupa (Connolly): Laundry.",
       "Fim do turno: confira o Seen do turno e use Hand Over Shift no Handover.",
@@ -141,7 +151,7 @@ export const SECTIONS = [
     warn: "Cancel Bed, Confirm Cancellation e Withdraw Cancellation geram um código cada. O motivo é obrigatório: o botão fica cinza até você escrevê-lo.",
   },
   {
-    id: "roomcheck", part: 1, title: "Welfare Check", who: "all", imgs: ["05-room-check", "05b-welfare-check-ontem"],
+    id: "roomcheck", part: 1, title: "Check-In List", who: "all", imgs: ["05-room-check", "05b-welfare-check-ontem"],
     what: "A conferência de presença nos horários do dia (por exemplo 12:00, 18:00 e 22:00). Para cada cama você marca o que viu.",
     steps: [
       "Escolha o horário do check no topo (Check 12:00, Check 18:00…).",
@@ -149,11 +159,11 @@ export const SECTIONS = [
       "Use as teclas rápidas do cartão Keyboard para ir mais depressa.",
       "Print sheet imprime a folha, se precisar de papel.",
     ],
-    tips: ["O check só pode ser lançado dentro da janela de tolerância (Settings > System). Passou do tempo? Fale com o Admin.", "Quem foi marcado Seen no Welfare Check já conta como visto no turno."],
+    tips: ["O check só pode ser lançado dentro da janela de tolerância (Settings > System). Passou do tempo? Fale com o Admin.", "Quem foi marcado Seen na Check-In List já conta como visto no turno: 12:00 e 18:00 contam como Seen Day; 22:00 conta como Seen Night."],
   },
   {
     id: "seen", part: 1, title: "Seen: quem foi visto no turno", who: "all", imgs: ["06-seen", "06b-seen-ontem"], diagram: "presenca",
-    what: "O controle de quem foi visto no turno inteiro (Seen Day ou Seen Night). Welfare Check, Dinner e chegada contam como visto.",
+    what: "O controle de quem foi visto no turno inteiro (Seen Day ou Seen Night). Check-In List, Dinner e chegada contam como visto.",
     steps: [
       "Escolha Seen Day ou Seen Night e o dia operacional.",
       "Deixe Only not seen yet marcado para ver só quem falta.",
@@ -245,7 +255,7 @@ export const SECTIONS = [
     id: "handover", part: 2, title: "Handover: o livro de ocorrências", who: "all", imgs: ["11-handover", "11b-handover-nova-nota"], diagram: "handover",
     what: "O livro oficial de cada turno e a passagem de turno. Cada anotação tem tag, autor, hora e código de report, e fica para sempre.",
     steps: [
-      "Faixa Checks every 2 hours: um clique em cada horário registra o check do turno.",
+      "Faixa Welfare Checks every 2 hours: um clique em cada horário registra o Welfare Check do turno.",
       "Open shift: o turno é aberto por quem assume (escolha em Incoming staff member). Float: use Start Float shift quando houver Float.",
       "Escreva a anotação na caixa grande. Use @ para citar um morador ou colega.",
       "Escolha as tags (Incident / Safety, Gardaí / Ambulance, Health / Medical, Damage / Property, Resident conduct, Visitor / External service, Delivery, General). As tags vermelhas avisam os Admins.",
@@ -253,6 +263,7 @@ export const SECTIONS = [
       "O fato aconteceu antes? Desmarque Now e informe a hora.",
       "Clique em Save Entry. O sistema mostra o código no aviso (\"Entry added. AMS…\").",
       "No fim do turno, clique em Hand Over Shift.",
+      "Errou? Debaixo de cada report estão os botões Amend (editar o texto) e Void (anular, escrevendo o motivo). Valem para notas, manutenção, Warning, Cancel Bed e geladeira. O report anulado continua na lista, riscado, e o Audit registra quem editou ou anulou.",
     ],
     cases: [
       ["Se quebrou algo", "Use New Maintenance Request, direto da tela."],
@@ -301,6 +312,7 @@ export const SECTIONS = [
     steps: [
       "Abra Daily Tasks, escolha o dia e Day ou Night.",
       "Clique em Sign quando fizer a tarefa: fica registrado quem fez e a hora.",
+      "Na hora de cada tarefa (o horário \"ref.\" ou o prazo), abre sozinho um pop-up \"Time for a task\" com as tarefas que ainda não foram assinadas: Open Daily Tasks leva para a lista e Later adia o aviso por 10 minutos.",
       "Stop repeating encerra uma tarefa recorrente. Pass to the shift passa a tarefa para o turno seguinte.",
       "Admin: Recurring task e Extra task criam tarefas novas, para o turno ou para uma pessoa.",
     ],
@@ -486,9 +498,9 @@ export const SECTIONS = [
     id: "settingssystem", part: 5, title: "Settings: System", who: "admin", imgs: ["26c-settings-system"],
     what: "Os parâmetros do sistema, cada um com o seu botão Save. Cada mudança fica no Audit.",
     steps: [
-      "Welfare Check times e a janela de tolerância (minutos).",
+      "Check-In List times e a janela de tolerância (Check-In window, em minutos).",
       "Shifts: o início do Day (07:00) e do Night (19:00).",
-      "Handover checks: os horários dos checks de 2 em 2 horas.",
+      "Welfare Checks: os horários dos checks de 2 em 2 horas no Handover.",
       "Fridges: a faixa aceita (mínimo e máximo em °C).",
       "Deliveries: quantos dias antes do vencimento avisar.",
       "Maintenance: prazos por prioridade (Urgent, Normal, Low) e o intervalo do lembrete.",
@@ -530,7 +542,7 @@ export const SECTIONS = [
     id: "mobile", part: 6, title: "No celular", who: "all", imgs: ["30-mobile-home", "31-mobile-handover", "32-mobile-room-check"],
     what: "No celular o menu fica numa barra embaixo da tela (Home, Check, Handover, Residents e Menu). As telas se reorganizam em colunas únicas.",
     steps: [
-      "Home mostra o dia; Check abre o Welfare Check; Handover abre o livro; Residents a lista; Menu tem o resto.",
+      "Home mostra o dia; Check abre a Check-In List; Handover abre o livro; Residents a lista; Menu tem o resto.",
       "As tabelas viram cartões, um por linha.",
       "Gire o aparelho para ver mais colunas, se precisar.",
     ],
@@ -544,14 +556,14 @@ export const SECTIONS = [
   {
     id: "staffhome", part: 6, title: "A visão da conta de casa", who: "staff", imgs: ["33-staff-home", "34-staff-menu"],
     what: "A conta de casa mostra só a própria casa, sem Roster, Purchases, Hours, Reports, People e Audit, e sem o seletor de casa.",
-    steps: ["Entre com o e-mail da casa.", "Use o menu para Welfare Check, Seen, Handover, Fridge, Dinner e Laundry.", "Peça ao Admin o que não aparecer."],
+    steps: ["Entre com o e-mail da casa.", "Use o menu para Check-In List, Seen, Handover, Fridge, Dinner e Laundry.", "Peça ao Admin o que não aparecer."],
   },
 ];
 
 export const ROTINAS = [
   ["Antes do turno", "Abra a Home, veja o que está pendente e quem está de plantão. Se for Admin, confira Needs attention e Notifications."],
   ["No começo do turno", "No Handover clique em Open shift. Confira se há No Float on shift."],
-  ["Durante o turno", "Welfare Check nos horários, Seen, Dinner, Fridge, entregas. Tudo o que aconteceu vai para o Handover."],
+  ["Durante o turno", "Check-In List nos horários fixos, Welfare Check de 2 em 2 horas no Handover, Seen, Dinner, Fridge, entregas. Tudo o que aconteceu vai para o Handover."],
   ["Se algo sair do normal", "Registre na hora: nota com a tag certa, New Maintenance Request, New Warning ou Cancel Bed. Anote o código que aparecer."],
   ["No fim do turno", "Confira Seen e No Shows, atualize Daily Tasks e clique em Hand Over Shift."],
 ];
@@ -573,7 +585,8 @@ export const GLOSSARIO = [
   ["Not seen", "Não foi visto no horário do check."],
   ["Absence", "Ausência avisada. A cama fica guardada e não vira No Show."],
   ["No Show", "Residente que não foi visto o dia todo e não tem ausência registrada."],
-  ["Welfare Check", "A conferência de presença nos horários do dia."],
+  ["Check-In List", "A conferência de presença nos horários fixos do dia (12:00, 18:00 e 22:00)."],
+  ["Welfare Check", "O check de 2 em 2 horas registrado no Handover."],
   ["Cancel Bed", "Decisão de saída do residente, com motivo. O Admin confirma com Confirm Cancellation."],
   ["Handover", "O livro de ocorrências do turno e a passagem de turno."],
   ["Float", "Staff que cobre as duas casas das 12:00 às 24:00."],
@@ -589,7 +602,7 @@ export const GLOSSARIO = [
 export const PROBLEMAS = [
   ["A tela ficou em branco ou parada", "Recarregue a página (F5, ou puxe a tela para baixo no celular). Se persistir, saia e entre de novo."],
   ["\"Something went wrong. Try again.\"", "Tente de novo. Se a mensagem voltar, anote o horário e avise o Admin."],
-  ["Não consigo marcar o Welfare Check", "O horário ainda não chegou ou já passou da janela de tolerância. Fale com o Admin."],
+  ["Não consigo marcar a Check-In List", "O horário ainda não chegou ou já passou da janela de tolerância. Fale com o Admin."],
   ["O código de uma Warning não confirma", "Digite o código exatamente como aparece (maiúsculas e sem espaços). Use o botão Copy para não errar."],
   ["Não aparece a cama livre ao admitir", "Só camas livres aparecem. Confira no Bed map se a cama foi cancelada ou está fora de serviço."],
   ["O Admin não recebe o código por e-mail", "Espere um minuto e peça de novo; confira o spam. O limite de e-mails é pequeno: se falhar, outro Admin pode gerar um acesso."],

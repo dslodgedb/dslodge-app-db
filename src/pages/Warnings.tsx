@@ -56,7 +56,7 @@ export function Warnings() {
     setRows(null);
     const { data } = await supabase
       .from("warnings")
-      .select("id, resident_id, type, note, issued_by, issued_at, active, deactivation_reason, code_confirmed_at, entry:handover_entries(report_code), residents(first_name, last_name)")
+      .select("id, resident_id, type, note, issued_by, issued_at, active, deactivation_reason, code_confirmed_at, entry:handover_entries!warnings_handover_entry_id_fkey(report_code), residents(first_name, last_name)")
       .eq("lodge_id", lodgeId)
       .order("issued_at", { ascending: false })
       .limit(200);
