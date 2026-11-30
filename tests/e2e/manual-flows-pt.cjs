@@ -32,7 +32,7 @@ const dismiss = async (p) => {
 };
 const go = async (p, path, house = "Amiens") => {
   await p.goto(BASE + path); await p.waitForTimeout(2200); await dismiss(p);
-  await p.getByRole("button", { name: new RegExp("^" + house) }).first().click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(1200);
+  await p.getByRole("radio", { name: new RegExp("^" + house) }).first().click({ timeout: 2500 }).catch(() => {}); await p.waitForTimeout(1200);
 };
 const snap = async (p, name, o = {}) => {
   if (ONLY && !ONLY.test(name)) return;
@@ -121,7 +121,7 @@ const codeIn = async (d) => (await d.locator("code").first().innerText()).trim()
   // ---- Perfil do morador: Cancel Bed
   await step("cancel bed", async () => {
     await go(a, "/residents");
-    await a.getByRole("link", { name: "Emeka Mazur" }).first().click(); await a.waitForTimeout(2500); await dismiss(a);
+    await a.getByRole("link", { name: "Ihor Azizi" }).first().click(); await a.waitForTimeout(2500); await dismiss(a);
     await a.getByRole("button", { name: "Cancel Bed" }).click(); await a.waitForTimeout(900);
     const d = dlg(a);
     await d.locator("textarea, input[type=text]").first().fill("Resident left without notice; bed needed for a new admission.");
@@ -141,14 +141,20 @@ const codeIn = async (d) => (await d.locator("code").first().innerText()).trim()
   await a.keyboard.press("Escape");
 
   // ---- Home com pontos de atenção + Handover com códigos + busca por código
-  await step("home atenção", async () => { await go(a, "/"); await snap(a, "01c-home-atencao"); });
+  await step("home atenção", async () => {
+    await go(a, "/");
+    const tile = a.locator('article[aria-label="Needs attention"]').first();
+    await tile.scrollIntoViewIfNeeded(); await a.waitForTimeout(500);
+    await snap(a, "01c-home-atencao");
+  });
   await step("handover códigos", async () => {
     await go(a, "/handover");
     await a.getByRole("button", { name: /^Notes$/ }).first().click().catch(() => {});
     await snap(a, "11d-handover-codigos", { full: true });
     if (warnCode) {
       await a.getByLabel("Report code").fill(warnCode);
-      await a.getByRole("button", { name: "Open" }).first().click(); await a.waitForTimeout(1800);
+      await a.getByRole("button", { name: "Open" }).first().click(); await a.waitForTimeout(2200);
+      await a.locator(".is-highlighted").first().scrollIntoViewIfNeeded().catch(() => {}); await a.waitForTimeout(600);
       await snap(a, "11e-handover-busca-codigo");
     }
   });
