@@ -103,6 +103,22 @@ describe("Handover", () => {
     expect(screen.getAllByRole("button", { name: "Void" })).toHaveLength(2);
   });
 
+  it("Warning que reaproveita um report existente aparece no Handover: etiqueta no report e na aba Warnings", async () => {
+    station = true;
+    const base = { lodge_id: "a", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 };
+    tables.handover_entries = [
+      { ...base, id: "n1", kind: "note", body: "Resident came back drunk and shouted at staff", occurred_at: "2026-11-20T09:00:00Z" },
+      { ...base, id: "n2", kind: "note", body: "Kitchen open for lunch", occurred_at: "2026-11-20T08:00:00Z" },
+    ];
+    tables.warnings = [{ id: "w1", handover_entry_id: "n1", type: "warning", residents: { first_name: "David", last_name: "Byrne" } }];
+    wrap(<Handover />);
+    expect(await screen.findByText("Resident came back drunk and shouted at staff")).toBeTruthy();
+    expect(await screen.findByText("Warning · David Byrne")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Warnings" }));
+    expect(screen.queryByText("Kitchen open for lunch")).toBeNull();
+    expect(screen.getByText("Resident came back drunk and shouted at staff")).toBeTruthy();
+  });
+
   it("@ marca residente: escolhe na lista e envia a menção junto da anotação", async () => {
     wrap(<Handover />);
     const box = await screen.findByPlaceholderText(/Write an entry/);

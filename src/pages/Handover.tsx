@@ -98,6 +98,7 @@ export function Handover() {
   const [shiftStaff, setShiftStaff] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
   const [codes, setCodes] = useState<Map<string, string>>(new Map());
+  const [warnLinks, setWarnLinks] = useState<Map<string, { type: string; name: string }[]>>(new Map());
   const [attention, setAttention] = useState<Map<string, { kind: "fridge" | "warning"; reading_id?: string }>>(new Map());
   const [highlight, setHighlight] = useState<string | null>(null);
   const [lookup, setLookup] = useState("");
@@ -156,11 +157,18 @@ export function Handover() {
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
       : [{ data: [] }, { data: [] }, { data: [] }];
-    const [{ data: cd }, { data: att }] = await Promise.all([
+    const [{ data: cd }, { data: att }, { data: wl }] = await Promise.all([
       ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [] }),
       supabase.rpc("attention_items", { p_lodge: lodgeId }),
+      ids.length ? supabase.from("warnings").select("id, handover_entry_id, type, residents(first_name, last_name)").in("handover_entry_id", ids) : Promise.resolve({ data: [] }),
     ]);
     if (!isLatest()) return;
+    const wm = new Map<string, { type: string; name: string }[]>();
+    for (const w of ((wl ?? []) as unknown) as { handover_entry_id: string | null; type: string; residents: { first_name: string; last_name: string } | null }[]) {
+      if (!w.handover_entry_id) continue;
+      wm.set(w.handover_entry_id, [...(wm.get(w.handover_entry_id) ?? []), { type: w.type, name: w.residents ? residentName(w.residents) : "" }]);
+    }
+    setWarnLinks(wm);
     setCodes(new Map(((cd ?? []) as { id: string; report_code: string | null }[]).filter((r) => r.report_code).map((r) => [r.id, r.report_code!])));
     const a = (att ?? {}) as { fridge_alerts?: { entry_id: string; reading_id: string }[]; unconfirmed_warnings?: { entry_id: string }[] };
     const am = new Map<string, { kind: "fridge" | "warning"; reading_id?: string }>();
@@ -228,9 +236,9 @@ export function Handover() {
   const nameOf = (id: string) => staffName(staffList.find((s) => s.id === id)) || "—";
 
   const visible = useMemo(() => {
-    const list = (entries ?? []).filter((e) => (filter === "all" || e.kind === filter));
+    const list = (entries ?? []).filter((e) => (filter === "all" || e.kind === filter || (filter === "warning" && warnLinks.has(e.id))));
     return filter === "all" ? groupRounds(list) : list;
-  }, [entries, filter]);
+  }, [entries, filter, warnLinks]);
 
   const doneRounds = new Set((entries ?? []).filter((e) => e.kind === "round" && e.operational_day === day).map((e) => e.round_slot));
 
@@ -351,6 +359,7 @@ export function Handover() {
                     )}
                     {item.kind !== "note" && KIND_LABEL[item.kind] && <span className="tag tag-kind">{t(KIND_LABEL[item.kind])}</span>}
                     {(item.report_code ?? codes.get(item.id)) && <ReportCodeLink code={(item.report_code ?? codes.get(item.id))!} />}
+                    {(warnLinks.get(item.id) ?? []).map((w, i) => <span key={`w${i}`} className="tag tag-danger">{t(w.type === "final_warning" ? "warnings.t_final_warning" : "warnings.t_warning")} · {w.name}</span>)}
                     {attention.get(item.id)?.kind === "warning" && <span className="tag tag-danger">{t("report.unconfirmed")}</span>}
                     {attention.get(item.id)?.kind === "fridge" && <span className="tag tag-danger">{t("report.attention")}</span>}
                     {item.late_reason && (
