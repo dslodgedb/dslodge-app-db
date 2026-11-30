@@ -53,6 +53,20 @@ const entryOf = async (id: string) => {
     "select id, kind, report_code, status, body, lodge_id from public.handover_entries where id = $1", [id]);
 };
 
+describe("leitura direta do código pelo app (permissão por coluna)", () => {
+  it("usuário logado lê report_code em handover_entries, também embutido a partir de warnings", async () => {
+    const n = await note(stationA, amiens, "nota para ler o código");
+    await db.as(stationA);
+    const row = await db.one<{ report_code: string }>("select report_code from public.handover_entries where id = $1", [n.id]);
+    expect(row.report_code).toBe(n.code);
+    const { stay } = await admit("AMIENS", "Leitor");
+    await db.as(stationA);
+    await db.query("select public.record_warning($1, 'warning', 'x')", [stay]);
+    const w = await db.one<{ code: string }>("select (select report_code from public.handover_entries e where e.id = w.handover_entry_id) as code from public.warnings w order by w.issued_at desc limit 1");
+    expect(w.code).toMatch(CODE);
+  });
+});
+
 describe("prefixo da casa", () => {
   it("Amiens = AMS e Connolly = CNL; só 3 letras maiúsculas e únicas", async () => {
     await db.asSuperuser();
