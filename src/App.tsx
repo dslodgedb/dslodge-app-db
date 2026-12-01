@@ -18,6 +18,8 @@ import { Deliveries } from "@/pages/Deliveries";
 import { Dinner } from "@/pages/Dinner";
 import { Fridge } from "@/pages/Fridge";
 import { Laundry } from "@/pages/Laundry";
+import { Linen } from "@/pages/Linen";
+import { LinenPrint } from "@/pages/LinenPrint";
 import { Notifications } from "@/pages/Notifications";
 import { Warnings } from "@/pages/Warnings";
 import { BedMap } from "@/pages/BedMap";
@@ -92,6 +94,7 @@ function Gate() {
   return (
     <Routes>
       <Route path="/sheet/print" element={<PrintSheet />} />
+      <Route path="/linen/print" element={<LinenPrint />} />
       <Route element={<Layout />}>
         <Route index element={<Today />} />
         <Route path="tasks" element={<Tasks />} />
@@ -109,6 +112,7 @@ function Gate() {
         <Route path="deliveries" element={<Deliveries />} />
         <Route path="dinner" element={<Dinner />} />
         <Route path="laundry" element={<Laundry />} />
+        <Route path="linen" element={<Linen />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="continuity" element={<Continuity />} />
         {isManagement && <Route path="rota" element={<Rota />} />}

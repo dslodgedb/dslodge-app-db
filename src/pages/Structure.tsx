@@ -334,7 +334,7 @@ function Laundry({ lodgeId }: { lodgeId: string }) {
   );
 }
 
-type HouseRow = { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; active: boolean; report_prefix: string };
+type HouseRow = { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; active: boolean; report_prefix: string; linen_weekday?: number };
 
 function Houses() {
   const { t } = useI18n();
@@ -344,7 +344,7 @@ function Houses() {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("lodges").select("id, name, short_name, has_dinner, has_laundry, active, report_prefix").order("created_at");
+    const { data } = await supabase.from("lodges").select("id, name, short_name, has_dinner, has_laundry, active, report_prefix, linen_weekday").order("created_at");
     setHouses((data ?? []) as HouseRow[]);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -405,7 +405,7 @@ function AddHouse({ onClose, onDone }: { onClose: () => void; onDone: () => Prom
   );
 }
 
-function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; report_prefix?: string } }) {
+function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; report_prefix?: string; linen_weekday?: number } }) {
   const { t } = useI18n();
   const { refresh } = useAuth();
   const toast = useToast();
@@ -414,12 +414,17 @@ function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: s
   const [dinner, setDinner] = useState(lodge.has_dinner);
   const [laundry, setLaundry] = useState(lodge.has_laundry);
   const [prefix, setPrefix] = useState(lodge.report_prefix ?? "");
+  const [linenDay, setLinenDay] = useState(String(lodge.linen_weekday ?? 3));
   const [error, setError] = useState<string | null>(null);
   async function save() {
     setError(null);
     if (lodge.report_prefix !== undefined && prefix !== lodge.report_prefix) {
       const { error: pe } = await supabase.rpc("set_lodge_report_prefix", { p_lodge: lodge.id, p_prefix: prefix });
       if (pe) return setError(t(errorKey(pe)));
+    }
+    if (lodge.linen_weekday !== undefined && Number(linenDay) !== lodge.linen_weekday) {
+      const { error: le } = await supabase.rpc("set_linen_weekday", { p_lodge: lodge.id, p_weekday: Number(linenDay) });
+      if (le) return setError(t(errorKey(le)));
     }
     const { error: e } = await supabase.rpc("update_lodge", { p_lodge: lodge.id, p_name: name, p_short_name: short, p_has_dinner: dinner, p_has_laundry: laundry });
     if (e) return setError(t(errorKey(e)));
@@ -434,6 +439,14 @@ function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: s
         <label className="filter-field"><span>{t("structure.shortName")}</span><input value={short} maxLength={30} onChange={(e) => setShort(e.target.value)} /></label>
         {lodge.report_prefix !== undefined && (
           <label className="filter-field"><span>{t("report.prefix")}</span><input value={prefix} maxLength={3} onChange={(e) => setPrefix(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} aria-describedby="prefix-hint" /><small id="prefix-hint" className="hint">{t("report.prefixHint")}</small></label>
+        )}
+        {lodge.linen_weekday !== undefined && (
+          <label className="filter-field"><span>{t("structure.linenDay")}</span>
+            <select value={linenDay} onChange={(e) => setLinenDay(e.target.value)} aria-label={t("structure.linenDay")} aria-describedby="linen-hint">
+              {(["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((d, i) => <option key={d} value={i + 1}>{t(`linen.${d}`)}</option>)}
+            </select>
+            <small id="linen-hint" className="hint">{t("structure.linenDayHint")}</small>
+          </label>
         )}
       </div>
       <label className="switch-row"><span>{t("structure.dinner")}</span><input type="checkbox" role="switch" checked={dinner} onChange={(e) => setDinner(e.target.checked)} aria-label={t("structure.dinner")} /></label>
