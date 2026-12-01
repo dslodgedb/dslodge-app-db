@@ -147,7 +147,8 @@ describe("demo.seed", () => {
 
   it("relatório mensal da gestão tem números em todos os blocos certos, e cada número bate com a lista de origem", async () => {
     await db.as(manager);
-    const month = `${today.slice(0, 7)}-01`;
+    // Mês de ontem: no dia 1º o mês corrente ainda não tem movimento da demonstração.
+    const month = `${new Date(Date.parse(`${today}T12:00:00Z`) - 86400000).toISOString().slice(0, 7)}-01`;
     const a = (await db.one<{ r: Record<string, Record<string, number> | null> }>("select public.report_monthly($1, $2) r", [amiens, month])).r;
     const c = (await db.one<{ r: Record<string, Record<string, number> | null> }>("select public.report_monthly($1, $2) r", [connolly, month])).r;
     expect(a.dinner!.served).toBeGreaterThan(0);
