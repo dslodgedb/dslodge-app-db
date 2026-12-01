@@ -1,0 +1,69 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "@/auth/AuthProvider";
+import { useI18n } from "@/i18n";
+import { supabase } from "@/lib/supabase";
+import { roomLabel } from "@/lib/rooms";
+import { formatCivilDate } from "@/lib/time";
+import { residentName } from "@/lib/types";
+import { ITEM_LABEL, LINEN_ITEMS, type LinenRow } from "./Linen";
+
+/** Folha de ronda em branco para o Float e o Cleaner marcarem à mão; o lançamento no sistema vem depois. */
+export function LinenPrint() {
+  const { t, locale } = useI18n();
+  const { lodges } = useAuth();
+  const [params] = useSearchParams();
+  const lodge = lodges.find((l) => l.id === params.get("lodge"));
+  const week = params.get("week") ?? "";
+  const [rows, setRows] = useState<LinenRow[]>([]);
+  const [start, setStart] = useState("");
+  useEffect(() => {
+    if (!week) return;
+    void supabase.rpc("linen_sheet", { p_week: week }).then(({ data }) => setRows((data ?? []) as LinenRow[]));
+    if (lodge) void supabase.rpc("linen_weeks_list", { p_lodge: lodge.id }).then(({ data }) => setStart(((data ?? []) as { id: string; week_start: string }[]).find((w) => w.id === week)?.week_start ?? ""));
+  }, [week, lodge]);
+  useEffect(() => {
+    if (rows.length === 0) return;
+    const h = window.setTimeout(() => window.print?.(), 400);
+    return () => window.clearTimeout(h);
+  }, [rows]);
+  if (!lodge) return null;
+  return (
+    <div className="print-sheet">
+      <header className="print-header">
+        <div>
+          <h1>{t("linen.printTitle", { lodge: lodge.name })}</h1>
+          <div>{start ? formatCivilDate(start, locale) : ""}</div>
+        </div>
+      </header>
+      <p className="print-note">{t("linen.printNote")}</p>
+      <table className="print-table">
+        <thead>
+          <tr>
+            <th>{t("linen.bed")}</th>
+            <th>{t("linen.resident")}</th>
+            {LINEN_ITEMS.map((i) => <th key={i}>{t(ITEM_LABEL[i])}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, idx) => (
+            <tr key={r.linen_bed_id} className={idx === 0 || rows[idx - 1].room_code !== r.room_code ? "room-start" : ""}>
+              <td className="print-room" title={roomLabel(t, r.room_kind, r.room_code)}>{r.bed_label}</td>
+              <td>{r.resident_id ? <strong>{residentName({ first_name: r.first_name ?? "", last_name: r.last_name ?? "" })}</strong> : <em>{t("linen.emptyBed")}</em>}</td>
+              {LINEN_ITEMS.map((i) => <td key={i} className="print-box" />)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h2 className="print-subtitle">{t("linen.totals")}</h2>
+      <table className="print-table">
+        <thead>
+          <tr><th>{t("linen.item")}</th><th>{t("linen.received")}</th><th>{t("linen.sent")}</th></tr>
+        </thead>
+        <tbody>
+          {LINEN_ITEMS.map((i) => <tr key={i}><td>{t(ITEM_LABEL[i])}</td><td className="print-blank" /><td className="print-blank" /></tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}

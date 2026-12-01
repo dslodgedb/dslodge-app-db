@@ -6,10 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 type Stay = Record<string, unknown>;
 let stays: Stay[] = [];
+let linen: { week_start: string; lodge_id: string; bed_label: string; items: string[] }[] = [];
 const rpc = vi.fn(async (name: string, _args?: unknown) => {
   if (name === "open_resident_profile") {
     return { data: { resident: { id: "r1", first_name: "Joao", last_name: "Silva", date_of_birth: null, pass_id: "P1", notes: null }, stays }, error: null };
   }
+  if (name === "linen_for_resident") return { data: linen, error: null };
   return { data: null, error: null };
 });
 function query() {
@@ -47,7 +49,7 @@ const stay = (over: Stay = {}): Stay => ({
   id: "s1", lodge_id: "a", lodge_code: "AMIENS", room_code: "1", room_kind: "room", bed_number: 1, bed_label: "1A", status: "active",
   admitted_at: "2026-11-01T10:00:00Z", ended_at: null, end_reason: null, out_reason: null, out_decided_at: null, out_decided_by_name: null, version: 1, ...over,
 });
-beforeEach(() => { stays = []; });
+beforeEach(() => { stays = []; linen = []; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Perfil: cama", () => {
@@ -82,5 +84,20 @@ describe("Perfil: cama", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Change bed" }));
     const dlg = document.querySelector("dialog[open]") as HTMLElement;
     expect(within(dlg).getByRole("option", { name: "4C" })).toBeTruthy();
+  });
+  it("mostra, só para leitura, o enxoval recebido por semana", async () => {
+    stays = [stay()];
+    linen = [{ week_start: "2026-12-04", lodge_id: "a", bed_label: "1A", items: ["towel", "sheet"] }];
+    show();
+    const card = (await screen.findByText("Linen received")).closest("section")!;
+    expect(within(card).getByText(/04\/12\/2026/)).toBeTruthy();
+    expect(within(card).getByText("Towel, Sheet")).toBeTruthy();
+    expect(within(card).queryByRole("button")).toBeNull();
+    expect(within(card).queryByRole("checkbox")).toBeNull();
+  });
+  it("sem registros, diz que ainda não há enxoval registrado", async () => {
+    stays = [stay()];
+    show();
+    expect(await screen.findByText("No linen recorded yet.")).toBeTruthy();
   });
 });
