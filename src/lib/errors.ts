@@ -35,6 +35,7 @@ const RULES: Array<[RegExp, MessageKey]> = [
   [/room_occupied/, "errors.roomOccupied"],
   [/bed_occupied/, "errors.bedOccupied"],
   [/room_exists/, "errors.roomExists"],
+  [/bed_label_exists/, "errors.bedLabelExists"],
   [/too_many_beds/, "errors.tooManyBeds"],
   [/invalid_kind/, "errors.invalidKind"],
   [/unknown_parameter/, "errors.unknownParameter"],

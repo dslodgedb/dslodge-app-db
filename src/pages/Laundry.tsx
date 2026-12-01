@@ -3,7 +3,6 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
-import { roomLabel } from "@/lib/rooms";
 import { formatTime } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
@@ -125,7 +124,7 @@ function StartMachine({ machine, residents, onClose, onDone }: { machine: Machin
           value={stayId}
           onChange={setStayId}
           emptyLabel={t("laundry.noResident")}
-          options={residents.filter((b) => b.stay_id).map((b) => ({ id: b.stay_id!, label: `${roomLabel(t, b.room_kind, b.room_code)} · ${b.bed_number} — ${residentName(b)}` }))}
+          options={residents.filter((b) => b.stay_id).map((b) => ({ id: b.stay_id!, label: `${b.bed_label} — ${residentName(b)}` }))}
         />
       </div>
       <Notice kind="error">{error}</Notice>

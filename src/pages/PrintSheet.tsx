@@ -86,7 +86,7 @@ export function PrintSheet() {
                     {roomLabel(t, room.room_kind, room.room_code)}
                   </td>
                 )}
-                <td>{b.bed_number}</td>
+                <td>{b.bed_label}</td>
                 <td>
                   {b.resident_id ? (
                     <>

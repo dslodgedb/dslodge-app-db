@@ -12,7 +12,7 @@ import { ContinuityOffline, ContinuitySheet } from "./Continuity";
 import type { BedOccupancy } from "@/lib/types";
 
 const bed = (o: Partial<BedOccupancy>): BedOccupancy => ({
-  lodge_id: "a", lodge_code: "AMIENS", room_id: "r1", room_kind: "room", room_code: "1", room_sort: 1, bed_id: Math.random().toString(), bed_number: 1,
+  lodge_id: "a", lodge_code: "AMIENS", room_id: "r1", room_kind: "room", room_code: "1", room_sort: 1, bed_id: Math.random().toString(), bed_number: 1, bed_label: "1A",
   bed_status: "in_use", stay_id: null, stay_status: null, admitted_at: null, resident_id: null, first_name: null, last_name: null, date_of_birth: null, pass_id: null, ...o,
 });
 const beds = [

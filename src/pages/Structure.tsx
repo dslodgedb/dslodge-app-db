@@ -14,7 +14,7 @@ import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { useSuppliers, type Supplier } from "./Deliveries";
 
-type Bed = { id: string; number: number; active: boolean; status: "in_use" | "out_of_service" };
+type Bed = { id: string; number: number; label: string; active: boolean; status: "in_use" | "out_of_service" };
 type Room = { id: string; code: string; kind: "room" | "apartment"; active: boolean; sort_order: number; beds: Bed[] };
 type Fridge = { id: string; code: string; name: string; active: boolean };
 type Machine = { id: string; code: string; label: string; kind: "wash" | "dry"; active: boolean };
@@ -121,10 +121,11 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
   const [occupied, setOccupied] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<Room | null>(null);
+  const [renamingBed, setRenamingBed] = useState<Bed | null>(null);
 
   const load = useCallback(async () => {
     const [{ data: r }, { data: o }] = await Promise.all([
-      supabase.from("rooms").select("id, code, kind, active, sort_order, beds(id, number, active, status)").eq("lodge_id", lodgeId).order("sort_order"),
+      supabase.from("rooms").select("id, code, kind, active, sort_order, beds(id, number, label, active, status)").eq("lodge_id", lodgeId).order("sort_order"),
       supabase.from("bed_occupancy").select("bed_id, stay_id").eq("lodge_id", lodgeId),
     ]);
     setRooms(((r ?? []) as Room[]).map((x) => ({ ...x, beds: [...x.beds].sort((a, b) => a.number - b.number) })));
@@ -159,12 +160,13 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
             <ul className="bed-list">
               {r.beds.map((b) => (
                 <li key={b.id} className={b.active ? "" : "is-removed"}>
-                  <span>{t("structure.bedN", { n: b.number })}</span>
+                  <span>{b.label}</span>
                   {occupied.has(b.id) && <span className="tag">{t("structure.occupied")}</span>}
+                  {b.active && <button type="button" className="small" aria-label={t("structure.renameBed", { n: b.label })} onClick={() => setRenamingBed(b)}>{t("structure.rename")}</button>}
                   {b.active && !occupied.has(b.id) && (
-                    <button type="button" className="chip-x" aria-label={t("structure.removeBed", { n: b.number })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: false })}>×</button>
+                    <button type="button" className="chip-x" aria-label={t("structure.removeBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: false })}>×</button>
                   )}
-                  {!b.active && <button type="button" className="small" aria-label={t("structure.restoreBed", { n: b.number })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: true })}>{t("structure.restore")}</button>}
+                  {!b.active && <button type="button" className="small" aria-label={t("structure.restoreBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: true })}>{t("structure.restore")}</button>}
                 </li>
               ))}
             </ul>
@@ -183,6 +185,7 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
       </Removed>
       {adding && <AddRoom lodgeId={lodgeId} onClose={() => setAdding(false)} run={run} />}
       {renaming && <RenameRoom room={renaming} onClose={() => setRenaming(null)} run={run} />}
+      {renamingBed && <RenameBed bed={renamingBed} onClose={() => setRenamingBed(null)} run={run} />}
     </>
   );
 }
@@ -213,6 +216,16 @@ function RenameRoom({ room, onClose, run }: { room: Room; onClose: () => void; r
   return (
     <SimpleDialog title={t("structure.rename")} submit={t("app.save")} onClose={onClose} ready={code.trim() !== ""} onSave={() => run("rename_room", { p_room: room.id, p_code: code }, "structure.saved")}>
       <label>{t("structure.room")}<input required value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} autoFocus /></label>
+    </SimpleDialog>
+  );
+}
+
+function RenameBed({ bed, onClose, run }: { bed: Bed; onClose: () => void; run: ReturnType<typeof useAction>["run"] }) {
+  const { t } = useI18n();
+  const [label, setLabel] = useState(bed.label);
+  return (
+    <SimpleDialog title={t("structure.renameBed", { n: bed.label })} submit={t("app.save")} onClose={onClose} ready={label.trim() !== ""} onSave={() => run("rename_bed", { p_bed: bed.id, p_label: label }, "structure.saved")}>
+      <label>{t("structure.bedName")}<input required value={label} maxLength={12} onChange={(e) => setLabel(e.target.value)} autoFocus /></label>
     </SimpleDialog>
   );
 }

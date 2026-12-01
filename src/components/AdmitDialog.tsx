@@ -3,7 +3,6 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
-import { roomLabel } from "@/lib/rooms";
 import { formatCivilDate } from "@/lib/time";
 import { residentName, type BedOccupancy } from "@/lib/types";
 import { useOccupancy } from "@/lib/useOccupancy";
@@ -56,7 +55,7 @@ export function FreeBedSelect({
               .filter((b) => b.lodge_id === l.id)
               .map((b: BedOccupancy) => (
                 <option key={b.bed_id} value={b.bed_id}>
-                  {roomLabel(t, b.room_kind, b.room_code)} — {t("beds.bedN", { n: b.bed_number })}{b.stay_status === "out_pending" ? ` · ${t("beds.cancelledOf", { name: residentName(b) })}` : ""}
+                  {b.bed_label}{b.stay_status === "out_pending" ? ` · ${t("beds.cancelledOf", { name: residentName(b) })}` : ""}
                 </option>
               ))}
           </optgroup>
