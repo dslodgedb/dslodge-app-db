@@ -47,6 +47,8 @@ alter table public.linen_weeks enable row level security;
 alter table public.linen_beds enable row level security;
 alter table public.linen_marks enable row level security;
 revoke all on public.linen_weeks, public.linen_beds, public.linen_marks from anon, authenticated;
+-- Sem leitura direta (tudo passa por funções); a política restritiva de casa fica como segunda trava, como nas demais tabelas.
+create policy house_scope on public.linen_weeks as restrictive for select to authenticated using (public.can_see_lodge(lodge_id));
 create trigger audit_linen_weeks after insert or update or delete on public.linen_weeks for each row execute function public.audit_row();
 create trigger audit_linen_beds after insert or update or delete on public.linen_beds for each row execute function public.audit_row();
 create trigger audit_linen_marks after insert or update or delete on public.linen_marks for each row execute function public.audit_row();
