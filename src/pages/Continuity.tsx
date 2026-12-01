@@ -51,7 +51,7 @@ export function ContinuitySheet({ snap, online, onRefresh, standalone = false }:
                     {h.rooms.flatMap((r) => r.beds.map((b, i) => (
                       <tr key={`${r.code}-${b.n}`} className={`st-${b.status}`}>
                         <td>{i === 0 ? r.code : ""}</td>
-                        <td>{b.n}</td>
+                        <td>{b.label ?? b.n}</td>
                         <td className="cell-main">{b.name ?? "—"}{b.fw && <span className="tag tag-danger fw-tag" title={t("warnings.t_final_warning")}>FW</span>}</td>
                         <td>{b.dob ? formatCivilDate(b.dob, locale) : "—"}</td>
                         <td>{b.passId ?? "—"}</td>

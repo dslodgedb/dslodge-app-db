@@ -74,7 +74,7 @@ export function BedMap() {
                 return (
                   <li key={b.bed_id}>
                     <button type="button" className={`bed bed-${state === "cancelled" ? "free bed-cancelled" : state}`} onClick={() => open(b)}>
-                      <span className="bed-number">{b.bed_number}</span>
+                      <span className="bed-number">{b.bed_label}</span>
                       <span className="bed-body">
                         {state === "cancelled" ? (
                           <>
@@ -118,7 +118,7 @@ export function BedMap() {
 
       {manageBed && (
         <Dialog
-          title={`${roomLabel(t, manageBed.room_kind, manageBed.room_code)} — ${t("beds.bedN", { n: manageBed.bed_number })}`}
+          title={`${manageBed.bed_label}`}
           onClose={() => setManageBed(null)}
           footer={
             <>

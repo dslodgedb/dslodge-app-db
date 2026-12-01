@@ -32,8 +32,8 @@ beforeAll(() => {
 });
 beforeEach(() => {
   tables.rooms = [
-    { id: "r1", code: "1", kind: "room", active: true, sort_order: 1, beds: [{ id: "b1", number: 1, active: true, status: "in_use" }, { id: "b2", number: 2, active: true, status: "in_use" }] },
-    { id: "r2", code: "2", kind: "room", active: false, sort_order: 2, beds: [{ id: "b3", number: 1, active: true, status: "in_use" }] },
+    { id: "r1", code: "1", kind: "room", active: true, sort_order: 1, beds: [{ id: "b1", number: 1, label: "1A", active: true, status: "in_use" }, { id: "b2", number: 2, label: "1B", active: true, status: "in_use" }] },
+    { id: "r2", code: "2", kind: "room", active: false, sort_order: 2, beds: [{ id: "b3", number: 1, label: "2A", active: true, status: "in_use" }] },
   ];
   tables.bed_occupancy = [{ bed_id: "b1", stay_id: "s1" }];
   tables.fridges = [{ id: "f1", code: "F1", name: "Kitchen fridge", active: true, sort_order: 1 }, { id: "f2", code: "F2", name: "Old fridge", active: false, sort_order: 2 }];
@@ -45,9 +45,20 @@ describe("Structure", () => {
   it("lista quartos com camas; cama ocupada aparece marcada e sem botão de remover", async () => {
     show();
     const room = (await screen.findByText("Room 1")).closest("article")!;
-    expect(within(room).getByText("Bed 1").closest("li")!.textContent).toContain("Occupied");
-    expect(within(room).queryByRole("button", { name: "Remove bed 1" })).toBeNull();
-    expect(within(room).getByRole("button", { name: "Remove bed 2" })).toBeTruthy();
+    expect(within(room).getByText("1A").closest("li")!.textContent).toContain("Occupied");
+    expect(within(room).queryByRole("button", { name: "Remove bed 1A" })).toBeNull();
+    expect(within(room).getByRole("button", { name: "Remove bed 1B" })).toBeTruthy();
+  });
+  it("mostra a etiqueta da cama e o Admin renomeia (rename_bed)", async () => {
+    show();
+    const room = (await screen.findByText("Room 1")).closest("article")!;
+    fireEvent.click(within(room).getByRole("button", { name: "Rename bed 1B" }));
+    const dlg = document.querySelector("dialog[open]") as HTMLElement;
+    const input = within(dlg).getByLabelText("Bed name") as HTMLInputElement;
+    expect(input.value).toBe("1B");
+    fireEvent.change(input, { target: { value: "Window" } });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("rename_bed", { p_bed: "b2", p_label: "Window" }));
   });
   it("adiciona quarto (código, tipo e número de camas)", async () => {
     show();
@@ -63,7 +74,7 @@ describe("Structure", () => {
     const room = (await screen.findByText("Room 1")).closest("article")!;
     fireEvent.click(within(room).getByRole("button", { name: "Add bed" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("add_bed", { p_room: "r1" }));
-    fireEvent.click(within(room).getByRole("button", { name: "Remove bed 2" }));
+    fireEvent.click(within(room).getByRole("button", { name: "Remove bed 1B" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_bed_active", { p_bed: "b2", p_active: false }));
     fireEvent.click(within(room).getByRole("button", { name: "Remove room" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_room_active", { p_room: "r1", p_active: false }));

@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+// Perfil do residente: "Change bed" (troca de cama) e "Assign bed" (quando ele não tem cama). Uma cama por residente.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+type Stay = Record<string, unknown>;
+let stays: Stay[] = [];
+const rpc = vi.fn(async (name: string, _args?: unknown) => {
+  if (name === "open_resident_profile") {
+    return { data: { resident: { id: "r1", first_name: "Joao", last_name: "Silva", date_of_birth: null, pass_id: "P1", notes: null }, stays }, error: null };
+  }
+  return { data: null, error: null };
+});
+function query() {
+  const q: Record<string, unknown> = {};
+  for (const m of ["select", "order", "eq", "limit"]) q[m] = () => q;
+  q.then = (resolve: (v: unknown) => void) => resolve({ data: [], error: null });
+  return q;
+}
+vi.mock("@/lib/supabase", () => ({ supabaseConfigured: true, supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => query() } }));
+const beds = [
+  { lodge_id: "a", lodge_code: "AMIENS", room_id: "x", room_kind: "room", room_code: "4", room_sort: 4, bed_id: "b9", bed_number: 3, bed_label: "4C", bed_status: "in_use", stay_id: null, stay_status: null },
+];
+vi.mock("@/lib/useOccupancy", () => ({ useOccupancy: () => ({ beds, loading: false, error: null, reload: vi.fn() }) }));
+vi.mock("@/auth/AuthProvider", () => ({
+  useAuth: () => ({ lodges: [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }], canWriteLodge: () => true, isManagement: true, post: null }),
+}));
+
+import { I18nProvider } from "@/i18n";
+import { ToastProvider } from "@/components/Toast";
+import { ResidentProfile } from "./ResidentProfile";
+
+const show = () =>
+  render(
+    <I18nProvider><ToastProvider>
+      <MemoryRouter initialEntries={["/residents/r1"]}>
+        <Routes><Route path="/residents/:id" element={<ResidentProfile />} /></Routes>
+      </MemoryRouter>
+    </ToastProvider></I18nProvider>,
+  );
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+});
+const stay = (over: Stay = {}): Stay => ({
+  id: "s1", lodge_id: "a", lodge_code: "AMIENS", room_code: "1", room_kind: "room", bed_number: 1, bed_label: "1A", status: "active",
+  admitted_at: "2026-11-01T10:00:00Z", ended_at: null, end_reason: null, out_reason: null, out_decided_at: null, out_decided_by_name: null, version: 1, ...over,
+});
+beforeEach(() => { stays = []; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("Perfil: cama", () => {
+  it("mostra a etiqueta da cama atual e o botão 'Change bed'", async () => {
+    stays = [stay()];
+    show();
+    expect((await screen.findAllByText("1A")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Change bed" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Assign bed" })).toBeNull();
+  });
+  it("'Change bed' chama transfer_resident com a cama escolhida", async () => {
+    stays = [stay()];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change bed" }));
+    const dlg = document.querySelector("dialog[open]") as HTMLElement;
+    fireEvent.change(within(dlg).getByRole("combobox"), { target: { value: "b9" } });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Change bed" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("transfer_resident", expect.objectContaining({ p_stay: "s1", p_new_bed: "b9" })));
+  });
+  it("sem estadia aberta aparece 'Assign bed' e ele é admitido na cama escolhida (mesmo residente)", async () => {
+    stays = [stay({ status: "ended", ended_at: "2026-11-10T10:00:00Z", end_reason: "out" })];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Assign bed" }));
+    const dlg = document.querySelector("dialog[open]") as HTMLElement;
+    fireEvent.change(within(dlg).getByRole("combobox"), { target: { value: "b9" } });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Assign bed" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("admit_resident", expect.objectContaining({ p_lodge: "a", p_bed: "b9", p_resident_id: "r1" })));
+  });
+  it("a opção da lista mostra a etiqueta da cama livre", async () => {
+    stays = [stay()];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change bed" }));
+    const dlg = document.querySelector("dialog[open]") as HTMLElement;
+    expect(within(dlg).getByRole("option", { name: "4C" })).toBeTruthy();
+  });
+});

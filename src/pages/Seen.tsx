@@ -6,7 +6,6 @@ import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { errorKey } from "@/lib/errors";
-import { roomLabel } from "@/lib/rooms";
 import { operationalDay, shiftOf } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import { AnticipateDialog } from "@/components/AnticipateDialog";
@@ -27,6 +26,7 @@ type SeenRow = {
   room_kind: "room" | "apartment";
   room_code: string;
   bed_number: number;
+  bed_label: string;
   seen_day: boolean;
   seen_night: boolean;
   day_sources: string[];
@@ -138,7 +138,7 @@ export function Seen() {
         <ul className="seen-list">
           {list.map((r) => (
             <li key={r.stay_id} className={`seen-row${isSeen(r) ? " is-seen" : ""}`}>
-              <span className="seen-room mono">{roomLabel(t, r.room_kind, r.room_code)} · {r.bed_number}</span>
+              <span className="seen-room mono">{r.bed_label}</span>
               <Link className="seen-name" to={`/residents/${r.resident_id}`}>{residentName(r)}</Link>
               {isSeen(r) ? (
                 <span className="seen-state ok-text">✓ {sources(srcOf(r))}</span>
@@ -221,7 +221,7 @@ function RecordSighting({
             <option value="" />
             {candidates.map((r) => (
               <option key={r.stay_id} value={r.resident_id}>
-                {roomLabel(t, r.room_kind, r.room_code)} · {r.bed_number} — {residentName(r)}
+                {r.bed_label} — {residentName(r)}
               </option>
             ))}
           </select>

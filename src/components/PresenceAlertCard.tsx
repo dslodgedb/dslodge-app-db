@@ -4,13 +4,12 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { isAfterPresenceAlert } from "@/lib/presence";
-import { roomLabel } from "@/lib/rooms";
 import { residentName } from "@/lib/types";
 
 type Alert = {
   complete: boolean;
   pending_slots: string[];
-  without_evidence: { stay_id: string; resident_id: string; first_name: string; last_name: string; room_kind: "room" | "apartment"; room_code: string; bed_number: number }[];
+  without_evidence: { stay_id: string; resident_id: string; first_name: string; last_name: string; room_kind: "room" | "apartment"; room_code: string; bed_number: number; bed_label: string }[];
 };
 
 /** Aviso das 18h30 (s.5): quem ainda não tem evidência no dia. Não registra nada. */
@@ -53,7 +52,7 @@ export function PresenceAlertCard() {
               <ul className="plain-list">
                 {a.without_evidence.map((r) => (
                   <li key={r.stay_id}>
-                    <span className="room-cell">{roomLabel(t, r.room_kind, r.room_code)} · {r.bed_number}</span> —{" "}
+                    <span className="room-cell">{r.bed_label}</span> —{" "}
                     <Link to={`/residents/${r.resident_id}`}>{residentName(r)}</Link>
                   </li>
                 ))}

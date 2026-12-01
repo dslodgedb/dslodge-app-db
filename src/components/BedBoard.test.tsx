@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 const bed = (room: string, n: number, extra: Partial<BedOccupancy> = {}): BedOccupancy => ({
   lodge_id: "a", lodge_code: "AMIENS", room_id: `r${room}`, room_kind: "room", room_code: room, room_sort: Number(room),
-  bed_id: `${room}-${n}`, bed_number: n, bed_status: "in_use", stay_id: null, stay_status: null, admitted_at: null,
+  bed_id: `${room}-${n}`, bed_number: n, bed_label: `${room}${String.fromCharCode(64 + n)}`, bed_status: "in_use", stay_id: null, stay_status: null, admitted_at: null,
   resident_id: null, first_name: null, last_name: null, date_of_birth: null, pass_id: null, ...extra,
 });
 

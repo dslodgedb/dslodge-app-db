@@ -5,7 +5,6 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { errorKey } from "@/lib/errors";
-import { roomLabel } from "@/lib/rooms";
 import { formatDateTime } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import { useOccupancy } from "@/lib/useOccupancy";
@@ -70,7 +69,7 @@ export function Absences() {
 
   const roomOf = (stayId: string) => {
     const b = beds.find((x) => x.stay_id === stayId);
-    return b ? `${roomLabel(t, b.room_kind, b.room_code)} · ${b.bed_number}` : "";
+    return b ? b.bed_label : "";
   };
 
   return (
@@ -213,7 +212,7 @@ function RegisterAbsence({
             <option value="" />
             {stays.map((b) => (
               <option key={b.stay_id!} value={b.stay_id!}>
-                {roomLabel(t, b.room_kind, b.room_code)} · {b.bed_number} — {residentName(b)}
+                {b.bed_label} — {residentName(b)}
               </option>
             ))}
           </select>

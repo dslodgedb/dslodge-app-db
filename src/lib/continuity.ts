@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { residentName, staffName, type BedOccupancy, type Lodge } from "@/lib/types";
 
 /** Folha de continuidade: ocupação e chamada de incêndio, guardada no navegador para consulta sem internet. */
-export type SnapBed = { n: number; name: string | null; dob: string | null; passId: string | null; status: "free" | "present" | "absent" | "cancelled" | "oos"; fw: boolean };
+export type SnapBed = { n: number; label?: string; name: string | null; dob: string | null; passId: string | null; status: "free" | "present" | "absent" | "cancelled" | "oos"; fw: boolean };
 export type SnapRoom = { code: string; beds: SnapBed[] };
 export type SnapHouse = { id: string; name: string; onDuty: string | null; rooms: SnapRoom[] };
 export type Snapshot = { at: string; float: string | null; houses: SnapHouse[] };
@@ -24,7 +24,7 @@ export function buildSnapshot(beds: BedOccupancy[], lodges: Pick<Lodge, "id" | "
       const status: SnapBed["status"] = b.stay_id
         ? b.stay_status === "out_pending" ? "cancelled" : absentStays.has(b.stay_id) ? "absent" : "present"
         : b.bed_status === "out_of_service" ? "oos" : "free";
-      room.beds.push({ n: b.bed_number, name: b.resident_id ? residentName(b) : null, dob: b.date_of_birth, passId: b.pass_id, status, fw: !!b.final_warning });
+      room.beds.push({ n: b.bed_number, label: b.bed_label, name: b.resident_id ? residentName(b) : null, dob: b.date_of_birth, passId: b.pass_id, status, fw: !!b.final_warning });
     }
     return { id: l.id, name: l.name, onDuty: onDuty[l.id] ?? null, rooms };
   });

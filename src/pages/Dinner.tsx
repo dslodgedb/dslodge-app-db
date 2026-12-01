@@ -4,7 +4,6 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { slotInstant } from "@/lib/presence";
-import { roomLabel } from "@/lib/rooms";
 import { formatCivilDate, formatTime, operationalDay } from "@/lib/time";
 import { residentName, staffName } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
@@ -19,7 +18,7 @@ import { useToast } from "@/components/Toast";
 
 export type DinnerRow = {
   stay_id: string; resident_id: string; first_name: string; last_name: string; room_kind: "room" | "apartment";
-  room_code: string; room_sort: number; bed_number: number; served: boolean | null; marked_by: string | null; final_warning: boolean;
+  room_code: string; room_sort: number; bed_number: number; bed_label: string; served: boolean | null; marked_by: string | null; final_warning: boolean;
 };
 type Summary = { service_id: string | null; leftovers: number | null; packaged: number | null; close_note: string | null; closed_at: string | null; closed_by: string | null; served_count: number; not_served_count: number; residents_count: number };
 const kitchen = (l: { has_dinner: boolean }) => l.has_dinner;
@@ -114,7 +113,7 @@ export function Dinner() {
             label={t("dinner.whoTook")}
             value={pick}
             emptyLabel={t("dinner.chooseResident")}
-            options={rows.map((r) => ({ id: r.stay_id, label: `${roomLabel(t, r.room_kind, r.room_code)} · ${r.bed_number} — ${residentName(r)}` }))}
+            options={rows.map((r) => ({ id: r.stay_id, label: `${r.bed_label} — ${residentName(r)}` }))}
             onChange={(id) => {
               setPick("");
               const row = rows.find((r) => r.stay_id === id);
@@ -146,7 +145,7 @@ export function Dinner() {
                   {residentName(r)}
                   {r.final_warning && <span className="tag tag-danger fw-tag">FW</span>}
                 </span>
-                <span className="task-meta"><span className="room-cell">{roomLabel(t, r.room_kind, r.room_code)}</span> · {r.bed_number}</span>
+                <span className="task-meta"><span className="room-cell">{r.bed_label}</span></span>
               </div>
               <button type="button" className={`took-btn${r.served === true ? " is-on" : ""}`} aria-pressed={r.served === true}
                 aria-label={`${t("dinner.took")} — ${residentName(r)}`} disabled={!canWrite} onClick={() => mark(r, r.served !== true)}>

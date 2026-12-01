@@ -285,7 +285,7 @@ export function DailySheet() {
                   )}
                   <tr className={i === selected && r.stay_id ? "row-selected" : ""} onClick={() => r.stay_id && setSelected(i)}>
                     <td className="room-cell">{roomLabel(t, r.room_kind, r.room_code)}</td>
-                    <td>{r.bed_number}</td>
+                    <td>{r.bed_label}</td>
                     <td>
                       {r.stay_id ? (
                         <>

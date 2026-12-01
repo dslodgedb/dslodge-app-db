@@ -24,6 +24,7 @@ type Candidate = {
   room_kind: "room" | "apartment";
   room_code: string;
   bed_number: number;
+  bed_label: string;
   month_count: number;
 };
 
@@ -192,7 +193,7 @@ export function NoShows() {
                       <input type="checkbox" aria-label={residentName(c)} checked={selected.has(c.stay_id)} onChange={() => toggle(c.stay_id)} />
                     </td>
                     <td className="room-cell">{roomLabel(t, c.room_kind, c.room_code)}</td>
-                    <td>{c.bed_number}</td>
+                    <td>{c.bed_label}</td>
                     <td>
                       <Link to={`/residents/${c.resident_id}`}>{residentName(c)}</Link>
                     </td>

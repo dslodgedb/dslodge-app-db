@@ -36,6 +36,7 @@ type Stay = {
   room_code: string;
   room_kind: "room" | "apartment";
   bed_number: number;
+  bed_label: string;
   status: StayStatus;
   admitted_at: string;
   ended_at: string | null;
@@ -46,7 +47,7 @@ type Stay = {
   version: number;
 };
 
-type Action = "edit" | "decideOut" | "effectOut" | "transfer" | "warning" | null;
+type Action = "edit" | "decideOut" | "effectOut" | "transfer" | "assign" | "warning" | null;
 type ProfileWarning = { id: string; type: WarningType; note: string | null; issued_at: string; active: boolean };
 type ProfileEntry = { id: string; kind: string; body: string; occurred_at: string; status: string; lodge_id: string; report_code: string | null };
 
@@ -125,7 +126,7 @@ export function ResidentProfile() {
           <h1>
             {residentName(resident)}
             {fwActive && <span className="tag tag-danger fw-tag fw-large">FW</span>}
-            {open && <span className="room-highlight">{roomLabel(t, open.room_kind, open.room_code)} · {t("beds.bedN", { n: open.bed_number })}</span>}
+            {open && <span className="room-highlight">{open.bed_label}</span>}
           </h1>
           <p className="hint">{t("residents.viewLogged")}</p>
         </div>
@@ -221,7 +222,10 @@ export function ResidentProfile() {
         </section>
       </div>
 
-      <h2 className="section-title">{t("residents.stays")}</h2>
+      <div className="section-head">
+        <h2 className="section-title">{t("residents.stays")}</h2>
+        {!open && canEdit && <button className="small" onClick={() => setAction("assign")}>{t("residents.assignBed")}</button>}
+      </div>
       <table className="table">
         <thead>
           <tr>
@@ -238,7 +242,7 @@ export function ResidentProfile() {
             <tr key={s.id}>
               <td>{lodgeName(s.lodge_id)}</td>
               <td className="room-cell">{roomLabel(t, s.room_kind, s.room_code)}</td>
-              <td>{s.bed_number}</td>
+              <td>{s.bed_label}</td>
               <td>{formatDateTime(s.admitted_at, locale)}</td>
               <td>{s.ended_at ? formatDateTime(s.ended_at, locale) : ""}</td>
               <td>
@@ -267,6 +271,7 @@ export function ResidentProfile() {
       {action === "decideOut" && open && <DecideOut stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone(t("report.cancelled"), d)} />}
       {action === "effectOut" && open && <EffectOut stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone(t("report.outDone"), d)} />}
       {report && <ReportCodeDialog title={report.title} code={report.code} summary={report.summary} onClose={() => setReport(null)} />}
+      {action === "assign" && !open && <AssignBed residentId={resident.id} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
       {action === "transfer" && open && <Transfer stay={open} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
     </section>
   );
@@ -388,6 +393,35 @@ function EffectOut({ stayId, onClose, onDone }: { stayId: string; onClose: () =>
     >
       <p>{t("residents.effectOutIntro")}</p>
       <DateTimeField label="residents.outAt" value={at} onChange={setAt} />
+      <Notice kind="error">{error}</Notice>
+    </Dialog>
+  );
+}
+
+/** Residente sem cama: dá-lhe uma cama livre (nova estadia do mesmo residente). */
+function AssignBed({ residentId, onClose, onDone }: { residentId: string; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const { canWriteLodge } = useAuth();
+  const [bed, setBed] = useState<{ id: string; lodge: string } | null>(null);
+  const [bedsLoading, setBedsLoading] = useState(true);
+  const { busy, error, run } = useSubmit(onDone);
+  return (
+    <Dialog
+      title={t("residents.assignBedTitle")}
+      onClose={onClose}
+      footer={
+        <>
+          <DialogCancel>{t("app.cancel")}</DialogCancel>
+          <button className="primary" disabled={busy || bedsLoading || !bed} onClick={() => void run(() => supabase.rpc("admit_resident", { p_lodge: bed!.lodge, p_bed: bed!.id, p_resident_id: residentId }))}>
+            {t("residents.assignBed")}
+          </button>
+        </>
+      }
+    >
+      <label className="form">
+        {t("residents.bed")}
+        <FreeBedSelect value={bed?.id ?? ""} onChange={(b, l) => setBed({ id: b, lodge: l })} allowLodge={canWriteLodge} onLoadingChange={setBedsLoading} />
+      </label>
       <Notice kind="error">{error}</Notice>
     </Dialog>
   );
