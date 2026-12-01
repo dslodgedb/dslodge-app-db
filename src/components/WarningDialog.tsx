@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
-import { roomLabel } from "@/lib/rooms";
 import { residentName, type BedOccupancy } from "@/lib/types";
 import { Dialog, DialogCancel } from "./Dialog";
 import { Notice } from "./Notice";
@@ -101,7 +100,7 @@ export function WarningDialog({
             <option value="" />
             {residents.filter((b) => b.stay_id).map((b) => (
               <option key={b.stay_id!} value={b.stay_id!}>
-                {roomLabel(t, b.room_kind, b.room_code)} · {b.bed_number} — {residentName(b)}
+                {b.bed_label} — {residentName(b)}
               </option>
             ))}
           </select>

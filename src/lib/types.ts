@@ -47,6 +47,7 @@ export type BedOccupancy = {
   room_sort: number;
   bed_id: string;
   bed_number: number;
+  bed_label: string;
   bed_status: "in_use" | "out_of_service";
   stay_id: string | null;
   stay_status: StayStatus | null;

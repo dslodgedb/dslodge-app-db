@@ -635,7 +635,7 @@ function Composer({
     const q = query.toLowerCase();
     const rs: Suggestion[] = residents
       .filter((b) => b.resident_id && residentName(b).toLowerCase().includes(q))
-      .map((b) => ({ kind: "resident", id: b.resident_id!, label: residentName(b), hint: `${b.room_code} · ${b.bed_number}` }));
+      .map((b) => ({ kind: "resident", id: b.resident_id!, label: residentName(b), hint: b.bed_label }));
     const ss: Suggestion[] = staffList
       .filter((s) => staffName(s).toLowerCase().includes(q))
       .map((s) => ({ kind: "staff", id: s.id, label: staffName(s), hint: s.role }));
