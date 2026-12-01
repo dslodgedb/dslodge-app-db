@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
-import { useI18n } from "@/i18n";
+import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { roomLabel } from "@/lib/rooms";
@@ -62,6 +62,7 @@ export function ResidentProfile() {
   const [action, setAction] = useState<Action>(null);
   const [warnings, setWarnings] = useState<ProfileWarning[]>([]);
   const [occurrences, setOccurrences] = useState<ProfileEntry[]>([]);
+  const [linen, setLinen] = useState<{ week_start: string; bed_label: string; items: string[] }[]>([]);
   const { beds: residentBeds } = useOccupancy();
 
   // A abertura do perfil passa sempre por open_resident_profile, que registra a leitura (B19).
@@ -80,6 +81,8 @@ export function ResidentProfile() {
         .limit(50),
     ]);
     setWarnings((w ?? []) as ProfileWarning[]);
+    const { data: lin } = await supabase.rpc("linen_for_resident", { p_resident: id });
+    setLinen((lin ?? []) as { week_start: string; bed_label: string; items: string[] }[]);
     if (window.location.hash === "#warnings") setTimeout(() => document.getElementById("warnings")?.scrollIntoView?.({ block: "start" }), 0);
     const entries = ((m ?? []) as unknown as { entry: ProfileEntry | null }[]).map((x) => x.entry).filter((e): e is ProfileEntry => !!e);
     setOccurrences(entries.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)));
@@ -221,6 +224,23 @@ export function ResidentProfile() {
           )}
         </section>
       </div>
+
+      <section className="linen-history">
+        <h2 className="section-title">{t("linen.historyTitle")}</h2>
+        {linen.length === 0 ? (
+          <p className="muted small-text">{t("linen.historyEmpty")}</p>
+        ) : (
+          <ul className="plain-list">
+            {linen.map((l) => (
+              <li key={l.week_start}>
+                <strong>{formatCivilDate(l.week_start, locale)}</strong> · {l.bed_label}
+                <br />
+                <span>{l.items.length ? l.items.map((i) => t(`linen.${i}` as MessageKey)).join(", ") : "—"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="section-head">
         <h2 className="section-title">{t("residents.stays")}</h2>
