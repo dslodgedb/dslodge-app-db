@@ -97,6 +97,7 @@ const enIE = {
     serviceNotAvailable: "This service does not exist in this house.",
     tooManyCodes: "Too many code requests. Wait a few minutes and try again.",
     bedNotInLodge: "This bed is not in this house.",
+    bedLabelExists: "Another bed in this house already has this name.",
     residentNotInLodge: "This resident is no longer in this house at that time.",
     notFound: "Not found. It may have been removed.",
     fieldRequired: "Fill in the required field (it cannot be blank).",
