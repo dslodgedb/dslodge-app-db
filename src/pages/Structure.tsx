@@ -163,8 +163,12 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
                   <span>{b.label}</span>
                   {occupied.has(b.id) && <span className="tag">{t("structure.occupied")}</span>}
                   {b.active && <button type="button" className="small" aria-label={t("structure.renameBed", { n: b.label })} onClick={() => setRenamingBed(b)}>{t("structure.rename")}</button>}
-                  {b.active && !occupied.has(b.id) && (
-                    <button type="button" className="chip-x" aria-label={t("structure.removeBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: false })}>×</button>
+                  {b.active && (
+                    <span className="bed-slot">
+                      {!occupied.has(b.id) && (
+                        <button type="button" className="chip-x" aria-label={t("structure.removeBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: false })}>×</button>
+                      )}
+                    </span>
                   )}
                   {!b.active && <button type="button" className="small" aria-label={t("structure.restoreBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: true })}>{t("structure.restore")}</button>}
                 </li>
