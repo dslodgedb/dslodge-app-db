@@ -143,7 +143,7 @@ export function Residents() {
             {current.map((b) => (
               <tr key={b.bed_id} className="clickable" onClick={() => navigate(`/residents/${b.resident_id}`)}>
                 <td className="room-cell">{roomLabel(t, b.room_kind, b.room_code)}</td>
-                <td>{b.bed_number}</td>
+                <td>{b.bed_label}</td>
                 <td className="cell-main">
                   <Link to={`/residents/${b.resident_id}`}>{residentName(b)}</Link>
                   {b.final_warning && <span className="tag tag-danger fw-tag">FW</span>}
