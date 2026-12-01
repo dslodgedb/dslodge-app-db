@@ -122,6 +122,15 @@ describe("Structure", () => {
     fireEvent.click(within(name.closest("article")!).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_lodge", { p_lodge: "a", p_name: "Amiens Street", p_short_name: "Amiens", p_has_dinner: true, p_has_laundry: true }));
   });
+  it("casas: o Admin escolhe o dia da troca de enxoval (Linen day)", async () => {
+    tables.lodges = [{ id: "a", name: "Amiens St.", short_name: "Amiens", has_dinner: true, has_laundry: false, active: true, linen_weekday: 5 }];
+    show("/structure?tab=houses");
+    const day = (await screen.findByLabelText("Linen day")) as HTMLSelectElement;
+    expect(day.value).toBe("5");
+    fireEvent.change(day, { target: { value: "3" } });
+    fireEvent.click(within(day.closest("article")!).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_linen_weekday", { p_lodge: "a", p_weekday: 3 }));
+  });
   it("casas: cria uma casa nova e desativa uma existente", async () => {
     tables.lodges = [{ id: "a", name: "Amiens St.", short_name: "Amiens", has_dinner: true, has_laundry: false, active: true }];
     show("/structure?tab=houses");

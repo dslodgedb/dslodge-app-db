@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { transitionKind, type TransitionKind } from "@/lib/transition";
 import {
-  BedDouble, Settings2, ListChecks, ClipboardCheck, Eye, History, House, LayoutGrid, NotebookPen, Plane, ScrollText,
+  BedDouble, Layers, Settings2, ListChecks, ClipboardCheck, Eye, History, House, LayoutGrid, NotebookPen, Plane, ScrollText,
   Bell, CalendarDays, FileText, ChartColumn, ChevronDown, ShieldAlert, ShoppingCart, Timer, TreePalm, Shirt, Thermometer, Truck, UserX, Users, UtensilsCrossed, Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -61,6 +61,7 @@ export const GROUPS: Group[] = [
       { to: "/deliveries", label: "nav.deliveries", icon: Truck },
       { to: "/dinner", label: "nav.dinner", icon: UtensilsCrossed },
       { to: "/laundry", label: "nav.laundry", icon: Shirt },
+      { to: "/linen", label: "nav.linen", icon: Layers },
     ],
   },
   {
