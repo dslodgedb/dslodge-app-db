@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
+import { useActiveLodge } from "@/lib/activeLodge";
 import { useI18n } from "@/i18n";
 import { fetchAllPages } from "@/lib/paging";
 import { supabase } from "@/lib/supabase";
@@ -32,7 +33,11 @@ export function Residents() {
   const { lodges, isManagement, post } = useAuth();
   const navigate = useNavigate();
   const { beds, reload, loading } = useOccupancy();
-  const [lodgeFilter, setLodgeFilter] = useState<string>("");
+  const { activeId } = useActiveLodge();
+  // Abre na casa ativa (a do tema no topo); quem escolhe "All" ou outra casa mantém a escolha até trocar a casa ativa.
+  const [picked, setPicked] = useState<{ forHouse: string; id: string } | null>(null);
+  const lodgeFilter = picked && picked.forHouse === activeId ? picked.id : activeId;
+  const setLodgeFilter = (id: string) => setPicked({ forHouse: activeId, id });
   const [status, setStatus] = useState<"current" | "past">("current");
   const [term, setTerm] = useState("");
   const [former, setFormer] = useState<Former[]>([]);
