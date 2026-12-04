@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { page } from "@/lib/lazyPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/auth/AuthProvider";
@@ -6,39 +8,40 @@ import { Layout } from "@/components/Layout";
 import { Notice } from "@/components/Notice";
 import { ToastProvider } from "@/components/Toast";
 import { Skeleton } from "@/components/Skeleton";
-import { Absences } from "@/pages/Absences";
-import { Audit } from "@/pages/Audit";
 import { Continuity, ContinuityOffline } from "@/pages/Continuity";
-import { DailySheet } from "@/pages/DailySheet";
-import { NoShows } from "@/pages/NoShows";
-import { PrintSheet } from "@/pages/PrintSheet";
-import { Seen } from "@/pages/Seen";
-import { Handover } from "@/pages/Handover";
-import { Maintenance } from "@/pages/Maintenance";
-import { Deliveries } from "@/pages/Deliveries";
-import { Dinner } from "@/pages/Dinner";
-import { Fridge } from "@/pages/Fridge";
-import { Laundry } from "@/pages/Laundry";
-import { Linen } from "@/pages/Linen";
-import { LinenPrint } from "@/pages/LinenPrint";
-import { Notifications } from "@/pages/Notifications";
-import { Warnings } from "@/pages/Warnings";
-import { BedMap } from "@/pages/BedMap";
 import { ChangePassword } from "@/pages/ChangePassword";
 import { EmailCode } from "@/pages/EmailCode";
 import { AuthCard, Login } from "@/pages/Login";
-import { ResidentProfile } from "@/pages/ResidentProfile";
-import { Residents } from "@/pages/Residents";
-import { Today } from "@/pages/Today";
-import { Users } from "@/pages/Users";
-import { Hours } from "@/pages/Hours";
-import { Purchases } from "@/pages/Purchases";
-import { Reports } from "@/pages/Reports";
-import { Rota } from "@/pages/Rota";
-import { Tasks } from "@/pages/Tasks";
-import { Settings } from "@/pages/Settings";
 import { isStandalone } from "@/lib/push";
-import { Vacations } from "@/pages/Vacations";
+
+const Absences = page(() => import("@/pages/Absences"), "Absences");
+const Audit = page(() => import("@/pages/Audit"), "Audit");
+const DailySheet = page(() => import("@/pages/DailySheet"), "DailySheet");
+const NoShows = page(() => import("@/pages/NoShows"), "NoShows");
+const PrintSheet = page(() => import("@/pages/PrintSheet"), "PrintSheet");
+const Seen = page(() => import("@/pages/Seen"), "Seen");
+const Handover = page(() => import("@/pages/Handover"), "Handover");
+const Maintenance = page(() => import("@/pages/Maintenance"), "Maintenance");
+const Deliveries = page(() => import("@/pages/Deliveries"), "Deliveries");
+const Dinner = page(() => import("@/pages/Dinner"), "Dinner");
+const Fridge = page(() => import("@/pages/Fridge"), "Fridge");
+const Laundry = page(() => import("@/pages/Laundry"), "Laundry");
+const Linen = page(() => import("@/pages/Linen"), "Linen");
+const LinenPrint = page(() => import("@/pages/LinenPrint"), "LinenPrint");
+const Notifications = page(() => import("@/pages/Notifications"), "Notifications");
+const Warnings = page(() => import("@/pages/Warnings"), "Warnings");
+const BedMap = page(() => import("@/pages/BedMap"), "BedMap");
+const ResidentProfile = page(() => import("@/pages/ResidentProfile"), "ResidentProfile");
+const Residents = page(() => import("@/pages/Residents"), "Residents");
+const Today = page(() => import("@/pages/Today"), "Today");
+const Users = page(() => import("@/pages/Users"), "Users");
+const Hours = page(() => import("@/pages/Hours"), "Hours");
+const Purchases = page(() => import("@/pages/Purchases"), "Purchases");
+const Reports = page(() => import("@/pages/Reports"), "Reports");
+const Rota = page(() => import("@/pages/Rota"), "Rota");
+const Tasks = page(() => import("@/pages/Tasks"), "Tasks");
+const Settings = page(() => import("@/pages/Settings"), "Settings");
+const Vacations = page(() => import("@/pages/Vacations"), "Vacations");
 
 function Gate() {
   const { stage, isManagement, staff, signOut } = useAuth();
@@ -94,8 +97,8 @@ function Gate() {
 
   return (
     <Routes>
-      <Route path="/sheet/print" element={<PrintSheet />} />
-      <Route path="/linen/print" element={<LinenPrint />} />
+      <Route path="/sheet/print" element={<Suspense fallback={<Skeleton rows={6} label={t("app.loading")} />}><PrintSheet /></Suspense>} />
+      <Route path="/linen/print" element={<Suspense fallback={<Skeleton rows={6} label={t("app.loading")} />}><LinenPrint /></Suspense>} />
       <Route element={<Layout />}>
         <Route index element={<Today />} />
         <Route path="tasks" element={<Tasks />} />
