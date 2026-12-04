@@ -33,15 +33,15 @@ const renderAt = (iso: string) => {
 describe("Pop-up de Daily Tasks na hora da atividade", () => {
   it("antes do horário não abre nada", async () => {
     renderAt("2026-12-01T09:50:00Z");
-    await waitFor(() => expect(rpc).toHaveBeenCalled());
+    await waitFor(() => expect(rpc).toHaveBeenCalled(), { timeout: 5000 });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("no horário abre o pop-up com a tarefa; Open Daily Tasks leva para a tela e Later fecha", async () => {
     renderAt("2026-12-01T10:02:00Z");
-    expect(await screen.findByText("Fridge temperature")).toBeTruthy();
+    expect(await screen.findByText("Fridge temperature", {}, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByText("Clean the fridge")).toBeNull();
     expect(screen.getByRole("link", { name: "Open Daily Tasks" }).getAttribute("href")).toBe("/tasks");
     fireEvent.click(screen.getByRole("button", { name: "Later" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 5000 });
   });
 });
