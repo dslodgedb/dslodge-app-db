@@ -312,7 +312,8 @@ export function MaintenanceReminder() {
 
   async function answer(status: TicketStatus | "later") {
     if (status === "later") {
-      await supabase.rpc("snooze_maintenance_reminder", { p_ticket: current.id });
+      const { error } = await supabase.rpc("snooze_maintenance_reminder", { p_ticket: current.id });
+      if (error) return toast.error(t(errorKey(error)));
     } else {
       const { error } = await supabase.rpc("maintenance_set_status", {
         p_ticket: current.id,

@@ -24,13 +24,15 @@ export function Notifications() {
   async function read(n: NotificationRow) {
     if (n.read) return;
     setRows((list) => list?.map((x) => (x.id === n.id ? { ...x, read: true } : x)) ?? null);
-    await supabase.rpc("mark_notification_read", { p_id: n.id });
+    const { error } = await supabase.rpc("mark_notification_read", { p_id: n.id });
+    if (error) void load();
   }
 
   const unread = rows?.filter((n) => !n.read).length ?? 0;
   async function readAll() {
     setRows((list) => list?.map((x) => ({ ...x, read: true })) ?? null);
-    await supabase.rpc("mark_all_notifications_read");
+    const { error } = await supabase.rpc("mark_all_notifications_read");
+    if (error) void load();
   }
 
   const lodgeName = (id: string | null) => lodges.find((l) => l.id === id)?.short_name ?? "";
