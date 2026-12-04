@@ -40,6 +40,11 @@ describe("notificações", () => {
     expect(notificationText({ kind: "x", lodge_id: null, payload: {} }, t, () => "")).toBe("Notice");
     expect(notificationText({ kind: "shift_hours_review", lodge_id: "a", payload: { name: "Pedro" } }, t, () => "Amiens")).toBe("Pedro's shift in Amiens differs from the Roster. Confirm hours.");
   });
+  it("Blacklist: casa, nome, até quando e o código do report", () => {
+    expect(notificationText({ kind: "blacklist_recorded", lodge_id: "a", payload: { name: "Mark Casey", valid_until: "2027-06-04T10:00:00Z", report_code: "AMS261204003" } }, t, () => "Amiens")).toBe(
+      "AMS261204003 · Amiens · Blacklisted: Mark Casey, cannot return until 04/06/2027",
+    );
+  });
   it("cobertura da Rota abaixo do mínimo e férias em conflito (Fase 3)", () => {
     expect(notificationText({ kind: "coverage_below_minimum", lodge_id: null, payload: { gaps: 4 } }, t, () => "")).toBe(
       "Roster published with 4 shift(s) below the minimum cover",

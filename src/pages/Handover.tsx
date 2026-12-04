@@ -34,7 +34,7 @@ import { WarningDialog } from "@/components/WarningDialog";
 export type Entry = {
   id: string;
   lodge_id: string;
-  kind: "note" | "round" | "maintenance" | "warning" | "laundry" | "shift" | "bed_cancel" | "bed_out" | "out_withdrawn" | "fw_deactivated" | "fridge_alert";
+  kind: "note" | "round" | "maintenance" | "warning" | "laundry" | "shift" | "bed_cancel" | "bed_blacklist" | "bed_out" | "out_withdrawn" | "fw_deactivated" | "fridge_alert";
   report_code?: string | null;
   body: string;
   occurred_at: string;
@@ -52,7 +52,7 @@ type Filter = "all" | "note" | "round" | "maintenance" | "warning" | "laundry";
 type Suggestion = { kind: "resident" | "staff"; id: string; label: string; hint: string };
 
 /** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
-const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);
+const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_blacklist", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);
 const COLUMNS = "id, lodge_id, kind, body, occurred_at, operational_day, round_slot, author_id, filled_by, late_reason, status, void_reason, version";
 const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
   note: "handover.filterNotes",
@@ -62,6 +62,7 @@ const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
   laundry: "handover.filterLaundry",
   shift: "handover.shiftTag",
   bed_cancel: "report.cancelled",
+  bed_blacklist: "report.blacklisted",
   bed_out: "report.outDone",
   out_withdrawn: "report.outWithdrawn",
   fw_deactivated: "report.fwDeactivated",

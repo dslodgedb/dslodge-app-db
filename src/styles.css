@@ -518,6 +518,15 @@ a.chip:hover { border-color: var(--ink-3); text-decoration: none; color: var(--i
 .timeline-item.is-round .timeline-body { padding-top: 2px; }
 .timeline-item.kind-maintenance { box-shadow: inset 3px 0 0 var(--warn); }
 .timeline-item.kind-warning { box-shadow: inset 3px 0 0 var(--danger); }
+.timeline-item.kind-bed_cancel { box-shadow: inset 3px 0 0 var(--warn); background: var(--warn-soft); }
+.timeline-item.kind-bed_blacklist { box-shadow: inset 3px 0 0 var(--danger); background: var(--danger-soft); }
+.timeline-item.kind-bed_cancel .tag-kind { background: var(--warn-soft); color: var(--warn); }
+.timeline-item.kind-bed_blacklist .tag-kind { background: var(--danger); color: #fff; }
+.notif-dot.kind-blacklist_recorded { background: var(--danger); }
+.blacklist-alert { border: 1px solid var(--danger); }
+.blacklist-alert p { margin: 0; }
+.blacklist-alert p + p { margin-top: 0.25rem; }
+.check-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
 .timeline-item.is-voided .timeline-text { text-decoration: line-through; color: var(--ink-3); }
 .timeline-actions { display: flex; gap: 0.25rem; margin-top: 0.5rem; opacity: 0; transition: opacity var(--fast); }
 .timeline-item:hover .timeline-actions, .timeline-item:focus-within .timeline-actions { opacity: 1; }

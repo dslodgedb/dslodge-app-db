@@ -63,6 +63,8 @@ function notificationBody(
       return t("notifications.delivery_received", { lodge: lodgeName(n.lodge_id), supplier: String(p.supplier ?? ""), who: String(p.received_by ?? "—") });
     case "delivery_expiring":
       return t("notifications.delivery_expiring", { lodge: lodgeName(n.lodge_id), product: String(p.product ?? ""), supplier: String(p.supplier ?? ""), date: String(p.expiry ?? "").split("-").reverse().join("/") });
+    case "blacklist_recorded":
+      return t("notifications.blacklist_recorded", { lodge: lodgeName(n.lodge_id), name: String(p.name ?? ""), date: String(p.valid_until ?? "").slice(0, 10).split("-").reverse().join("/") });
     case "handover_tag":
       return t("notifications.handover_tag", { lodge: lodgeName(n.lodge_id), excerpt: String(p.excerpt ?? "") });
     case "warning_recorded":

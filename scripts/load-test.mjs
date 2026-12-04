@@ -112,7 +112,7 @@ console.log("Concorrência...");
 const freeBeds = async (lodge, n) => (await su("select bed_id from public.bed_occupancy where lodge_id = $1 and stay_id is null and bed_status = 'in_use' limit $2", [lodge, n])).rows.map((x) => x.bed_id);
 // libera algumas camas para os testes: encerra 30 estadias de Amiens
 const toEnd = (await su("select id from public.stays where lodge_id = $1 and status = 'active' and resident_id in (select id from public.residents where pass_id like 'LIVE%') limit 30", [amiens])).rows;
-for (const s of toEnd) { await as(admin, "select public.decide_out($1, 'stress')", [s.id]); await as(admin, "select public.effect_out($1)", [s.id]); }
+for (const s of toEnd) { await as(admin, "select public.decide_out($1, 'stress')", [s.id]); }
 const free = await freeBeds(amiens, 30);
 
 // C1: 25 admissões simultâneas na MESMA cama: só uma pode vencer

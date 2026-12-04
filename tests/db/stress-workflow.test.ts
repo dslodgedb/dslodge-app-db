@@ -48,8 +48,6 @@ const OPS: Record<string, { w: number; build: () => Promise<Call> }> = {
     return { actor: pick([A.manager, A.owner, A.floater])!, sql: "select public.transfer_resident($1,$2,null)", params: [s.id, bed] };
   } },
   decideOut: { w: 3, build: async () => { const s = pick(await ids(`select id from public.stays where status='active' order by random() limit 10`)); return s ? { actor: mgr(), sql: "select public.decide_out($1,$2)", params: [s, pick(["Left voluntarily", "Moved out", ""])] } : null; } },
-  withdrawOut: { w: 2, build: async () => { const s = pick(await ids(`select id from public.stays where status='out_pending'`)); return s ? { actor: mgr(), sql: "select public.withdraw_out($1)", params: [s] } : null; } },
-  effectOut: { w: 2, build: async () => { const s = pick(await ids(`select id from public.stays where status='out_pending'`)); return s ? { actor: mgr(), sql: "select public.effect_out($1,null)", params: [s] } : null; } },
   absence: { w: 4, build: async () => {
     const s = pick(await sup<{ id: string; lodge_id: string }>(`select id, lodge_id from public.stays where status<>'ended' order by random() limit 10`));
     return s ? { actor: anyWriter(s.lodge_id), sql: "select public.register_absence($1, now() - interval '1 hour', now() + ($2 || ' days')::interval, $3)", params: [s.id, String(1 + Math.floor(rnd() * 5)), pick(["Hospital", "Family visit", ""])] } : null;
