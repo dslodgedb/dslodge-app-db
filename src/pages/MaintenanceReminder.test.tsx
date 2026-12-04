@@ -5,7 +5,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const ticket = { id: "t1", lodge_id: "a", priority: "normal", status: "open", location: "Room 7 — window", description: "Does not close", deadline_at: "2026-11-17T10:26:00Z", created_at: "2026-11-10T10:00:00Z", created_by: "me", resolved_at: null, overdue: true };
 let tickets = [ticket];
-const rpc = vi.fn(async (name: string) => ({ data: name === "maintenance_reminders" ? tickets : null, error: null }));
+type Rpc = { data: unknown; error: { message: string } | null };
+const rpc = vi.fn(async (name: string): Promise<Rpc> => ({ data: name === "maintenance_reminders" ? tickets : null, error: null }));
 vi.mock("@/lib/supabase", () => ({ supabaseConfigured: true, supabase: { rpc: (n: string) => rpc(n), from: () => ({}) } }));
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => ({ isManagement: true, staff: { id: "me" }, lodges: [], canWriteLodge: () => true }) }));
 
@@ -54,5 +55,16 @@ describe("aviso de prazo vencido", () => {
     await waitFor(() => expect(rpc).not.toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByText("Deadline passed — what is the status?")).toBeNull();
+  });
+});
+
+describe("adiar o aviso", () => {
+  it("se o servidor falha ao adiar, mostra o erro e mantém o aviso aberto", async () => {
+    rpc.mockImplementation(async (name: string): Promise<Rpc> => ({ data: name === "maintenance_reminders" ? tickets : null, error: name === "snooze_maintenance_reminder" ? { message: "network" } : null }));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Remind me in 24 h" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("snooze_maintenance_reminder"));
+    expect(await screen.findByText(/No connection/)).toBeTruthy();
+    expect(screen.getByText("Deadline passed — what is the status?")).toBeTruthy();
   });
 });
