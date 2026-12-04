@@ -8,6 +8,12 @@ const enIE = {
   app: {
     name: "47/48 Amiens & Connolly Lodge",
     loading: "Loading…",
+    errorBoundary: {
+      title: "Something went wrong on this screen",
+      body: "Try again, or reload the page.",
+      retry: "Try again",
+      reload: "Reload",
+    },
     save: "Save",
     saving: "Saving…",
     cancel: "Cancel",
