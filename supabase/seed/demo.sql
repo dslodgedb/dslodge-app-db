@@ -387,7 +387,8 @@ begin
       update _beds set free_from = 'infinity' where bed_id = v_id;
     end if;
   end if;
-  update public.stays set status = 'out_pending', out_decided_at = public.slot_instant(v_today - 1, '15:00'), out_decided_by = v_mgr,
+  update public.stays set status = 'ended', ended_at = public.slot_instant(v_today - 1, '15:00'), ended_by = v_mgr, end_reason = 'out',
+         out_decided_at = public.slot_instant(v_today - 1, '15:00'), out_decided_by = v_mgr,
          out_reason = 'Moving to Cork — leaves on Saturday'
    where status = 'active' and resident_id in (select resident_id from _special where role = 'out_pending');
   -- Uma cama livre fora de uso.

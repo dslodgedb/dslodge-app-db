@@ -268,8 +268,8 @@ describe("Warning", () => {
   });
 });
 
-describe("cancelar cama, saída e retirada", () => {
-  it("cancelar cama exige motivo e gera entrada com código; efetivar e retirar também geram", async () => {
+describe("cancelar cama (definitivo)", () => {
+  it("cancelar cama exige motivo e gera entrada com código; o Blacklist gera outra, também com código, na mesma sequência", async () => {
     const { stay, resident } = await admit("AMIENS", "Declan");
     await db.as(stationA);
     expect(await db.error("select public.decide_out($1, '   ')", [stay])).toMatch(/reason_required/);
@@ -279,15 +279,12 @@ describe("cancelar cama, saída e retirada", () => {
     expect(e.kind).toBe("bed_cancel");
     expect(e.body).toContain("quebrou as regras");
     expect((await db.one("select count(*)::int as n from public.handover_mentions where entry_id = $1 and resident_id = $2", [c.entry_id, resident])).n).toBe(1);
+    const other = await admit("AMIENS", "Declan 2");
     await db.as(stationA);
-    const w = (await db.one<{ r: { report_code: string; entry_id: string } }>("select public.withdraw_out($1) as r", [stay])).r;
-    expect((await entryOf(w.entry_id)).kind).toBe("out_withdrawn");
-    await db.as(stationA);
-    await db.query("select public.decide_out($1, 'de novo')", [stay]);
-    await db.as(manager);
-    const o = (await db.one<{ r: { report_code: string; entry_id: string } }>("select public.effect_out($1, now()) as r", [stay])).r;
-    expect((await entryOf(o.entry_id)).kind).toBe("bed_out");
-    expect(new Set([c.report_code, w.report_code, o.report_code]).size).toBe(3);
+    const b = (await db.one<{ r: { report_code: string; entry_id: string } }>("select public.decide_out($1, 'ameaçou a equipe', true) as r", [other.stay])).r;
+    expect((await entryOf(b.entry_id)).kind).toBe("bed_blacklist");
+    expect(b.report_code).toMatch(CODE);
+    expect(new Set([c.report_code, b.report_code]).size).toBe(2);
   });
   it("sem permissão ou estadia errada: nada é gravado e o contador não anda", async () => {
     const { stay } = await admit("CONNOLLY", "Declan");

@@ -5,7 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { formatCivilDate } from "@/lib/time";
 import { residentName, type BedOccupancy } from "@/lib/types";
+import { useResidentBlacklist } from "@/lib/blacklist";
 import { useOccupancy } from "@/lib/useOccupancy";
+import { BlacklistAlert } from "./BlacklistAlert";
 import { Dialog, DialogCancel } from "./Dialog";
 import { DateTimeField } from "./DateTimeField";
 import { Notice } from "./Notice";
@@ -100,6 +102,8 @@ export function AdmitDialog({
     return () => window.clearTimeout(handle);
   }, [passId, chosen]);
 
+  const blacklist = useResidentBlacklist(chosen?.resident_id ?? found?.resident_id);
+
   const valid = useMemo(
     () => !bedsLoading && !!bedId && (chosen ? true : firstName.trim().length > 0 && passId.trim().length > 0 && !found),
     [bedsLoading, bedId, chosen, firstName, passId, found],
@@ -167,6 +171,7 @@ export function AdmitDialog({
           <input required value={passId} onChange={(e) => setPassId(e.target.value)} disabled={!!chosen} autoFocus autoComplete="off" />
         </label>
 
+        <BlacklistAlert rows={blacklist} />
         {found && (
           <div className="notice notice-warning former-alert" role="alert">
             {found.has_open_stay ? (

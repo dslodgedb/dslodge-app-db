@@ -218,24 +218,18 @@ describe("Residentes, estadias e permissões por Lodge", () => {
     expect(await db.error("select public.admit_resident(p_pass_id => 'T' || substr(md5(random()::text), 1, 10), p_lodge => $1, p_bed => $2, p_first_name => 'X')", [amiens, bed])).toMatch(/bed_out_of_service/);
   });
 
-  it("B11: Office decide Out → fica pendente até Manager/Owner efetivar; cama continua ocupada", async () => {
+  it("B11: Cancel Bed é definitivo: a estadia termina na hora, a cama fica livre e o cadastro continua", async () => {
     await assume(porterA, "office", amiens);
     const [bed] = await db.freeBeds("AMIENS");
     const stay = await admit(porterA, amiens, bed);
     await db.as(porterA);
     await db.query("select public.decide_out($1, 'Saiu definitivamente')", [stay]);
-    expect(await db.error("select public.effect_out($1)", [stay])).toMatch(/not_authorised/);
 
-    await db.asSuperuser();
-    expect((await db.one("select stay_status from public.bed_occupancy where bed_id = $1", [bed])).stay_status).toBe("out_pending");
-
-    await db.as(manager);
-    await db.query("select public.effect_out($1)", [stay]);
     await db.asSuperuser();
     const ended = await db.one("select status, end_reason, ended_by from public.stays where id = $1", [stay]);
-    expect(ended).toMatchObject({ status: "ended", end_reason: "out", ended_by: manager.staffId });
+    expect(ended).toMatchObject({ status: "ended", end_reason: "out", ended_by: porterA.staffId });
     expect((await db.one("select stay_id from public.bed_occupancy where bed_id = $1", [bed])).stay_id).toBeNull();
-    // Out não apaga a pessoa
+    // Cancel Bed não apaga a pessoa
     expect((await db.query("select 1 from public.residents r join public.stays s on s.resident_id = r.id where s.id = $1", [stay])).rowCount).toBe(1);
   });
 

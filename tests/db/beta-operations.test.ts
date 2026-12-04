@@ -179,12 +179,10 @@ describe("Geladeiras (escopo 3): 4 em Connolly, 1 em Amiens", () => {
 });
 
 describe("Baixa automática da cama (escopo 3)", () => {
-  it("ao tirar o residente da lista de ativos (Out efetivado), a cama fica livre na hora e aceita outra admissão", async () => {
+  it("ao tirar o residente da lista de ativos (Cancel Bed), a cama fica livre na hora e aceita outra admissão", async () => {
     const { stay, bed } = await admitIn(amiens, "AMIENS", "Rui");
     await db.as(officeA);
     await db.query("select public.decide_out($1, 'Left')", [stay]);
-    await db.as(manager);
-    await db.query("select public.effect_out($1)", [stay]);
     await db.asSuperuser();
     expect((await db.one("select stay_id from public.bed_occupancy where bed_id = $1", [bed])).stay_id).toBeNull();
     await db.as(manager);

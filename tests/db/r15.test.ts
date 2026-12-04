@@ -89,7 +89,6 @@ describe("PASS ID obrigatório e re-admissão", () => {
     expect(f).toMatchObject({ first_name: "Aoife", has_open_stay: true });
     await db.as(admin);
     await db.query("select public.decide_out($1, 'Left')", [stay]);
-    await db.query("select public.effect_out($1, now())", [stay]);
     await db.as(station);
     f = await db.one("select * from public.find_former_resident('FORMER9')");
     expect(f.has_open_stay).toBe(false);
@@ -103,7 +102,6 @@ describe("PASS ID obrigatório e re-admissão", () => {
     await db.as(admin);
     expect(await db.error("select public.admit_resident(p_lodge => $1, p_bed => $2, p_resident_id => $3)", [amiens, free, resident])).toMatch(/already_resident/);
     await db.query("select public.decide_out($1, 'Left')", [stay]);
-    await db.query("select public.effect_out($1, now())", [stay]);
     const [bed] = await db.freeBeds("AMIENS");
     await db.as(station);
     expect(await db.error("select public.admit_resident(p_lodge => $1, p_bed => $2, p_resident_id => $3)", [amiens, bed, resident])).toBeNull();
@@ -111,13 +109,15 @@ describe("PASS ID obrigatório e re-admissão", () => {
     expect((await db.one<{ n: number }>("select count(*)::int n from public.stays where resident_id = $1", [resident])).n).toBe(2);
     expect((await db.one<{ n: number }>("select count(*)::int n from public.residents where lower(pass_id) = 'back1'")).n).toBe(1);
   });
-  it("qualquer conta de casa decide o cancelamento da cama; só Admin efetiva", async () => {
+  it("qualquer conta de casa cancela a cama e o cancelamento é definitivo; só Admin informa outro horário de saída", async () => {
     const stay = await admit();
+    const other = await admit({ pass: "CANCEL2", name: "Other" });
     await db.as(station);
+    expect(await db.error("select public.decide_out($1, 'Moving out', false, now())", [other])).toMatch(/not_authorised/);
     expect(await db.error("select public.decide_out($1, 'Moving out')", [stay])).toBeNull();
-    expect(await db.error("select public.effect_out($1, now())", [stay])).toMatch(/not_authorised/);
     await db.as(admin);
-    expect(await db.error("select public.effect_out($1, now())", [stay])).toBeNull();
+    expect(await db.error("select public.decide_out($1, 'Moving out')", [stay])).toMatch(/stay_not_active/);
+    expect(await db.error("select public.decide_out($1, 'Moving out', false, now())", [other])).toBeNull();
   });
 });
 

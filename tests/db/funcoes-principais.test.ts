@@ -66,8 +66,8 @@ describe("3. admit_resident — admitir residente numa cama livre", () => {
   });
 });
 
-describe("4. decide_out / effect_out — fluxo do Out", () => {
-  it("Office decide o Out (fica pendente) e o Manager efetiva (estadia encerrada)", async () => {
+describe("4. decide_out — Cancel Bed é definitivo", () => {
+  it("Office cancela a cama e a estadia termina na hora", async () => {
     const [bed] = await db.freeBeds("AMIENS");
     await db.as(porter);
     await db.query("select public.assume_post('office', $1)", [amiens]);
@@ -78,11 +78,6 @@ describe("4. decide_out / effect_out — fluxo do Out", () => {
 
     await db.as(porter);
     await db.query("select public.decide_out($1, 'Saiu')", [stay.id]);
-    await db.asSuperuser();
-    expect((await db.one("select status from public.stays where id = $1", [stay.id])).status).toBe("out_pending");
-
-    await db.as(manager);
-    await db.query("select public.effect_out($1)", [stay.id]);
     await db.asSuperuser();
     expect((await db.one("select status, end_reason from public.stays where id = $1", [stay.id]))).toEqual({
       status: "ended",

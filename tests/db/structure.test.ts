@@ -53,7 +53,6 @@ describe("quartos e camas", () => {
     const stay = (await one<{ id: string }>("select public.admit_resident(p_pass_id => 'T' || substr(md5(random()::text), 1, 10), p_lodge => $1, p_bed => $2, p_first_name => 'Joana', p_last_name => 'Silva') as id", [amiens, bed])).id;
     expect(await db.error("select public.set_bed_active($1, false)", [bed])).toMatch(/bed_occupied/);
     await db.query("select public.decide_out($1, 'Left')", [stay]);
-    await db.query("select public.effect_out($1)", [stay]);
     const before = await free(amiens);
     expect(await db.error("select public.set_bed_active($1, false)", [bed])).toBeNull();
     expect(await free(amiens)).toBe(before - 1);

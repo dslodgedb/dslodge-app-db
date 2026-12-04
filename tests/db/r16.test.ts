@@ -53,16 +53,15 @@ describe("cama cancelada fica livre", () => {
     await db.as(station);
     expect(await db.error("select public.admit_resident(p_lodge => $1, p_bed => $2, p_first_name => 'X', p_pass_id => 'R16-NEW2')", [amiens, bed])).toMatch(/stays_one_open_per_bed/);
   });
-  it("no painel: a cama cancelada conta como livre e o residente aparece em out_pending; o ocupado não a inclui", async () => {
+  it("no painel: a cama cancelada conta como livre na hora (não há mais Out pendente) e o ocupado não a inclui", async () => {
     const [bed] = await db.freeBeds("AMIENS");
     const stay = await admit(bed, "Leaving");
     await db.as(admin);
     const before = lodgeStats(await dash());
     await db.query("select public.decide_out($1, 'Moving out')", [stay]);
     const after = lodgeStats(await dash());
-    expect(after.out_pending).toBe(before.out_pending + 1);
+    expect(after.out_pending).toBe(before.out_pending);
     expect(after.occupied).toBe(before.occupied - 1);
-    expect(after.present).toBe(before.occupied);
     expect(after.beds_total - after.occupied - after.out_of_use).toBe(before.beds_total - before.occupied - before.out_of_use + 1);
   });
 });
@@ -94,7 +93,6 @@ describe("home_dashboard por período", () => {
     const stay = await admit(bed, "Leaving");
     await db.as(admin);
     await db.query("select public.decide_out($1, 'x')", [stay]);
-    await db.query("select public.effect_out($1, now())", [stay]);
     const d = await dash("current_date - 6, current_date");
     expect(d.totals.outs).toBeGreaterThanOrEqual(1);
     const total = d.series.reduce((s: number, p: any) => s + p.outs, 0);
