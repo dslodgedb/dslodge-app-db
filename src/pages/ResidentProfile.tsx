@@ -10,10 +10,13 @@ import { residentName, type StayStatus } from "@/lib/types";
 import { FreeBedSelect } from "@/components/AdmitDialog";
 import { DateTimeField } from "@/components/DateTimeField";
 import { Dialog, DialogCancel } from "@/components/Dialog";
+import { BlacklistAlert } from "@/components/BlacklistAlert";
+import { CancelBedDialog } from "@/components/CancelBedDialog";
 import { Notice } from "@/components/Notice";
 import { ReportCodeDialog } from "@/components/ReportCodeDialog";
 import { ReportCodeLink } from "@/components/ReportCodeLink";
 import { WARNING_LABEL, WarningDialog, type WarningType } from "@/components/WarningDialog";
+import { useResidentBlacklist } from "@/lib/blacklist";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
@@ -47,7 +50,7 @@ type Stay = {
   version: number;
 };
 
-type Action = "edit" | "decideOut" | "effectOut" | "transfer" | "assign" | "warning" | null;
+type Action = "edit" | "decideOut" | "transfer" | "assign" | "warning" | null;
 type ProfileWarning = { id: string; type: WarningType; note: string | null; issued_at: string; active: boolean };
 type ProfileEntry = { id: string; kind: string; body: string; occurred_at: string; status: string; lodge_id: string; report_code: string | null };
 
@@ -64,6 +67,8 @@ export function ResidentProfile() {
   const [occurrences, setOccurrences] = useState<ProfileEntry[]>([]);
   const [linen, setLinen] = useState<{ week_start: string; bed_label: string; items: string[] }[]>([]);
   const { beds: residentBeds } = useOccupancy();
+  const [blacklistKey, setBlacklistKey] = useState(0);
+  const blacklist = useResidentBlacklist(id, blacklistKey);
 
   // A abertura do perfil passa sempre por open_resident_profile, que registra a leitura (B19).
   const load = useCallback(async () => {
@@ -100,6 +105,7 @@ export function ResidentProfile() {
 
   const [report, setReport] = useState<{ title: string; code: string; summary?: string } | null>(null);
   async function reportDone(title: string, data: unknown) {
+    setBlacklistKey((k) => k + 1);
     await done(t("residents.saved"));
     const code = (data as { report_code?: string } | null)?.report_code;
     if (code) setReport({ title, code, summary: `${resident?.first_name ?? ""} ${resident?.last_name ?? ""}`.trim() });
@@ -134,6 +140,7 @@ export function ResidentProfile() {
           <p className="hint">{t("residents.viewLogged")}</p>
         </div>
       </header>
+      <BlacklistAlert rows={blacklist} />
 
       <Notice kind="error">{error}</Notice>
 
@@ -154,32 +161,13 @@ export function ResidentProfile() {
 
         {open && (
           <article className="card">
-            <h2>{open.status === "out_pending" ? t("residents.stayOutPending") : t("residents.stayActive")}</h2>
-            {open.status === "out_pending" && (
-              <Notice kind="warning">
-                {t("residents.outPendingBy", { name: open.out_decided_by_name ?? "", time: formatDateTime(open.out_decided_at ?? "", locale), reason: open.out_reason ?? "" })}
-              </Notice>
-            )}
+            <h2>{t("residents.stayActive")}</h2>
             <div className="button-row">
-              {open.status === "active" && canWriteHere && (
+              {canWriteHere && (
                 <>
                   <button onClick={() => setAction("transfer")}>{t("residents.transfer")}</button>
                   <button className="danger-outline" onClick={() => setAction("decideOut")}>{t("residents.decideOut")}</button>
                 </>
-              )}
-              {open.status === "out_pending" && canWriteHere && (
-                <button
-                  onClick={async () => {
-                    const { data, error: e } = await supabase.rpc("withdraw_out", { p_stay: open.id });
-                    if (e) setError(t(errorKey(e)));
-                    else void reportDone(t("report.outWithdrawn"), data);
-                  }}
-                >
-                  {t("residents.withdrawOut")}
-                </button>
-              )}
-              {isManagement && (
-                <button className="danger" onClick={() => setAction("effectOut")}>{t("residents.effectOut")}</button>
               )}
             </div>
           </article>
@@ -288,8 +276,7 @@ export function ResidentProfile() {
         />
       )}
       {action === "edit" && <EditResident resident={resident} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
-      {action === "decideOut" && open && <DecideOut stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone(t("report.cancelled"), d)} />}
-      {action === "effectOut" && open && <EffectOut stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone(t("report.outDone"), d)} />}
+      {action === "decideOut" && open && <CancelBedDialog stayId={open.id} onClose={() => setAction(null)} onDone={(d) => void reportDone((d as { blacklisted?: boolean } | null)?.blacklisted ? t("report.blacklisted") : t("report.cancelled"), d)} />}
       {report && <ReportCodeDialog title={report.title} code={report.code} summary={report.summary} onClose={() => setReport(null)} />}
       {action === "assign" && !open && <AssignBed residentId={resident.id} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
       {action === "transfer" && open && <Transfer stay={open} onClose={() => setAction(null)} onDone={() => void done(t("residents.saved"))} />}
@@ -363,57 +350,6 @@ function EditResident({ resident, onClose, onDone }: { resident: Resident; onClo
         <label>{t("residents.notes")}<textarea rows={3} value={form.notes} onChange={set("notes")} /></label>
         <Notice kind="error">{error}</Notice>
       </form>
-    </Dialog>
-  );
-}
-
-function DecideOut({ stayId, onClose, onDone }: { stayId: string; onClose: () => void; onDone: (data?: unknown) => void }) {
-  const { t } = useI18n();
-  const [reason, setReason] = useState("");
-  const { busy, error, run } = useSubmit(onDone);
-  return (
-    <Dialog
-      title={t("residents.decideOutTitle")}
-      onClose={onClose}
-      footer={
-        <>
-          <DialogCancel>{t("app.cancel")}</DialogCancel>
-          <button className="danger" disabled={busy || !reason.trim()} onClick={() => void run(() => supabase.rpc("decide_out", { p_stay: stayId, p_reason: reason }))}>
-            {t("residents.decideOut")}
-          </button>
-        </>
-      }
-    >
-      <p>{t("residents.decideOutIntro")}</p>
-      <label className="form">
-        {t("residents.outReason")}
-        <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
-      </label>
-      <Notice kind="error">{error}</Notice>
-    </Dialog>
-  );
-}
-
-function EffectOut({ stayId, onClose, onDone }: { stayId: string; onClose: () => void; onDone: (data?: unknown) => void }) {
-  const { t } = useI18n();
-  const [at, setAt] = useState<Date | null>(null);
-  const { busy, error, run } = useSubmit(onDone);
-  return (
-    <Dialog
-      title={t("residents.effectOutTitle")}
-      onClose={onClose}
-      footer={
-        <>
-          <DialogCancel>{t("app.cancel")}</DialogCancel>
-          <button className="danger" disabled={busy} onClick={() => void run(() => supabase.rpc("effect_out", { p_stay: stayId, p_ended_at: at ? at.toISOString() : null }))}>
-            {t("residents.effectOut")}
-          </button>
-        </>
-      }
-    >
-      <p>{t("residents.effectOutIntro")}</p>
-      <DateTimeField label="residents.outAt" value={at} onChange={setAt} />
-      <Notice kind="error">{error}</Notice>
     </Dialog>
   );
 }

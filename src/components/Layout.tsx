@@ -18,6 +18,7 @@ import { MaintenanceReminder } from "@/pages/Maintenance";
 import { Clock } from "./Clock";
 import { Dialog } from "./Dialog";
 import { ThemeToggle } from "./ThemeToggle";
+import { BlacklistPrompt } from "./BlacklistPrompt";
 import { TaskDuePrompt } from "./TaskDuePrompt";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { useContinuitySnapshot } from "@/lib/continuity";
@@ -299,6 +300,7 @@ function Shell() {
         </ErrorBoundary>
       </main>
       <TaskDuePrompt />
+      <BlacklistPrompt />
 
       <nav className="bottom-nav" aria-label="Menu">
         {(isManagement ? BOTTOM_ADMIN : BOTTOM).map((item) => item.to === "#presence" ? (

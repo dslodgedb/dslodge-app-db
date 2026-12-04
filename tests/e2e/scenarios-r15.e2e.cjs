@@ -1,5 +1,5 @@
 // Revisão 15 de ponta a ponta (Playwright): fornecedores, New Delivery por fornecedor, entrega do Tesco vinculada ao pedido,
-// PASS ID com re-admissão, Cancel Bed / Confirm Cancellation e Bed map com a casa certa. Nomes únicos por execução.
+// PASS ID com re-admissão, Cancel Bed (definitivo) e Bed map com a casa certa. Nomes únicos por execução.
 // Uso: DEMO_PASSWORD=... NODE_USE_ENV_PROXY=1 OUTDIR=... node tests/e2e/scenarios-r15.e2e.cjs  (app em :4173, produção semeada)
 const { chromium } = require("playwright");
 const { execFileSync } = require("child_process");
@@ -121,18 +121,11 @@ const SUP = `E2E Supplier ${RUN}`, PASS = `E2E${RUN}`;
       await p.getByRole("button", { name: "Cancel Bed" }).click();
       await dlg().locator("textarea, input").last().fill("E2E moving out");
       await dlg().getByRole("button", { name: "Cancel Bed" }).click(); await p.waitForTimeout(3000);
-      return db(`select s.status from public.stays s join public.residents r on r.id=s.resident_id where r.pass_id='${PASS}'`, (x) => x[0]?.status === "out_pending");
-    });
-  });
-  // ---- Admin: confirma o cancelamento e re-admite pelo PASS ID; vincula a entrega do Tesco
-  await session(b, "sean.murphy@demo.ds-lodge.test", async ({ p, step, go, dlg, db }) => {
-    await step("Confirm Cancellation: só o Admin efetiva; a cama é liberada", async () => {
-      const r = await sql(`select r.id from public.residents r where r.pass_id='${PASS}'`);
-      await go(`/residents/${r[0].id}`);
-      await p.getByRole("button", { name: "Confirm Cancellation" }).click();
-      await dlg().getByRole("button", { name: "Confirm Cancellation" }).click(); await p.waitForTimeout(3500);
       return db(`select s.status from public.stays s join public.residents r on r.id=s.resident_id where r.pass_id='${PASS}'`, (x) => x[0]?.status === "ended");
     });
+  });
+  // ---- Admin: re-admite pelo PASS ID; vincula a entrega do Tesco
+  await session(b, "sean.murphy@demo.ds-lodge.test", async ({ p, step, go, dlg, db }) => {
     await step("Admit Resident com PASS ID de ex-residente: avisa e puxa o cadastro (mesmo residente, nova estadia)", async () => {
       await go("/residents");
       await p.getByRole("button", { name: "Admit Resident" }).click();

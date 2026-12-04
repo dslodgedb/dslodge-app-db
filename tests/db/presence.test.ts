@@ -429,7 +429,7 @@ describe("No Show", () => {
     await launchAllChecks(manager, amiens, day1);
     await db.as(manager);
     await db.query("select public.confirm_no_shows($1, $2::date, $3::uuid[])", [amiens, day1, [a.stay]]);
-    await db.query("select public.effect_out($1, public.operational_day_start($2::date))", [a.stay, at(4)]);
+    await db.query("select public.decide_out($1, 'Left', false, public.operational_day_start($2::date))", [a.stay, at(4)]);
     const [bed] = await db.freeBeds("AMIENS");
     await db.as(manager);
     const stay2 = (
@@ -457,7 +457,7 @@ describe("No Show", () => {
     const ns = (await db.one<{ id: string }>("select id from public.no_shows where resident_id = $1", [a.resident])).id;
     await db.as(officeA);
     expect(await db.error("select public.undo_no_show($1, 'engano')", [ns])).toMatch(/not_authorised/);
-    expect(await db.error("select public.effect_out($1)", [a.stay])).toMatch(/not_authorised/);
+    expect(await db.error("select public.decide_out($1, 'x', false, now())", [a.stay])).toMatch(/not_authorised/);
     await db.as(manager);
     expect(await db.error("select public.undo_no_show($1, '')", [ns])).toMatch(/reason_required/);
     await db.query("select public.undo_no_show($1, 'Estava no quarto')", [ns]);
