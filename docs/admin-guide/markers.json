@@ -1,0 +1,854 @@
+{
+ "login-pc-1": [
+  {
+   "n": 1,
+   "label": "Your email",
+   "x": 36.11,
+   "y": 52.95,
+   "w": 27.78
+  },
+  {
+   "n": 2,
+   "label": "The first password you were given",
+   "x": 36.11,
+   "y": 62.61,
+   "w": 27.78
+  },
+  {
+   "n": 3,
+   "label": "Sign in",
+   "x": 36.11,
+   "y": 69.32,
+   "w": 27.78
+  }
+ ],
+ "login-pc-2": [
+  {
+   "n": 1,
+   "label": "Choose your own password (10+ characters, letters and numbers)",
+   "x": 36.11,
+   "y": 55.11,
+   "w": 27.78
+  },
+  {
+   "n": 2,
+   "label": "Type it again",
+   "x": 36.11,
+   "y": 64.76,
+   "w": 27.78
+  },
+  {
+   "n": 3,
+   "label": "Save",
+   "x": 36.11,
+   "y": 76.97,
+   "w": 27.78
+  }
+ ],
+ "login-pc-3": [
+  {
+   "n": 1,
+   "label": "Send code",
+   "x": 36.11,
+   "y": 65.48,
+   "w": 27.78
+  }
+ ],
+ "login-pc-4": [
+  {
+   "n": 1,
+   "label": "Type the 6-digit code from the email",
+   "x": 36.11,
+   "y": 62.1,
+   "w": 27.78
+  },
+  {
+   "n": 2,
+   "label": "Verify",
+   "x": 36.11,
+   "y": 68.81,
+   "w": 27.78
+  },
+  {
+   "n": 3,
+   "label": "No email? Send a new code",
+   "x": 36.11,
+   "y": 75.36,
+   "w": 27.78
+  }
+ ],
+ "login-ph-1": [
+  {
+   "n": 1,
+   "label": "Your email",
+   "x": 5.13,
+   "y": 52.98,
+   "w": 89.74
+  },
+  {
+   "n": 2,
+   "label": "The first password you were given",
+   "x": 5.13,
+   "y": 63.15,
+   "w": 89.74
+  },
+  {
+   "n": 3,
+   "label": "Sign in",
+   "x": 5.13,
+   "y": 70.26,
+   "w": 89.74
+  }
+ ],
+ "login-ph-2": [
+  {
+   "n": 1,
+   "label": "Choose your own password (10+ characters, letters and numbers)",
+   "x": 5.13,
+   "y": 55.17,
+   "w": 89.74
+  },
+  {
+   "n": 2,
+   "label": "Type it again",
+   "x": 5.13,
+   "y": 65.34,
+   "w": 89.74
+  },
+  {
+   "n": 3,
+   "label": "Save",
+   "x": 5.13,
+   "y": 78.16,
+   "w": 89.74
+  }
+ ],
+ "login-ph-3": [
+  {
+   "n": 1,
+   "label": "Send code",
+   "x": 5.13,
+   "y": 66.09,
+   "w": 89.74
+  }
+ ],
+ "login-ph-4": [
+  {
+   "n": 1,
+   "label": "Type the 6-digit code from the email",
+   "x": 5.13,
+   "y": 62.51,
+   "w": 89.74
+  },
+  {
+   "n": 2,
+   "label": "Verify",
+   "x": 5.13,
+   "y": 69.62,
+   "w": 89.74
+  },
+  {
+   "n": 3,
+   "label": "No email? Send a new code",
+   "x": 5.13,
+   "y": 76.49,
+   "w": 89.74
+  }
+ ],
+ "app-home": [
+  {
+   "n": 1,
+   "label": "House switch: Amiens or Connolly",
+   "x": 43.15,
+   "y": 3.14,
+   "w": 12.36
+  },
+  {
+   "n": 2,
+   "label": "Notice Board: post a notice for the houses",
+   "x": 41.1,
+   "y": 24.68,
+   "w": 37.73
+  },
+  {
+   "n": 3,
+   "label": "Who is on duty right now",
+   "x": 79.66,
+   "y": 24.68,
+   "w": 18.06
+  },
+  {
+   "n": 4,
+   "label": "Beds, check-ins and open maintenance at a glance",
+   "x": 21.24,
+   "y": 51.4,
+   "w": 22.79
+  }
+ ],
+ "app-tasks": [
+  {
+   "n": 1,
+   "label": "Pick the day and the shift",
+   "x": 19.95,
+   "y": 21.48,
+   "w": 12.84
+  },
+  {
+   "n": 2,
+   "label": "Add a one-off task",
+   "x": 57.75,
+   "y": 21.48,
+   "w": 8.69
+  },
+  {
+   "n": 3,
+   "label": "Set up a repeating task",
+   "x": 46.58,
+   "y": 21.48,
+   "w": 10.32
+  }
+ ],
+ "app-notifications": [
+  {
+   "n": 1,
+   "label": "Mark every alert as read",
+   "x": 85.78,
+   "y": 14.44,
+   "w": 11.94
+  },
+  {
+   "n": 2,
+   "label": "Open one alert",
+   "x": 19.95,
+   "y": 23.22,
+   "w": 77.77
+  }
+ ],
+ "app-residents": [
+  {
+   "n": 1,
+   "label": "Search by name, room or PASS ID",
+   "x": 19.95,
+   "y": 18.77,
+   "w": 22.22
+  },
+  {
+   "n": 2,
+   "label": "Living here or Former residents",
+   "x": 54.83,
+   "y": 18.77,
+   "w": 5.34
+  },
+  {
+   "n": 3,
+   "label": "Admit a new resident",
+   "x": 86.16,
+   "y": 11.76,
+   "w": 11.56
+  }
+ ],
+ "app-sheet": [
+  {
+   "n": 1,
+   "label": "Choose the check: 12:00, 18:00 or 22:00",
+   "x": 43.11,
+   "y": 19.4,
+   "w": 8.83
+  },
+  {
+   "n": 2,
+   "label": "Mark each resident Seen, Not seen or Absence",
+   "x": 71.26,
+   "y": 80.56,
+   "w": 6.27
+  },
+  {
+   "n": 3,
+   "label": "Print the sheet",
+   "x": 78.97,
+   "y": 19.4,
+   "w": 8.25
+  }
+ ],
+ "app-seen": [
+  {
+   "n": 1,
+   "label": "Seen Day or Seen Night",
+   "x": 29.01,
+   "y": 21.67,
+   "w": 6.07
+  },
+  {
+   "n": 2,
+   "label": "Pick the operational day",
+   "x": 45.45,
+   "y": 21.67,
+   "w": 11.66
+  },
+  {
+   "n": 3,
+   "label": "Mark several residents at once",
+   "x": 68.96,
+   "y": 21.67,
+   "w": 7.52
+  }
+ ],
+ "app-absences": [
+  {
+   "n": 1,
+   "label": "Register a new absence",
+   "x": 19.95,
+   "y": 23.69,
+   "w": 10.85
+  },
+  {
+   "n": 2,
+   "label": "Confirm the return when the resident is back",
+   "x": 86.87,
+   "y": 36.8,
+   "w": 9.09
+  }
+ ],
+ "app-no-shows": [
+  {
+   "n": 1,
+   "label": "Pick the operational day",
+   "x": 28.06,
+   "y": 19.18,
+   "w": 11.66
+  },
+  {
+   "n": 2,
+   "label": "Open Seen to review who was not seen",
+   "x": 48.87,
+   "y": 29.49,
+   "w": 8.33
+  }
+ ],
+ "app-warnings": [
+  {
+   "n": 1,
+   "label": "Record a new warning",
+   "x": 19.95,
+   "y": 19.01,
+   "w": 10.6
+  },
+  {
+   "n": 2,
+   "label": "Search and filter",
+   "x": 22.63,
+   "y": 28.03,
+   "w": 52.84
+  },
+  {
+   "n": 3,
+   "label": "Open the resident",
+   "x": 21.09,
+   "y": 35.34,
+   "w": 6.88
+  }
+ ],
+ "app-beds": [
+  {
+   "n": 1,
+   "label": "Switch house",
+   "x": 5.26,
+   "y": 4.1,
+   "w": 5.62
+  },
+  {
+   "n": 2,
+   "label": "One card per room, one line per bed",
+   "x": 21.16,
+   "y": 24.51,
+   "w": 16.4
+  },
+  {
+   "n": 3,
+   "label": "Free bed",
+   "x": 24.01,
+   "y": 42.89,
+   "w": 12.98
+  }
+ ],
+ "app-continuity": [
+  {
+   "n": 1,
+   "label": "Refresh the data",
+   "x": 81.42,
+   "y": 12.16,
+   "w": 8.1
+  },
+  {
+   "n": 2,
+   "label": "Print it and keep it at the desk",
+   "x": 90.38,
+   "y": 12.16,
+   "w": 7.34
+  }
+ ],
+ "app-handover": [
+  {
+   "n": 1,
+   "label": "Welfare Checks done through the night",
+   "x": 19.95,
+   "y": 20.12,
+   "w": 13.52
+  },
+  {
+   "n": 2,
+   "label": "Open the shift when it starts",
+   "x": 87.7,
+   "y": 39.4,
+   "w": 8.88
+  },
+  {
+   "n": 3,
+   "label": "Write the entry (type @ to mention someone)",
+   "x": 21.09,
+   "y": 67.58,
+   "w": 75.49
+  },
+  {
+   "n": 4,
+   "label": "Save the entry",
+   "x": 87.46,
+   "y": 97.52,
+   "w": 9.13
+  }
+ ],
+ "app-maintenance": [
+  {
+   "n": 1,
+   "label": "Create a request",
+   "x": 31.94,
+   "y": 19.01,
+   "w": 17.95
+  },
+  {
+   "n": 2,
+   "label": "Open or Resolved",
+   "x": 25.52,
+   "y": 19.01,
+   "w": 4.43
+  },
+  {
+   "n": 3,
+   "label": "Overdue request",
+   "x": 91.38,
+   "y": 35.38,
+   "w": 5.21
+  }
+ ],
+ "app-fridge": [
+  {
+   "n": 1,
+   "label": "Last reading and range",
+   "x": 21.66,
+   "y": 22.84,
+   "w": 12.7
+  },
+  {
+   "n": 2,
+   "label": "Type the temperature, then save",
+   "x": 60.96,
+   "y": 50.97,
+   "w": 35.05
+  },
+  {
+   "n": 3,
+   "label": "Correct a mistake",
+   "x": 91.38,
+   "y": 66.86,
+   "w": 5.2
+  }
+ ],
+ "app-deliveries": [
+  {
+   "n": 1,
+   "label": "Record a delivery",
+   "x": 19.95,
+   "y": 21.28,
+   "w": 10.53
+  },
+  {
+   "n": 2,
+   "label": "Filter by supplier",
+   "x": 19.95,
+   "y": 28.76,
+   "w": 8.72
+  },
+  {
+   "n": 3,
+   "label": "Tesco items wait for the order link",
+   "x": 33.12,
+   "y": 63.94,
+   "w": 9.63
+  }
+ ],
+ "app-dinner": [
+  {
+   "n": 1,
+   "label": "Pick the day",
+   "x": 19.95,
+   "y": 21.48,
+   "w": 12.84
+  },
+  {
+   "n": 2,
+   "label": "Tick who received dinner",
+   "x": 88.93,
+   "y": 52.33,
+   "w": 7.29
+  },
+  {
+   "n": 3,
+   "label": "Close the leftovers after 22:00",
+   "x": 86.26,
+   "y": 28.65,
+   "w": 11.46
+  }
+ ],
+ "app-laundry": [
+  {
+   "n": 1,
+   "label": "Start a machine",
+   "x": 21.45,
+   "y": 30.97,
+   "w": 4.96
+  }
+ ],
+ "app-linen": [
+  {
+   "n": 1,
+   "label": "Pick the week",
+   "x": 40.45,
+   "y": 23.12,
+   "w": 10.78
+  },
+  {
+   "n": 2,
+   "label": "Tick each item handed over",
+   "x": 71.02,
+   "y": 35.27,
+   "w": 1.39
+  },
+  {
+   "n": 3,
+   "label": "Print the sheet",
+   "x": 80.8,
+   "y": 23.12,
+   "w": 6.5
+  },
+  {
+   "n": 4,
+   "label": "Close the week",
+   "x": 88.16,
+   "y": 23.12,
+   "w": 9.56
+  }
+ ],
+ "app-rota": [
+  {
+   "n": 1,
+   "label": "Previous and next week",
+   "x": 80.88,
+   "y": 14.28,
+   "w": 3.06
+  },
+  {
+   "n": 2,
+   "label": "Publish the week",
+   "x": 88.13,
+   "y": 14.28,
+   "w": 9.59
+  },
+  {
+   "n": 3,
+   "label": "One shift",
+   "x": 21.49,
+   "y": 36.07,
+   "w": 5.71
+  }
+ ],
+ "app-purchases": [
+  {
+   "n": 1,
+   "label": "Create a Tesco order",
+   "x": 86.98,
+   "y": 14.44,
+   "w": 10.74
+  },
+  {
+   "n": 2,
+   "label": "Order or Standard list",
+   "x": 26.93,
+   "y": 21.67,
+   "w": 6.93
+  }
+ ],
+ "app-hours": [
+  {
+   "n": 1,
+   "label": "Day, Week, Fortnight or Month",
+   "x": 31.44,
+   "y": 21.67,
+   "w": 5.01
+  },
+  {
+   "n": 2,
+   "label": "See one person's work log",
+   "x": 75.92,
+   "y": 34.43,
+   "w": 6.02
+  },
+  {
+   "n": 3,
+   "label": "Add hours by hand",
+   "x": 82.34,
+   "y": 34.43,
+   "w": 10.8
+  },
+  {
+   "n": 4,
+   "label": "Export to CSV",
+   "x": 88.19,
+   "y": 21.67,
+   "w": 7.25
+  }
+ ],
+ "app-vacations": [
+  {
+   "n": 1,
+   "label": "Add a holiday",
+   "x": 88.45,
+   "y": 14.28,
+   "w": 9.27
+  },
+  {
+   "n": 2,
+   "label": "Lock dates nobody can book",
+   "x": 78.79,
+   "y": 14.28,
+   "w": 9.1
+  }
+ ],
+ "app-reports": [
+  {
+   "n": 1,
+   "label": "Choose the period",
+   "x": 38.86,
+   "y": 21.67,
+   "w": 3.54
+  },
+  {
+   "n": 2,
+   "label": "Choose the house",
+   "x": 37.01,
+   "y": 29.28,
+   "w": 6.87
+  },
+  {
+   "n": 3,
+   "label": "Choose the report",
+   "x": 30.07,
+   "y": 36.9,
+   "w": 11.07
+  },
+  {
+   "n": 4,
+   "label": "Print",
+   "x": 92.89,
+   "y": 14.44,
+   "w": 4.83
+  }
+ ],
+ "app-users": [
+  {
+   "n": 1,
+   "label": "Create a user",
+   "x": 89.82,
+   "y": 11.76,
+   "w": 7.9
+  },
+  {
+   "n": 2,
+   "label": "Team or Sign-in accounts",
+   "x": 26.82,
+   "y": 18.99,
+   "w": 9.58
+  },
+  {
+   "n": 3,
+   "label": "Reset a password",
+   "x": 83.69,
+   "y": 54.8,
+   "w": 9.42
+  }
+ ],
+ "app-audit": [
+  {
+   "n": 1,
+   "label": "Search the log",
+   "x": 22.63,
+   "y": 21.19,
+   "w": 64.61
+  },
+  {
+   "n": 2,
+   "label": "Filter by module",
+   "x": 63.02,
+   "y": 29.68,
+   "w": 9.64
+  },
+  {
+   "n": 3,
+   "label": "See details or history of a record",
+   "x": 85.92,
+   "y": 54.79,
+   "w": 5.02
+  },
+  {
+   "n": 4,
+   "label": "Export to CSV",
+   "x": 90.47,
+   "y": 42.91,
+   "w": 7.25
+  }
+ ],
+ "app-settings": [
+  {
+   "n": 1,
+   "label": "Tabs: account, notifications, rules and registers",
+   "x": 54.09,
+   "y": 21.67,
+   "w": 5.18
+  },
+  {
+   "n": 2,
+   "label": "Change your password",
+   "x": 47.87,
+   "y": 73.33,
+   "w": 21.93
+  },
+  {
+   "n": 3,
+   "label": "Sign out of other devices",
+   "x": 21.66,
+   "y": 90.32,
+   "w": 16.1
+  },
+  {
+   "n": 4,
+   "label": "Light or dark theme",
+   "x": 79.53,
+   "y": 47.49,
+   "w": 4.88
+  }
+ ],
+ "app-settings-notif": [
+  {
+   "n": 1,
+   "label": "Turn on notifications for this device",
+   "x": 81.4,
+   "y": 36.03,
+   "w": 14.61
+  }
+ ],
+ "m-home": [
+  {
+   "n": 1,
+   "label": "Bottom bar: Home, Alerts, Presence, Handover, More",
+   "x": 0,
+   "y": 104.09,
+   "w": 107.95
+  },
+  {
+   "n": 2,
+   "label": "House switch",
+   "x": 36.51,
+   "y": 3.26,
+   "w": 44.56
+  },
+  {
+   "n": 3,
+   "label": "Who is on duty",
+   "x": 4.1,
+   "y": 65.28,
+   "w": 91.79
+  }
+ ],
+ "m-tasks": [],
+ "m-notifications": [
+  {
+   "n": 1,
+   "label": "Mark every alert as read",
+   "x": 4.1,
+   "y": 21.17,
+   "w": 42.99
+  },
+  {
+   "n": 2,
+   "label": "Tap an alert to mark it read",
+   "x": 4.1,
+   "y": 31.72,
+   "w": 91.79
+  }
+ ],
+ "m-residents": [],
+ "m-sheet": [],
+ "m-seen": [],
+ "m-absences": [],
+ "m-no-shows": [],
+ "m-warnings": [],
+ "m-beds": [],
+ "m-continuity": [],
+ "m-handover": [
+  {
+   "n": 1,
+   "label": "Write the entry",
+   "x": 8.21,
+   "y": 136.28,
+   "w": 83.59
+  },
+  {
+   "n": 2,
+   "label": "Save the entry",
+   "x": 45.13,
+   "y": 206.75,
+   "w": 32.85
+  }
+ ],
+ "m-maintenance": [],
+ "m-fridge": [],
+ "m-deliveries": [],
+ "m-dinner": [],
+ "m-laundry": [],
+ "m-linen": [],
+ "m-rota": [],
+ "m-purchases": [],
+ "m-hours": [],
+ "m-vacations": [],
+ "m-reports": [],
+ "m-users": [],
+ "m-audit": [],
+ "m-settings": [],
+ "m-settings-notif": [
+  {
+   "n": 1,
+   "label": "Turn on notifications for this phone",
+   "x": 10.26,
+   "y": 46.89,
+   "w": 52.58
+  }
+ ],
+ "m-more": [
+  {
+   "n": 1,
+   "label": "Everything else lives under More",
+   "x": 78,
+   "y": 96.45,
+   "w": 19.95
+  }
+ ]
+}

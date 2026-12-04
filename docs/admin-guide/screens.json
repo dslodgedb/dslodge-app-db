@@ -1,0 +1,584 @@
+[
+ {
+  "slug": "home",
+  "path": "/",
+  "title": "Home",
+  "marks": [
+   [
+    "House switch: Amiens or Connolly",
+    "css:.house-toggle"
+   ],
+   [
+    "Notice Board: post a notice for the houses",
+    "css:.notice-board"
+   ],
+   [
+    "Who is on duty right now",
+    "css:.duty-card"
+   ],
+   [
+    "Beds, check-ins and open maintenance at a glance",
+    "css:.dash-card-head"
+   ]
+  ],
+  "mobileMarks": [
+   [
+    "Bottom bar: Home, Alerts, Presence, Handover, More",
+    "css:.bottom-nav"
+   ],
+   [
+    "House switch",
+    "css:.house-toggle"
+   ],
+   [
+    "Who is on duty",
+    "css:.duty-card"
+   ]
+  ]
+ },
+ {
+  "slug": "tasks",
+  "path": "/tasks",
+  "title": "Daily Tasks",
+  "marks": [
+   [
+    "Pick the day and the shift",
+    "css:.content input[type=date]"
+   ],
+   [
+    "Add a one-off task",
+    "btn:Extra task"
+   ],
+   [
+    "Set up a repeating task",
+    "btn:Recurring task"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "notifications",
+  "path": "/notifications",
+  "title": "Notifications",
+  "marks": [
+   [
+    "Mark every alert as read",
+    "btn:Mark all as read"
+   ],
+   [
+    "Open one alert",
+    "css:.notification"
+   ]
+  ],
+  "mobileMarks": [
+   [
+    "Mark every alert as read",
+    "btn:Mark all as read"
+   ],
+   [
+    "Tap an alert to mark it read",
+    "css:.notification"
+   ]
+  ]
+ },
+ {
+  "slug": "residents",
+  "path": "/residents",
+  "title": "Residents",
+  "marks": [
+   [
+    "Search by name, room or PASS ID",
+    "css:.content input"
+   ],
+   [
+    "Living here or Former residents",
+    "text:Living here"
+   ],
+   [
+    "Admit a new resident",
+    "btn:Admit Resident"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "sheet",
+  "path": "/sheet",
+  "title": "Daily Sheet",
+  "marks": [
+   [
+    "Choose the check: 12:00, 18:00 or 22:00",
+    "text:Check-In 12:00"
+   ],
+   [
+    "Mark each resident Seen, Not seen or Absence",
+    "btn:^Seen$"
+   ],
+   [
+    "Print the sheet",
+    "text:Print sheet"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "seen",
+  "path": "/seen",
+  "title": "Seen",
+  "marks": [
+   [
+    "Seen Day or Seen Night",
+    "text:Seen Night"
+   ],
+   [
+    "Pick the operational day",
+    "css:.content input[type=date]"
+   ],
+   [
+    "Mark several residents at once",
+    "btn:Seen at"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "absences",
+  "path": "/absences",
+  "title": "Absences",
+  "marks": [
+   [
+    "Register a new absence",
+    "btn:New Absence"
+   ],
+   [
+    "Confirm the return when the resident is back",
+    "btn:Confirm Return"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "no-shows",
+  "path": "/no-shows",
+  "title": "No Shows",
+  "marks": [
+   [
+    "Pick the operational day",
+    "css:.content input[type=date]"
+   ],
+   [
+    "Open Seen to review who was not seen",
+    "text:Open Seen"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "warnings",
+  "path": "/warnings",
+  "title": "Warnings",
+  "marks": [
+   [
+    "Record a new warning",
+    "btn:New Warning"
+   ],
+   [
+    "Search and filter",
+    "css:.content input"
+   ],
+   [
+    "Open the resident",
+    "link:Omar Okafor"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "beds",
+  "path": "/beds",
+  "title": "Bed Map",
+  "marks": [
+   [
+    "Switch house",
+    "text:Amiens St."
+   ],
+   [
+    "One card per room, one line per bed",
+    "text:Room 1"
+   ],
+   [
+    "Free bed",
+    "text:Free bed"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "continuity",
+  "path": "/continuity",
+  "title": "Continuity",
+  "marks": [
+   [
+    "Refresh the data",
+    "btn:Refresh"
+   ],
+   [
+    "Print it and keep it at the desk",
+    "btn:Print"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "handover",
+  "path": "/handover",
+  "title": "Handover",
+  "marks": [
+   [
+    "Welfare Checks done through the night",
+    "text:Welfare Checks every 2 hours"
+   ],
+   [
+    "Open the shift when it starts",
+    "btn:Open shift"
+   ],
+   [
+    "Write the entry (type @ to mention someone)",
+    "css:.content textarea"
+   ],
+   [
+    "Save the entry",
+    "btn:Save Entry"
+   ]
+  ],
+  "mobileMarks": [
+   [
+    "Write the entry",
+    "css:.content textarea"
+   ],
+   [
+    "Save the entry",
+    "btn:Save Entry"
+   ]
+  ]
+ },
+ {
+  "slug": "maintenance",
+  "path": "/maintenance",
+  "title": "Maintenance",
+  "marks": [
+   [
+    "Create a request",
+    "btn:New Maintenance Request"
+   ],
+   [
+    "Open or Resolved",
+    "text:Resolved"
+   ],
+   [
+    "Overdue request",
+    "text:Overdue"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "fridge",
+  "path": "/fridge",
+  "title": "Fridge",
+  "marks": [
+   [
+    "Last reading and range",
+    "text:Last reading"
+   ],
+   [
+    "Type the temperature, then save",
+    "btn:New Reading"
+   ],
+   [
+    "Correct a mistake",
+    "btn:Correct"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "deliveries",
+  "path": "/deliveries",
+  "title": "Deliveries",
+  "marks": [
+   [
+    "Record a delivery",
+    "btn:New Delivery"
+   ],
+   [
+    "Filter by supplier",
+    "text:All suppliers"
+   ],
+   [
+    "Tesco items wait for the order link",
+    "text:Awaiting order link"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "dinner",
+  "path": "/dinner",
+  "title": "Dinner",
+  "marks": [
+   [
+    "Pick the day",
+    "css:.content input[type=date]"
+   ],
+   [
+    "Tick who received dinner",
+    "btn:Received"
+   ],
+   [
+    "Close the leftovers after 22:00",
+    "btn:Close leftovers"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "laundry",
+  "path": "/laundry",
+  "title": "Laundry",
+  "marks": [
+   [
+    "Start a machine",
+    "btn:Start"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "linen",
+  "path": "/linen",
+  "title": "Linen",
+  "marks": [
+   [
+    "Pick the week",
+    "css:.content select"
+   ],
+   [
+    "Tick each item handed over",
+    "css:.content input[type=checkbox]"
+   ],
+   [
+    "Print the sheet",
+    "text:Print"
+   ],
+   [
+    "Close the week",
+    "btn:Close week"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "rota",
+  "path": "/rota",
+  "title": "Roster",
+  "marks": [
+   [
+    "Previous and next week",
+    "css:.page-header button"
+   ],
+   [
+    "Publish the week",
+    "btn:Publish week"
+   ],
+   [
+    "One shift",
+    "text:Aidan Kelly"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "purchases",
+  "path": "/purchases",
+  "title": "Purchases",
+  "marks": [
+   [
+    "Create a Tesco order",
+    "btn:New Order"
+   ],
+   [
+    "Order or Standard list",
+    "text:Standard list"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "hours",
+  "path": "/hours",
+  "title": "Hours",
+  "marks": [
+   [
+    "Day, Week, Fortnight or Month",
+    "text:Fortnight"
+   ],
+   [
+    "See one person's work log",
+    "btn:Work log"
+   ],
+   [
+    "Add hours by hand",
+    "btn:New Hours Entry"
+   ],
+   [
+    "Export to CSV",
+    "btn:Export CSV"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "vacations",
+  "path": "/vacations",
+  "title": "Holidays",
+  "marks": [
+   [
+    "Add a holiday",
+    "btn:New Holiday"
+   ],
+   [
+    "Lock dates nobody can book",
+    "btn:Lock dates"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "reports",
+  "path": "/reports",
+  "title": "Reports",
+  "marks": [
+   [
+    "Choose the period",
+    "text:Month"
+   ],
+   [
+    "Choose the house",
+    "text:Both houses"
+   ],
+   [
+    "Choose the report",
+    "text:Presence & conduct"
+   ],
+   [
+    "Print",
+    "btn:^Print$"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "users",
+  "path": "/users",
+  "title": "People",
+  "marks": [
+   [
+    "Create a user",
+    "btn:New User"
+   ],
+   [
+    "Team or Sign-in accounts",
+    "text:Sign-in accounts"
+   ],
+   [
+    "Reset a password",
+    "btn:Reset password"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "audit",
+  "path": "/audit",
+  "title": "Audit",
+  "marks": [
+   [
+    "Search the log",
+    "css:.content input"
+   ],
+   [
+    "Filter by module",
+    "text:Roster and hours"
+   ],
+   [
+    "See details or history of a record",
+    "btn:Details"
+   ],
+   [
+    "Export to CSV",
+    "btn:Export CSV"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "settings",
+  "path": "/settings",
+  "title": "Settings",
+  "marks": [
+   [
+    "Tabs: account, notifications, rules and registers",
+    "text:Registers"
+   ],
+   [
+    "Change your password",
+    "btn:Change password"
+   ],
+   [
+    "Sign out of other devices",
+    "btn:Sign out of other devices"
+   ],
+   [
+    "Light or dark theme",
+    "text:Dark"
+   ]
+  ],
+  "mobileMarks": []
+ },
+ {
+  "slug": "settings-notif",
+  "path": "/settings",
+  "title": "Settings \u00b7 Notifications",
+  "act": [
+   "css:[role=tab]:has-text('Notifications')"
+  ],
+  "marks": [
+   [
+    "Turn on notifications for this device",
+    "btn:Turn on notifications"
+   ]
+  ],
+  "mobileMarks": [
+   [
+    "Turn on notifications for this phone",
+    "btn:Turn on notifications"
+   ]
+  ]
+ },
+ {
+  "slug": "more",
+  "path": "/",
+  "title": "More menu",
+  "act": [
+   "css:.bottom-nav button:has-text('More')"
+  ],
+  "marks": [],
+  "mobileMarks": [
+   [
+    "Everything else lives under More",
+    "css:.bottom-nav button:has-text('More')"
+   ]
+  ]
+ }
+]
