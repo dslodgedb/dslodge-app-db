@@ -88,3 +88,30 @@ describe("conta de casa só vê a própria casa", () => {
     expect(rows.map((r) => r.t)).toEqual([]);
   });
 });
+
+describe("residentes: dados pessoais não vazam entre casas", () => {
+  it("conta de casa não lê residente que só tem estadia na outra casa, mas lê o da própria casa e o sem estadia", async () => {
+    const [bedA] = await db.freeBeds("AMIENS");
+    const [bedC] = await db.freeBeds("CONNOLLY");
+    await db.as(manager);
+    const a = (await db.one("select public.admit_resident($1, $2, null, 'Ana', 'Amiens', null, 'PASS-A1') as s", [amiens, bedA])).s;
+    await db.query("select public.admit_resident($1, $2, null, 'Carlos', 'Connolly', '1980-05-05', 'PASS-C1')", [connolly, bedC]);
+    await db.asSuperuser();
+    await db.query("insert into public.residents (first_name, last_name, pass_id) values ('Sem', 'Estadia', 'PASS-N1')");
+    await db.as(stationA);
+    expect(a).toBeTruthy();
+    expect(await count("public.residents where pass_id = 'PASS-A1'")).toBe(1);
+    expect(await count("public.residents where pass_id = 'PASS-C1'")).toBe(0);
+    expect(await count("public.residents where pass_id = 'PASS-N1'")).toBe(1);
+    await db.as(manager);
+    expect(await count("public.residents where pass_id = 'PASS-C1'")).toBe(1);
+  });
+  it("readmissão por PASS ID continua achando ex-residente de outra casa", async () => {
+    const [bedC] = await db.freeBeds("CONNOLLY");
+    await db.as(manager);
+    await db.query("select public.admit_resident($1, $2, null, 'Carlos', 'Connolly', '1980-05-05', 'PASS-C2')", [connolly, bedC]);
+    await db.as(stationA);
+    const r = await db.query("select * from public.find_former_resident('PASS-C2')");
+    expect(r.rows).toHaveLength(1);
+  });
+});
