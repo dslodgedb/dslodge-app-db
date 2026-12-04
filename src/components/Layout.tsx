@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Skeleton } from "./Skeleton";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { transitionKind, type TransitionKind } from "@/lib/transition";
@@ -292,7 +293,9 @@ function Shell() {
 
       <main className="content" key={location.pathname} data-transition={kindFor.current.kind}>
         <ErrorBoundary resetKey={location.pathname}>
-          <Outlet />
+          <Suspense fallback={<Skeleton rows={6} label={t("app.loading")} />}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </main>
       <TaskDuePrompt />
