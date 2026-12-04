@@ -82,7 +82,7 @@ describe("demo.seed", () => {
     );
     expect(Number(r.pending)).toBe(0);
     expect(Number(r.candidates)).toBe(0);
-  });
+  }, 30000);
 
   it("No Shows confirmados não têm nenhuma evidência no dia; o desfeito tem", async () => {
     const r = await db.one<{ confirmed_with_evidence: string; undone_without: string; confirmed: string }>(

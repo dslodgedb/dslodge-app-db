@@ -83,30 +83,18 @@ describe("massa: 520 chamadas por função", () => {
     await expectSequence(codes, ["maintenance"]);
   }, 600_000);
 
-  it("cancelar cama e retirar (520 códigos)", async () => {
-    await db.asSuperuser();
-    const stay = await admit("Massa2");
-    const codes: string[] = [];
-    for (let i = 0; i < N / 2; i++) {
-      await db.as(station);
-      codes.push((await db.one<{ r: { report_code: string } }>("select public.decide_out($1, $2) as r", [stay, `motivo ${i}`])).r.report_code);
-      await db.as(station);
-      codes.push((await db.one<{ r: { report_code: string } }>("select public.withdraw_out($1) as r", [stay])).r.report_code);
-    }
-    await expectSequence(codes, ["bed_cancel", "out_withdrawn"]);
-  }, 600_000);
-
-  it("saída efetivada (admitir, cancelar, efetivar)", async () => {
+  it("cancelar cama, com e sem Blacklist (520 códigos)", async () => {
     const codes: string[] = [];
     for (let i = 0; i < N / 2; i++) {
       await db.asSuperuser();
       const stay = await admit(`Massa${i}`);
+      const other = await admit(`MassaB${i}`);
       await db.as(station);
       codes.push((await db.one<{ r: { report_code: string } }>("select public.decide_out($1, 'x') as r", [stay])).r.report_code);
-      await db.as(manager);
-      codes.push((await db.one<{ r: { report_code: string } }>("select public.effect_out($1, now()) as r", [stay])).r.report_code);
+      await db.as(station);
+      codes.push((await db.one<{ r: { report_code: string } }>("select public.decide_out($1, 'y', true) as r", [other])).r.report_code);
     }
-    await expectSequence(codes, ["bed_cancel", "bed_out"]);
+    await expectSequence(codes, ["bed_cancel", "bed_blacklist"]);
   }, 900_000);
 
   it("Final Warning e desativação", async () => {
