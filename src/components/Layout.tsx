@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { transitionKind, type TransitionKind } from "@/lib/transition";
 import {
@@ -290,7 +291,9 @@ function Shell() {
       </header>
 
       <main className="content" key={location.pathname} data-transition={kindFor.current.kind}>
-        <Outlet />
+        <ErrorBoundary resetKey={location.pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <TaskDuePrompt />
 
