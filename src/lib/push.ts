@@ -61,6 +61,7 @@ export async function disablePush(): Promise<void> {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await supabase.rpc("remove_push_subscription", { p_endpoint: sub.endpoint });
+  const { error } = await supabase.rpc("remove_push_subscription", { p_endpoint: sub.endpoint });
+  if (error) throw error;
   await sub.unsubscribe();
 }
