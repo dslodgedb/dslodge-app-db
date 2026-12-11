@@ -314,6 +314,12 @@ const enIE = {
     issuedBy: "Issued by",
   },
   nav: {
+    account: "Account menu",
+    search: "Search screens",
+    searchPlaceholder: "Search",
+    searchEmpty: "No screen found",
+    collapse: "Collapse menu",
+    expand: "Expand menu",
     activeHouse: "Active house",
     pendingTotal: "{n} pending in total",
     alerts: "Alerts",

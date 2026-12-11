@@ -425,7 +425,9 @@ begin
   -- No Shows: 3 no mês para o residente que depois tem a cama cancelada; 2 neste mês em Connolly
   -- (o próximo dispara o aviso) e um desfeito no mês passado.
   insert into _ns
-  select resident_id, v_first + o, 'confirmed' from _special, unnest(array[13, 17, 22]) o where role = 'noshow_out'
+  select resident_id, d, 'confirmed' from _special,
+         unnest(case when extract(day from v_today) >= 14 then array[v_today - 12, v_today - 9, v_today - 7]
+                     else array[v_first + 3, v_first + 6, v_first + 9] end) d where role = 'noshow_out'  -- os 3 caem sempre no mesmo mês civil
   union all
   select resident_id, d, 'confirmed' from _special, unnest(array[v_today - 6, v_today - 1]) d where role = 'noshow_two'
   union all
