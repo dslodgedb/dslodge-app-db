@@ -1,0 +1,177 @@
+/* Redesign (SaaS/fintech) — última camada, carregada depois de elevate.css.
+   Tela neutra (cinza-azulado), cartões brancos com sombra suave, Geist, abas e menu em pílula, selos de status.
+   A casa se reconhece pela cor de destaque (âmbar = Amiens, azul = Connolly), não pelo fundo. Volta ao estado anterior:
+   basta remover o import de redesign.css em main.tsx. */
+
+:root {
+  --font-ui:"Geist Variable",Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --font-mono:"Geist Mono Variable","Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r-card:20px;--r-ctl:12px;--spring:cubic-bezier(.34,1.3,.5,1);--out:cubic-bezier(.2,.8,.2,1);
+}
+body,button,input,select,textarea { font-family:var(--font-ui)!important;font-feature-settings:"cv11","ss01" }
+.mono,.big-number,time,.clock-time,.clock-date,.dash-kpis dd,.eyebrow,.nav-group-label,.ring-text,.rota-time { font-family:var(--font-ui)!important;font-variant-numeric:tabular-nums }
+h1 { font-weight:650!important;letter-spacing:-.025em!important;font-size:2rem!important }
+h2,h3 { letter-spacing:-.015em }
+
+/* ---- tela neutra: o fundo e os cartões não carregam a cor da casa ---- */
+:root[data-theme="light"], :root[data-theme="light"][data-house], :root[data-theme="light"][data-house="amiens"], :root[data-theme="light"][data-house="connolly"] {
+  --bg:#f5f6f8;--paper:#f5f6f8;--surface:#fff;--surface-2:#f1f2f5;--chrome:#fff;--house-soft:#f1f2f5;
+  --ink:#0f1115;--ink-2:#4a4f5b;--ink-3:#7c8190;--line:rgb(15 17 21 / 6%);--line-strong:rgb(15 17 21 / 11%);--shadow-rgb:16 24 40;
+  --sh-1:0 1px 2px rgb(16 24 40 / 4%),0 1px 1px rgb(16 24 40 / 3%);--sh-2:0 4px 10px -2px rgb(16 24 40 / 7%),0 2px 4px rgb(16 24 40 / 4%);--sh-3:0 16px 36px -12px rgb(16 24 40 / 18%) }
+:root[data-theme="light"][data-house="amiens"] { --hc:#b45309;--hc-soft:#fdf0dc;--hc-vivid:#f59e0b }
+:root[data-theme="light"][data-house="connolly"] { --hc:#1d5fd1;--hc-soft:#e6eefc;--hc-vivid:#3b82f6 }
+
+/* ---- a casa: linha de 3px no topo da janela + selo grande no cabeçalho ---- */
+body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:var(--hc-vivid,var(--hc));z-index:60;pointer-events:none }
+.topbar { box-shadow:none!important }
+.house-chip { display:inline-flex!important;align-items:center;gap:.5rem;min-height:36px;padding:0 1rem 0 .75rem;border-radius:999px;font-size:.9375rem;font-weight:650!important;
+  background:var(--hc-soft);color:var(--hc)!important }
+.house-dot { width:9px;height:9px;border-radius:999px;background:var(--hc-vivid,var(--hc));box-shadow:0 0 0 3px color-mix(in srgb, var(--hc-vivid,var(--hc)) 25%, transparent) }
+.sidebar .brand { padding:.25rem .5rem .75rem!important }
+.sidebar .brand-house { color:var(--hc)!important;font-weight:650 }
+:root[data-theme="light"] .sidebar .brand-logo { background:transparent;padding:0 }
+
+/* ---- cartões: brancos, raio grande, sombra suave, sem brilho nem relevo ---- */
+:root[data-theme] :is(.card,.dash-card,.shift-bar,.composer,.duty-card,.bento-tile,.timeline,.table) {
+  background-image:none!important;border-radius:var(--r-card)!important;border:0!important;box-shadow:var(--sh-1),0 0 0 1px var(--line)!important }
+:root[data-theme] :is(.dash-kpis div,.dash-maint a,.person-stats > div) { border-radius:16px!important;box-shadow:none!important;background:var(--surface-2) }
+:root[data-theme] .today-head { border-radius:24px;box-shadow:var(--sh-2)!important }
+:root[data-theme] .dialog { border-radius:24px!important;box-shadow:var(--sh-3)!important }
+.dash-card header .eyebrow { color:var(--ink-2)!important;font-weight:600 }
+.dash-kpis dd { font-weight:650;letter-spacing:-.02em }
+
+/* ---- botões: planos, em pílula; o principal é sólido na cor da casa ---- */
+:root[data-theme] :is(button:not([class]),button.small,button.icon-btn,button.theme-toggle,button.filter-more,a.button-link:not(.primary),button.danger-outline,button.ghost,.topbar-right button.link-button) {
+  background-image:none!important;background-color:var(--surface)!important;box-shadow:0 0 0 1px var(--line-strong)!important;font-weight:550 }
+:root[data-theme] :is(button:not([class]),button.small,button.icon-btn,button.theme-toggle,button.filter-more,a.button-link:not(.primary),button.ghost):hover:not(:disabled) {
+  transform:none;background-color:var(--surface-2)!important;box-shadow:0 0 0 1px var(--line-strong)!important }
+:root[data-theme] :is(button,a.button-link):active:not(:disabled) { transform:scale(.97)!important }
+:root[data-theme] :is(button.primary,a.button-link.primary) { background-image:none!important;background-color:var(--hc)!important;color:#fff!important;
+  box-shadow:0 1px 2px rgb(16 24 40 / 14%)!important }
+:root[data-theme] :is(button.primary,a.button-link.primary):hover:not(:disabled) { transform:none;filter:brightness(1.08) }
+:root[data-theme] button.danger { background-image:none!important;background-color:var(--danger)!important;box-shadow:0 1px 2px rgb(16 24 40 / 14%)!important }
+:root[data-theme] .today-head button.primary { background-image:none!important;background-color:#fff!important;color:var(--hc)!important }
+.icon-btn,.theme-toggle { width:36px;height:36px;min-height:36px!important;padding:0!important;display:inline-grid;place-items:center }
+
+/* ---- campos ---- */
+:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { background:var(--surface-2);box-shadow:inset 0 0 0 1px transparent!important;border:0 }
+:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea):focus { background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--hc),0 0 0 4px var(--hc-soft)!important }
+
+/* ---- abas em pílula: trilho suave, polegar branco ---- */
+:root[data-theme] :is(.tabs,.segmented,.house-toggle,.period-filter) { background:var(--surface-2);box-shadow:none!important;border-radius:999px }
+:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { background:var(--surface)!important;background-image:none!important;box-shadow:var(--sh-2)!important;border:0 }
+:root[data-theme] .tab[aria-selected="true"], :root[data-theme] .tab[aria-selected="true"] .tab-hint { color:var(--ink)!important }
+:root[data-theme] .house-toggle-opt[aria-checked="true"] { color:var(--hc)!important }
+:root[data-theme] .period-filter > button.selected,:root[data-theme] .segmented button.selected { background:var(--surface)!important;background-image:none!important;color:var(--ink)!important;box-shadow:var(--sh-2)!important }
+:root[data-theme] button.chip.is-on,:root[data-theme] button.chip[aria-pressed="true"] { background-image:none!important;background-color:var(--hc)!important;color:#fff!important;box-shadow:none!important }
+.tab[aria-selected="true"] .status-dot { box-shadow:none }
+
+/* ---- menu lateral: item ativo em pílula na cor da casa ---- */
+:root[data-theme] .sidebar .nav-item { border-radius:999px!important;min-height:40px;font-weight:500 }
+:root[data-theme] .sidebar .nav-item svg { background:transparent!important;padding:0!important;width:18px!important;height:18px!important;border-radius:0 }
+:root[data-theme] .sidebar .nav-item.active { background:var(--hc-soft)!important;color:var(--hc)!important;box-shadow:none!important;font-weight:600 }
+:root[data-theme] .sidebar .nav-item.active svg { background:transparent!important;color:var(--hc)!important }
+:root[data-theme="light"] .sidebar .nav-item.active { color:var(--hc)!important }
+:root[data-theme] .sidebar .nav-item:hover:not(.active) { background:var(--surface-2) }
+.nav-chevron { background:transparent!important;box-shadow:none!important }
+.nav-badge { border-radius:999px }
+.rail-toggle { margin:1rem 0 0;align-self:flex-start;width:36px;height:36px;min-height:36px!important;padding:0!important;display:none;place-items:center;border-radius:999px!important }
+@media (min-width:1024px) {
+  .rail-toggle { display:inline-grid }
+  .shell { transition:grid-template-columns 280ms var(--out) }
+  .shell.is-rail { grid-template-columns:4.75rem minmax(0,1fr) }
+  .shell.is-rail .sidebar { padding-inline:.5rem;overflow-x:hidden }
+  .shell.is-rail :is(.brand-house,.nav-group-title,.nav-chevron,.nav-group-label,.nav-item .nav-badge) { display:none }
+  .shell.is-rail .nav-item { justify-content:center;font-size:0;gap:0;padding:0 }
+  .shell.is-rail .nav-item svg { margin:0 }
+  .shell.is-rail .nav-group-toggle { display:none }
+  .shell.is-rail .nav-sub { grid-template-rows:1fr;visibility:visible }
+  .shell.is-rail .rail-toggle { align-self:center }
+}
+
+/* ---- topo ---- */
+.topbar-right { gap:.5rem }
+.bell-link { position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;color:var(--ink-2);background:var(--surface);box-shadow:0 0 0 1px var(--line-strong) }
+.bell-link:hover { background:var(--surface-2);text-decoration:none }
+.bell-dot { position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--danger);color:#fff;font-size:.6875rem;font-weight:700;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface) }
+.user-menu { position:relative }
+.user-menu-btn { width:36px;height:36px;min-height:36px!important;padding:0!important;display:inline-grid;place-items:center;border-radius:999px!important;background:transparent!important;box-shadow:none!important }
+.user-menu-btn .avatar { width:36px;height:36px;font-size:.75rem!important;background:var(--hc);color:#fff }
+.user-menu-pop { position:absolute;right:0;top:calc(100% + .5rem);z-index:40;min-width:14rem;padding:.5rem;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--line-strong),var(--sh-3);animation:pop-in 180ms var(--out) }
+.user-menu-who { display:grid;gap:2px;padding:.5rem .75rem .75rem }
+.user-menu-who .muted { font-size:.8125rem }
+.user-menu-out { width:100%;justify-content:flex-start;display:flex;align-items:center;gap:.5rem;border-radius:12px!important;box-shadow:none!important;background:transparent!important;color:var(--danger)!important }
+.user-menu-out:hover { background:var(--danger-soft)!important }
+@keyframes pop-in { from { opacity:0;transform:translateY(-4px) scale(.97) } }
+
+/* ---- busca rápida ---- */
+.palette { display:grid;gap:.5rem;min-width:min(30rem,80vw) }
+.palette-input { display:flex;align-items:center;gap:.5rem;padding:0 .875rem;border-radius:14px;background:var(--surface-2);color:var(--ink-3) }
+.palette-input input { flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;min-height:44px }
+.palette-list { list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:50vh;overflow:auto }
+.palette-list li { display:flex;align-items:center;gap:.625rem;min-height:42px;padding:0 .75rem;border-radius:12px;cursor:pointer;color:var(--ink) }
+.palette-list li.is-active { background:var(--hc-soft);color:var(--hc) }
+.palette-empty { color:var(--ink-3);cursor:default!important }
+
+/* ---- tabelas: cabeçalho fixo, hover, selos ---- */
+.table th { position:sticky;top:0;z-index:1;text-transform:none;letter-spacing:0;font-size:.75rem;font-weight:600;color:var(--ink-3);background:var(--surface-2)!important }
+.table td { border-top:1px solid var(--line) }
+.table tbody tr { transition:background-color 140ms var(--out) }
+.table tbody tr:hover td { background:color-mix(in srgb,var(--surface-2) 70%,transparent) }
+.tag,.tag-danger,.tag-ok,.status-pill { border-radius:999px!important;padding:0 .625rem!important;font-weight:600;font-size:.75rem;min-height:22px }
+.tag-ok { background:var(--ok-soft);color:var(--ok) }
+.tag-danger { background:var(--danger-soft);color:var(--danger) }
+.avatar { background:var(--hc-soft)!important;color:var(--hc)!important }
+.timeline-item { background:var(--surface)!important }
+
+/* ---- indicadores (KPI): ícone, valor grande, selo de variação ---- */
+.kpi-delta { display:inline-flex;align-items:center;gap:.25rem;min-height:22px;padding:0 .5rem;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--ok-soft);color:var(--ok) }
+.kpi-delta.is-down { background:var(--danger-soft);color:var(--danger) }
+.barchart-col .bar-in { background:var(--hc)!important;border-radius:8px 8px 3px 3px!important }
+.barchart-col:hover .bar-in { filter:brightness(1.1) }
+.stack-occ,.lg-in { background:var(--hc)!important }
+.pending-count { border-radius:999px }
+
+/* ---- Roster: cor por função ---- */
+.rota-shift { border-radius:14px!important;border-left-width:4px }
+.rota-shift.fn-office { border-left-color:var(--hc-vivid,var(--hc)) }
+.rota-shift.fn-float { border-left-color:#7c3aed }
+.rota-shift.fn-cleaner { border-left-color:#0d9488 }
+.rota-shift.fn-manager { border-left-color:#e11d48 }
+.rota-shift.fn-float .rota-fn { color:#7c3aed } .rota-shift.fn-cleaner .rota-fn { color:#0d9488 } .rota-shift.fn-manager .rota-fn { color:#e11d48 }
+
+/* ---- movimento: entrada escalonada dos blocos da página, setas e cartões ---- */
+@media (prefers-reduced-motion:no-preference) {
+  .page > *, .dash-grid > *, .card-grid > * { animation:rise 420ms var(--out) both }
+  .page > :nth-child(2), .dash-grid > :nth-child(2), .card-grid > :nth-child(2) { animation-delay:50ms }
+  .page > :nth-child(3), .dash-grid > :nth-child(3), .card-grid > :nth-child(3) { animation-delay:100ms }
+  .page > :nth-child(4), .dash-grid > :nth-child(4), .card-grid > :nth-child(4) { animation-delay:150ms }
+  .page > :nth-child(n+5), .dash-grid > :nth-child(n+5), .card-grid > :nth-child(n+5) { animation-delay:200ms }
+  .barchart-col .bar-in { transform-origin:bottom;animation:grow 700ms var(--out) both }
+  .ring-value { animation:ring 900ms var(--out) both }
+  :root[data-theme] .card:hover, :root[data-theme] .dash-card:hover { box-shadow:var(--sh-2),0 0 0 1px var(--line)!important }
+  :root[data-theme] :is(.card,.dash-card) { transition:box-shadow 200ms var(--out) }
+}
+@keyframes rise { from { opacity:0;transform:translateY(8px) } }
+@keyframes grow { from { transform:scaleY(.05) } }
+@keyframes ring { from { stroke-dasharray:0 200 } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important;transition:none!important } }
+
+/* ---- escuro: mantém o preto, só usa a casa como destaque ---- */
+:root[data-theme="dark"] :is(.card,.dash-card,.table) { box-shadow:0 0 0 1px var(--line)!important }
+:root[data-theme="dark"] .house-chip { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 18%,transparent);color:var(--hc-vivid,var(--hc))!important }
+:root[data-theme="dark"] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 16%,transparent)!important;color:var(--hc-vivid,var(--hc))!important }
+:root[data-theme="dark"] .sidebar .nav-item.active svg { color:var(--hc-vivid,var(--hc))!important }
+:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:var(--surface-2)!important }
+
+@media print { body::before { display:none } }
+
+/* ---- Home (tema claro): Notice Board vira cartão branco; o bloco "Today" fica sólido na cor da casa ---- */
+:root[data-theme] .topbar { box-shadow:none!important }
+:root[data-theme="light"] .notice-board { background:var(--surface)!important;color:var(--ink);border:0;box-shadow:var(--sh-1),0 0 0 1px var(--line) }
+:root[data-theme="light"] .notice-title { color:var(--ink-2);font-family:var(--font-ui);letter-spacing:0;text-transform:none;font-size:.8125rem;font-weight:600 }
+:root[data-theme="light"] .notice-board .notice-new { background:var(--hc)!important;border:0!important;color:#fff!important }
+:root[data-theme="light"] .notice-empty,:root[data-theme="light"] .notice-meta { color:var(--ink-3);font-family:var(--font-ui);letter-spacing:0 }
+:root[data-theme="light"] .notice-body { color:var(--ink) }
+:root[data-theme="light"] .notice-item { border-top-color:var(--line) }
+:root[data-theme="light"] .today-head { background:var(--hc)!important;background-image:none!important }

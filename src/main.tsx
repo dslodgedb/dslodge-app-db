@@ -1,9 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "./styles.css";
 import "./theme.css";
 import "./elevate.css";
+import "./redesign.css";
 import { applyTheme, ensureHouse, initialTheme } from "./lib/theme";
 
 applyTheme(initialTheme());

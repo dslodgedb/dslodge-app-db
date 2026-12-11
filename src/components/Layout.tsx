@@ -5,7 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-do
 import { transitionKind, type TransitionKind } from "@/lib/transition";
 import {
   BedDouble, Layers, Settings2, ListChecks, ClipboardCheck, Eye, History, House, LayoutGrid, NotebookPen, Plane, ScrollText,
-  Bell, CalendarDays, FileText, ChartColumn, ChevronDown, ShieldAlert, ShoppingCart, Timer, TreePalm, Shirt, Thermometer, Truck, UserX, Users, UtensilsCrossed, Wrench,
+  Bell, Search, PanelLeftClose, PanelLeftOpen, CalendarDays, FileText, ChartColumn, ChevronDown, ShieldAlert, ShoppingCart, Timer, TreePalm, Shirt, Thermometer, Truck, UserX, Users, UtensilsCrossed, Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -18,6 +18,8 @@ import { MaintenanceReminder } from "@/pages/Maintenance";
 import { Clock } from "./Clock";
 import { Dialog } from "./Dialog";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserMenu } from "./UserMenu";
+import { CommandPalette } from "./CommandPalette";
 import { BlacklistPrompt } from "./BlacklistPrompt";
 import { TaskDuePrompt } from "./TaskDuePrompt";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
@@ -194,6 +196,17 @@ function Shell() {
   const [scrolled, setScrolled] = useState(false);
   // Menu do celular: tudo ("all") ou só um grupo (aba Presence do app dos Admins).
   const [menuOpen, setMenuOpen] = useState<false | "all" | "presence">(false);
+  // Busca rápida (Ctrl/⌘ + K) e menu lateral recolhido (só ícones, no computador).
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [rail, setRail] = useState<boolean>(() => { try { return window.localStorage.getItem("ui.rail") === "1"; } catch { return false; } });
+  useEffect(() => { try { window.localStorage.setItem("ui.rail", rail ? "1" : "0"); } catch { /* armazenamento indisponível */ } }, [rail]);
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -269,26 +282,35 @@ function Shell() {
   );
 
   return (
-    <div className="shell">
+    <div className={`shell${rail ? " is-rail" : ""}`}>
       <nav className="sidebar" aria-label="Menu">
         <HouseMark name={activeLodge?.name} />
         {renderNav()}
+        <button type="button" className="rail-toggle" aria-label={rail ? t("nav.expand") : t("nav.collapse")} title={rail ? t("nav.expand") : t("nav.collapse")} onClick={() => setRail((r) => !r)}>
+          {rail ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
+        </button>
       </nav>
 
       <header className={`topbar${scrolled ? " is-scrolled" : ""}`}>
         <span className="hide-desktop"><HouseMark name={activeLodge?.short_name} /></span>
-        <span className="hide-mobile topbar-house">{activeLodge?.name}</span>
+        <span className="hide-mobile topbar-house house-chip"><span className="house-dot" aria-hidden="true" />{activeLodge?.name}</span>
         <Clock offsetMs={serverOffsetMs} />
         <HouseSwitch />
         <div className="topbar-right">
-          <OnDutyChip />
-          <ThemeToggle />
-          <span className="user-name hide-mobile">
-            {staffName(staff)} · {staff ? t(`users.rolesShort.${staff.role}`) : ""}
-          </span>
-          <button type="button" className="link-button hide-mobile" onClick={() => void signOut()}>
-            {t("auth.signOut")}
+          <button type="button" className="icon-btn search-btn" aria-label={t("nav.search")} title="Ctrl K" onClick={() => setPaletteOpen(true)}>
+            <Search size={16} aria-hidden="true" />
           </button>
+          <OnDutyChip />
+          {isManagement && (
+            <NavLink to="/notifications" className="bell-link" aria-label={t("nav.notifications")}>
+              <Bell size={16} aria-hidden="true" />
+              {unread > 0 && <span className="bell-dot" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+            </NavLink>
+          )}
+          <ThemeToggle />
+          <span className="hide-mobile">
+            <UserMenu name={staffName(staff)} role={staff ? t(`users.rolesShort.${staff.role}`) : ""} onSignOut={() => void signOut()} />
+          </span>
         </div>
       </header>
 
@@ -324,6 +346,7 @@ function Shell() {
       </nav>
 
       <MaintenanceReminder />
+      {paletteOpen && <CommandPalette items={groups.flatMap((g) => g.items)} onClose={() => setPaletteOpen(false)} />}
 
       {menuOpen && (
         <Dialog title={menuOpen === "presence" ? t("nav.presence") : t("nav.menu")} onClose={() => setMenuOpen(false)}>
