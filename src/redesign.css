@@ -175,3 +175,7 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme="light"] .notice-body { color:var(--ink) }
 :root[data-theme="light"] .notice-item { border-top-color:var(--line) }
 :root[data-theme="light"] .today-head { background:var(--hc)!important;background-image:none!important }
+
+/* O selo da casa no topo só existe no computador (no celular a casa aparece no logo). */
+@media (max-width:719px) { .topbar .house-chip { display:none!important } }
+@media (max-width:719px) { .topbar:has(.house-toggle) .clock { display:none } }
