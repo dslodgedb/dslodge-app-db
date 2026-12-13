@@ -105,9 +105,12 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 @keyframes pop-in { from { opacity:0;transform:translateY(-4px) scale(.97) } }
 
 /* ---- busca rápida ---- */
-.palette { display:grid;gap:.5rem;min-width:min(30rem,80vw) }
+.palette { display:grid;gap:.5rem;width:100%;min-width:0;box-sizing:border-box }
+.dialog:has(.palette) { overflow-x:hidden!important }
 .palette-input { display:flex;align-items:center;gap:.5rem;padding:0 .875rem;border-radius:14px;background:var(--surface-2);color:var(--ink-3) }
-.palette-input input { flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;min-height:44px }
+.palette-input { box-sizing:border-box;width:100%;min-width:0 }
+.palette-input svg { flex:none }
+.palette-input input { flex:1 1 auto;width:auto!important;min-width:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;min-height:44px }
 .palette-list { list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:50vh;overflow:auto }
 .palette-list li { display:flex;align-items:center;gap:.625rem;min-height:42px;padding:0 .75rem;border-radius:12px;cursor:pointer;color:var(--ink) }
 .palette-list li.is-active { background:var(--hc-soft);color:var(--hc) }
@@ -228,3 +231,14 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 .barchart-col::after { content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;padding:4px 8px;border-radius:8px;
   background:#15171c;color:#fff;font-size:.75rem;font-weight:550;opacity:0;pointer-events:none;transition:opacity 140ms,transform 140ms;z-index:5 }
 .barchart-col:hover::after { opacity:1;transform:translateX(-50%) }
+
+/* Alerta das 18h30 e textos de aviso acompanham a cor da casa, não o amarelo fixo */
+:root[data-theme] .tile-alert .eyebrow, :root[data-theme] .tile-alert .warn-text { color:var(--hc) }
+:root[data-theme] .tile-alert { background:var(--hc-soft) }
+/* Datas nunca quebram em duas linhas nem encolhem abaixo do texto */
+:root[data-theme] input[type="date"] { min-width:10.5rem;white-space:nowrap }
+:root[data-theme] input[type="time"] { min-width:7rem;white-space:nowrap }
+.palette-input input, .palette-input input:focus, .palette-input input:focus-visible { outline:none!important;box-shadow:none!important;border-radius:0!important }
+.palette-input:focus-within { box-shadow:0 0 0 2px var(--hc) }
+:root[data-theme] .palette-input input, :root[data-theme] .palette-input input:focus, :root[data-theme] .palette-input input:focus-visible { border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important }
+:root[data-theme] .palette .palette-input input[role="combobox"], :root[data-theme] .palette .palette-input input[role="combobox"]:focus { border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important }
