@@ -14,6 +14,7 @@ import { PresenceAlertCard } from "@/components/PresenceAlertCard";
 import { PendingTile } from "@/components/PendingTile";
 import { AttentionTile } from "@/components/AttentionTile";
 import { NoticeBoard } from "@/components/NoticeBoard";
+import { HomeQuickBar } from "@/components/HomeQuickBar";
 
 export function Today() {
   const { t, locale } = useI18n();
@@ -37,6 +38,8 @@ export function Today() {
 
   return (
     <section className="page today">
+      <HomeQuickBar name={staffName(staff)} hour={Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Dublin" }).format(now))} />
+
       {/* Cabeçalho do turno: o dia, quem eu sou no turno e a próxima ação */}
       <div className="today-top">
         <header className="today-head">

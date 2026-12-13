@@ -198,6 +198,8 @@ export function HomeDashboard() {
             <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${t("home.occupancy")} · ${label}`}>
               <line x1="0" x2="100" y1="2" y2="2" className="chart-grid" vectorEffect="non-scaling-stroke" />
               <line x1="0" x2="100" y1="38" y2="38" className="chart-grid" vectorEffect="non-scaling-stroke" />
+              <defs><linearGradient id="occ-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--hc)" stopOpacity="0.28" /><stop offset="100%" stopColor="var(--hc)" stopOpacity="0" /></linearGradient></defs>
+              <path d={`${linePath(occ, 100, 36)} L100,36 L0,36 Z`} transform="translate(0, 2)" fill="url(#occ-fill)" stroke="none" />
               <path d={linePath(occ, 100, 36)} transform="translate(0, 2)" className="line-occ" vectorEffect="non-scaling-stroke" />
             </svg>
           </div>
@@ -212,7 +214,7 @@ export function HomeDashboard() {
           <div className="dash-chart-head"><span className="chart-legend small-text"><i className="lg-in" />{t("home.admissions")} <i className="lg-out" />{t("home.outs")}</span></div>
           <div className="barchart" role="img" aria-label={`${t("home.movement")} · ${label}`}>
             {series.map((p) => (
-              <div key={p.day} className="barchart-col" title={`${formatCivilDate(p.day, locale)} · ${p.admissions} / ${p.outs}`}>
+              <div key={p.day} className="barchart-col" title={`${formatCivilDate(p.day, locale)} · ${p.admissions} / ${p.outs}`} data-tip={`${formatCivilDate(p.day, locale).slice(0, 5)} · ${p.admissions} / ${p.outs}`}>
                 <span className="bar-in" style={{ height: `${(p.admissions / maxBar) * 100}%` }} />
                 <span className="bar-out" style={{ height: `${(p.outs / maxBar) * 100}%` }} />
               </div>
