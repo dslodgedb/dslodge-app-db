@@ -179,3 +179,52 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 /* O selo da casa no topo só existe no computador (no celular a casa aparece no logo). */
 @media (max-width:719px) { .topbar .house-chip { display:none!important } }
 @media (max-width:719px) { .topbar:has(.house-toggle) .clock { display:none } }
+
+/* =====================  Redesign 2: referências Midday/Mercury + iOS  ===================== */
+
+/* ---- vidro só nas camadas: menu lateral, topo e janelas (iOS/macOS); fundo e cartões seguem neutros ---- */
+:root[data-theme="light"] .sidebar { background:rgb(255 255 255 / 72%)!important;-webkit-backdrop-filter:saturate(1.8) blur(22px);backdrop-filter:saturate(1.8) blur(22px) }
+:root[data-theme="light"] .topbar { background:rgb(255 255 255 / 72%)!important;-webkit-backdrop-filter:saturate(1.8) blur(22px);backdrop-filter:saturate(1.8) blur(22px);position:sticky;top:0;z-index:30 }
+:root[data-theme="dark"] .sidebar, :root[data-theme="dark"] .topbar { background:rgb(10 11 14 / 72%)!important;-webkit-backdrop-filter:saturate(1.6) blur(22px);backdrop-filter:saturate(1.6) blur(22px) }
+:root[data-theme="dark"] .topbar { position:sticky;top:0;z-index:30 }
+.dialog::backdrop { background:rgb(15 17 21 / 28%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px) }
+:root[data-theme="light"] .dialog { background:rgb(255 255 255 / 88%)!important;-webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px) }
+.user-menu-pop,.period-pop { -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px) }
+@media (max-width:719px) {
+  /* janela em folha, com a alça do iOS */
+  .dialog::before { content:"";display:block;width:36px;height:5px;margin:0 auto .75rem;border-radius:999px;background:var(--line-strong) }
+  .bottom-nav { background:rgb(255 255 255 / 90%)!important;-webkit-backdrop-filter:saturate(1.8) blur(22px);backdrop-filter:saturate(1.8) blur(22px) }
+  :root[data-theme="dark"] .bottom-nav { background:rgb(10 11 14 / 90%)!important }
+}
+@supports not (backdrop-filter:blur(1px)) {
+  :root[data-theme] :is(.sidebar,.topbar) { background:var(--surface)!important }
+}
+
+/* ---- abertura da Home: saudação, busca e atalhos em pílula ---- */
+.quickbar { display:grid;gap:.875rem;justify-items:start }
+.quickbar-greet { margin:0;font-size:1.625rem;font-weight:650;letter-spacing:-.025em }
+.quickbar-search { width:min(36rem,100%);display:flex;align-items:center;gap:.625rem;min-height:48px;padding:0 .75rem 0 1rem;border-radius:16px!important;
+  background:var(--surface)!important;color:var(--ink-3)!important;font-weight:400!important;text-align:left;justify-content:flex-start;
+  box-shadow:0 0 0 1px var(--line-strong),var(--sh-1)!important }
+.quickbar-search:hover:not(:disabled) { background:var(--surface)!important;box-shadow:0 0 0 1.5px var(--hc),var(--sh-2)!important }
+.quickbar-search span { flex:1 }
+.quickbar-search kbd { font:inherit;font-size:.75rem;padding:2px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-3) }
+.quickbar-actions { display:flex;flex-wrap:wrap;gap:.5rem }
+.pill-action { display:inline-flex;align-items:center;gap:.4rem;min-height:36px;padding:0 .875rem;border-radius:999px;background:var(--surface);color:var(--ink);font-size:.875rem;font-weight:550;
+  box-shadow:0 0 0 1px var(--line-strong);transition:background-color 160ms var(--out),transform 160ms var(--out) }
+.pill-action svg { color:var(--hc) }
+.pill-action:hover { background:var(--hc-soft);text-decoration:none }
+.pill-action:active { transform:scale(.96) }
+@media (max-width:719px) { .quickbar-search kbd { display:none } .quickbar-greet { font-size:1.375rem } }
+
+/* ---- indicadores: grade de linhas finas, sem caixas ---- */
+.dash-kpis { gap:0!important;border-top:1px solid var(--line);margin-top:.75rem }
+:root[data-theme] .dash-kpis div { background:transparent!important;border-radius:0!important;padding:.75rem .5rem!important;border-bottom:1px solid var(--line) }
+.dash-kpis dd { font-size:1.375rem }
+
+/* ---- gráficos: área com degradê e dica ao passar o mouse ---- */
+.line-occ { stroke:var(--hc)!important;stroke-width:2.5 }
+.barchart-col { position:relative }
+.barchart-col::after { content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%) translateY(4px);white-space:nowrap;padding:4px 8px;border-radius:8px;
+  background:#15171c;color:#fff;font-size:.75rem;font-weight:550;opacity:0;pointer-events:none;transition:opacity 140ms,transform 140ms;z-index:5 }
+.barchart-col:hover::after { opacity:1;transform:translateX(-50%) }
