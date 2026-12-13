@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
+import { useActiveLodge } from "@/lib/activeLodge";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { isAfterPresenceAlert } from "@/lib/presence";
@@ -18,7 +19,10 @@ export function PresenceAlertCard() {
   const { lodges, post, isManagement, serverOffsetMs } = useAuth();
   const now = new Date(Date.now() + serverOffsetMs);
   const visible = isAfterPresenceAlert(now);
-  const lodgeIds = post?.function === "office" && post.lodge_id && !isManagement ? [post.lodge_id] : lodges.map((l) => l.id);
+  const { activeId } = useActiveLodge();
+  // Só a gestão vê as duas casas; equipe e contas de casa veem apenas a sua (posto de escritório ou casa ativa).
+  const ownId = post?.function === "office" && post.lodge_id ? post.lodge_id : activeId || lodges[0]?.id;
+  const lodgeIds = isManagement ? lodges.map((l) => l.id) : ownId ? [ownId] : [];
   const [alerts, setAlerts] = useState<Record<string, Alert>>({});
 
   useEffect(() => {
