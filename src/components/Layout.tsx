@@ -204,8 +204,10 @@ function Shell() {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen(true); }
     };
+    const open = () => setPaletteOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("ds:palette", open);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("ds:palette", open); };
   }, []);
 
   useEffect(() => {
