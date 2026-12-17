@@ -57,6 +57,26 @@ afterEach(() => {
 const wrap = (ui: React.ReactNode) => render(<I18nProvider><MemoryRouter>{ui}</MemoryRouter></I18nProvider>);
 
 describe("Rota", () => {
+  it("R20: a semana vai de segunda 07:00 a segunda 07:00 (cobertura, horas e publicação)", async () => {
+    tables.rota_shifts = [{ id: "d1", staff_id: "s1", lodge_id: "a", function: "office", starts_at: "2026-11-24T07:00:00Z", ends_at: "2026-11-24T19:00:00Z", status: "draft", planned_starts_at: null, planned_ends_at: null }];
+    wrap(<Rota />);
+    const win = { p_from: "2026-11-23T07:00:00.000Z", p_to: "2026-11-30T07:00:00.000Z" };
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("coverage_gaps", win));
+    expect(rpc).toHaveBeenCalledWith("staff_hours", win);
+    fireEvent.click(screen.getByRole("button", { name: /Publish week/ }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("publish_rota", win));
+    delete tables.rota_shifts;
+  });
+
+  it("R20: turno que começa na segunda antes das 07:00 pertence ao domingo da semana anterior (data primeiro, depois a hora)", async () => {
+    tables.staff = [{ id: "s1", full_name: "Ana Porter", display_name: null, role: "porter" }];
+    tables.rota_shifts = [{ id: "n1", staff_id: "s1", lodge_id: "a", function: "office", starts_at: "2026-11-30T03:00:00Z", ends_at: "2026-11-30T09:00:00Z", status: "published", planned_starts_at: "2026-11-30T03:00:00Z", planned_ends_at: "2026-11-30T09:00:00Z" }];
+    wrap(<Rota />);
+    const shift = (await screen.findByText("03:00–09:00")).closest(".rota-day") as HTMLElement;
+    expect(within(shift).getByText("29/11/2026")).toBeTruthy();
+    delete tables.rota_shifts;
+  });
+
   it("equipe vê só a escala, sem publicar, adicionar nem buracos de cobertura", async () => {
     management = false;
     wrap(<Rota />);
