@@ -102,21 +102,25 @@ describe("Linen: folha", () => {
 });
 
 describe("Linen: totais e fechamento", () => {
-  it("mostra Distributed, Received, Sent, Variance e Stock vindos do banco", async () => {
+  it("mostra só In the Rooms, Received from Supplier e Sent to Wash (sem Opening, Variance, Stock)", async () => {
     show();
     await screen.findByText("4A");
-    const row = screen.getByRole("row", { name: /Towel.*14/ });
+    const totals = screen.getByRole("heading", { name: "Weekly totals" }).closest("section") as HTMLElement;
+    const heads = within(totals).getAllByRole("columnheader").map((c) => c.textContent);
+    expect(heads).toEqual(["Item", "In the Rooms", "Received from Supplier", "Sent to Wash"]);
+    const row = within(totals).getByRole("row", { name: /Towel/ });
     const cells = within(row).getAllByRole("cell").map((c) => c.textContent);
     expect(cells[0]).toBe("Towel");
-    expect(cells).toContain("14");
+    expect(cells[1]).toBe("1");
   });
-  it("salva Received e Sent com save_linen_totals", async () => {
+  it("salva Received from Supplier e Sent to Wash com save_linen_totals", async () => {
     show();
     await screen.findByText("4A");
-    fireEvent.change(screen.getByLabelText("Received Towel"), { target: { value: "12" } });
-    fireEvent.change(screen.getByLabelText("Sent Towel"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Received from Supplier Towel"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("Sent to Wash Towel"), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Save totals" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_linen_totals", { p_week: "w1", p_received: counts({ towel: 12 }), p_sent: counts({ towel: 3 }) }));
+    expect(rpc).not.toHaveBeenCalledWith("set_linen_opening", expect.anything());
   });
   it("só o Admin vê Close week e fecha", async () => {
     show();
