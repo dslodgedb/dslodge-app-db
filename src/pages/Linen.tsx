@@ -177,7 +177,7 @@ export function Linen() {
       )}
 
       {summary && weekId && <Totals key={`${weekId}-${JSON.stringify(summary.received)}-${JSON.stringify(summary.sent)}-${JSON.stringify(summary.opening)}`}
-        weekId={weekId} summary={summary} canWrite={canWrite} isManagement={isManagement}
+        weekId={weekId} summary={summary} canWrite={canWrite}
         onSaved={() => { toast.success(t("linen.saved")); void refreshSummary(); }} onError={(m) => setError(m)} />}
 
       {closing && weekId && (
@@ -204,23 +204,19 @@ export function Linen() {
   );
 }
 
-function Totals({ weekId, summary, canWrite, isManagement, onSaved, onError }: {
-  weekId: string; summary: LinenSummary; canWrite: boolean; isManagement: boolean; onSaved: () => void; onError: (m: string) => void;
+function Totals({ weekId, summary, canWrite, onSaved, onError }: {
+  weekId: string; summary: LinenSummary; canWrite: boolean; onSaved: () => void; onError: (m: string) => void;
 }) {
   const { t } = useI18n();
   const [received, setReceived] = useState<Counts>(summary.received);
   const [sent, setSent] = useState<Counts>(summary.sent);
-  const [opening, setOpening] = useState<Counts>(summary.opening);
   const [busy, setBusy] = useState(false);
   const closed = summary.status === "closed";
   const edit = canWrite && !closed;
   const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0));
   async function save() {
     setBusy(true);
-    let res = await supabase.rpc("save_linen_totals", { p_week: weekId, p_received: received, p_sent: sent });
-    if (!res.error && isManagement && JSON.stringify(opening) !== JSON.stringify(summary.opening)) {
-      res = await supabase.rpc("set_linen_opening", { p_week: weekId, p_opening: opening });
-    }
+    const res = await supabase.rpc("save_linen_totals", { p_week: weekId, p_received: received, p_sent: sent });
     setBusy(false);
     if (res.error) return onError(t(errorKey(res.error)));
     onSaved();
@@ -236,26 +232,21 @@ function Totals({ weekId, summary, canWrite, isManagement, onSaved, onError }: {
         <table className="table">
           <thead>
             <tr>
-              <th>{t("linen.item")}</th><th>{t("linen.opening")}</th><th>{t("linen.distributed")}</th><th>{t("linen.received")}</th>
-              <th>{t("linen.sent")}</th><th>{t("linen.variance")}</th><th>{t("linen.stock")}</th>
+              <th>{t("linen.item")}</th><th>{t("linen.distributed")}</th><th>{t("linen.received")}</th><th>{t("linen.sent")}</th>
             </tr>
           </thead>
           <tbody>
             {LINEN_ITEMS.map((i) => (
               <tr key={i}>
                 <td>{t(ITEM_LABEL[i])}</td>
-                <td>{isManagement && !closed ? field(opening, setOpening, i, t("linen.opening"), true) : summary.opening[i]}</td>
                 <td>{summary.distributed[i]}</td>
                 <td>{edit ? field(received, setReceived, i, t("linen.received"), true) : summary.received[i]}</td>
                 <td>{edit ? field(sent, setSent, i, t("linen.sent"), true) : summary.sent[i]}</td>
-                <td className={summary.variance[i] !== 0 ? "linen-variance" : ""}>{summary.variance[i] > 0 ? `+${summary.variance[i]}` : summary.variance[i]}</td>
-                <td><strong>{summary.stock[i]}</strong></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="hint">{t("linen.formula")}</p>
       {edit && <button type="button" className="primary" disabled={busy} onClick={() => void save()}>{t("linen.saveTotals")}</button>}
     </section>
   );
