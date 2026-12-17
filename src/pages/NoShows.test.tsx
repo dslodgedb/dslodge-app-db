@@ -71,7 +71,7 @@ describe("No Shows", () => {
     review = { operational_day: "2026-11-19", day_finished: true, complete: true, pending_slots: [], candidates: [candidate], confirmed: [] };
     await renderPage();
     expect(screen.getByText("Seen of the day")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Open Seen" }).getAttribute("href")).toBe("/seen");
+    expect(screen.getByRole("link", { name: "Open Seen" }).getAttribute("href")).toBe("/sheet?view=seen");
     expect(screen.getByText("Not seen: 1 No Show candidate(s)")).toBeTruthy();
   });
 

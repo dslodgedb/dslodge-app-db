@@ -161,7 +161,7 @@ export function NoShows() {
                 <strong>{t("noShows.step1")}</strong>
                 <p className="muted small-text">{t("noShows.step1Hint")}</p>
               </div>
-              <Link className="button-link" to="/seen">{t("noShows.openSeen")}</Link>
+              <Link className="button-link" to="/sheet?view=seen">{t("noShows.openSeen")}</Link>
             </li>
             <li className="step-card">
               <span className="step-n mono">2</span>
