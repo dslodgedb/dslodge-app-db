@@ -353,6 +353,71 @@ describe("Daily Tasks (de volta na revisão 25/11)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("create_task_template", expect.objectContaining({ p_lodge: "a", p_shift: "day", p_weekdays: [1], p_title: { "en-IE": "Check fire exits" } })));
   });
+
+  const extraRow = { kind: "extra", task_id: "x1", title: { "en-IE": "Call the plumber" }, suggested_time: null, staff_id: null, due_at: null, signatures: [] };
+  const templateRow = { kind: "template", task_id: "t1", title: { "en-IE": "Fridge temperature" }, suggested_time: "10:00", staff_id: null, due_at: null, signatures: [] };
+
+  it("Admin edita uma tarefa extra (título) com update_extra_task", async () => {
+    management = true;
+    rpcResult.shift_tasks = [extraRow];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Call the plumber")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Task"), { target: { value: "Call the electrician" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_extra_task", { p_id: "x1", p_staff: null, p_title: "Call the electrician", p_due_at: null }));
+  });
+
+  it("Admin cancela uma tarefa extra com motivo opcional (cancel_extra_task)", async () => {
+    management = true;
+    rpcResult.shift_tasks = [extraRow];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Call the plumber")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Cancel task" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: "Already fixed" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel task" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("cancel_extra_task", { p_id: "x1", p_reason: "Already fixed" }));
+  });
+
+  it("Staff não vê Edit nem Cancel task", async () => {
+    rpcResult.shift_tasks = [extraRow];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Call the plumber")).closest("li")!;
+    expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(within(row).queryByRole("button", { name: "Cancel task" })).toBeNull();
+  });
+
+  it("Admin edita um modelo recorrente (update_task_template)", async () => {
+    management = true;
+    rpcResult.shift_tasks = [templateRow];
+    rpcResult.pending_tasks = [];
+    tables.task_templates = [{ id: "t1", title: { "en-IE": "Fridge temperature" }, shift: "day", weekdays: [1, 3], suggested_time: "10:00", active: true, sort_order: 1 }];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Fridge temperature")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Task"), { target: { value: "Fridge temperature check" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_task_template", { p_id: "t1", p_shift: "day", p_weekdays: [1, 3], p_title: { "en-IE": "Fridge temperature check" }, p_suggested_time: "10:00" }));
+  });
+
+  it("Admin vê os modelos inativos em Manage recurring e reativa um", async () => {
+    management = true;
+    rpcResult.shift_tasks = [];
+    rpcResult.pending_tasks = [];
+    tables.task_templates = [{ id: "t9", title: { "en-IE": "Old round" }, shift: "night", weekdays: null, suggested_time: null, active: false, sort_order: 1 }];
+    wrap(<Tasks />);
+    fireEvent.click(await screen.findByRole("button", { name: "Manage recurring" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Old round")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Switch on" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_task_template_active", { p_id: "t9", p_active: true }));
+  });
 });
 
 describe("Revisão 8: filtros em Maintenance e Warnings", () => {
