@@ -31,7 +31,7 @@ async function deliver(supplier = tesco, product = "Tesco order") {
   const opts = supplier === ripley ? "'B1', current_date + 40" : "null, null";
   return (await db.one<{ id: string }>(`select public.record_food_delivery($1, $2, $3, ${opts}, null, null) as id`, [amiens, product, supplier])).id;
 }
-async function row<T>(sql: string, params: unknown[] = []): Promise<T> {
+async function row<T extends Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T> {
   await db.asSuperuser();
   return db.one<T>(sql, params);
 }

@@ -90,3 +90,62 @@ describe("Purchases — pedido", () => {
     tables.food_deliveries = [];
   });
 });
+
+describe("Purchases — R20: cancelar, histórico e exportar", () => {
+  const open = (extra: Record<string, unknown> = {}) => ({ id: "o1", delivery_date: "2026-11-27", notes: null, status: "placed", created_at: "2026-11-24T10:00:00Z", delivered_at: null, delivered_by: null, cancelled_at: null, cancel_reason: null, delivery_id: null, ...extra });
+
+  it("o Admin cancela o pedido com motivo; ele sai da lista de abertos e fica no filtro Cancelled com o motivo", async () => {
+    tables.shop_orders = [open(), open({ id: "o2", delivery_date: "2026-12-04", status: "created" })];
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+    const dlg = await screen.findByRole("dialog");
+    fireEvent.change(within(dlg).getByLabelText(/^Reason/), { target: { value: " Wrong week " } });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Cancel order" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("cancel_shop_order", { p_order: "o1", p_reason: "Wrong week" }));
+  });
+
+  it("pedido cancelado fica fora de 'All' e aparece em 'Cancelled' com o motivo e o botão Restore", async () => {
+    tables.shop_orders = [open({ cancelled_at: "2026-11-25T09:00:00Z", cancel_reason: "Wrong week" }), open({ id: "o2", delivery_date: "2026-12-04", status: "created" })];
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    const pool = screen.getByRole("listbox", { name: "Order" });
+    expect(within(pool).getAllByRole("option")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelled" }));
+    expect(within(pool).getAllByRole("option")).toHaveLength(1);
+    expect(await screen.findByText(/Wrong week/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mark as placed" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Restore order" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("restore_shop_order", { p_order: "o1" }));
+  });
+
+  it("pedido Delivered não oferece Cancel order", async () => {
+    tables.shop_orders = [open({ status: "delivered", delivered_at: "2026-11-27T10:30:00Z", delivered_by: "s1", delivery_id: "d9" })];
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    expect(screen.getByText("Delivery linked")).toBeTruthy();
+  });
+
+  it("exportar a lista: Excel carrega a biblioteca só no clique e PDF abre a página de impressão", async () => {
+    tables.shop_orders = [open()];
+    const addRow = vi.fn(() => ({ font: {} }));
+    const getColumn = vi.fn(() => ({}));
+    const writeBuffer = vi.fn(async () => new ArrayBuffer(8));
+    vi.doMock("exceljs", () => ({ default: { Workbook: class { addWorksheet() { return { addRow, columns: [], getColumn }; } xlsx = { writeBuffer }; } } }));
+    (URL as unknown as { createObjectURL: () => string }).createObjectURL = () => "blob:x";
+    (URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = () => undefined;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const open_ = vi.spyOn(window, "open").mockReturnValue(null);
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Export Excel" }));
+    await waitFor(() => expect(writeBuffer).toHaveBeenCalled());
+    expect(addRow).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+    expect(open_).toHaveBeenCalledWith("/purchases/print?order=o1", "_blank");
+    expect(click).toHaveBeenCalled();
+    open_.mockRestore();
+    click.mockRestore();
+  });
+});
