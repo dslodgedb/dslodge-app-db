@@ -1,0 +1,94 @@
+/* macOS look — última camada, depois de redesign.css. Só aparência: sem mudar estrutura nem textos.
+   Fonte do sistema (SF Pro no Mac/iPhone; Geist nos demais), cinzas do macOS, cantos de 8/12/14px, controles planos,
+   abas como controle segmentado, janelas como "sheets", foco com anel azul suave. A cor da casa continua sendo o destaque.
+   Volta ao estado anterior: remover o import de macos.css em main.tsx. */
+
+:root {
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Geist Variable",Geist,"Segoe UI",system-ui,sans-serif;
+  --r-card:12px;--r-ctl:8px;--r-sheet:14px;--mac-spring:cubic-bezier(.32,.72,0,1);
+  --mac-focus:0 0 0 3.5px color-mix(in srgb,var(--hc,#0a84ff) 38%,transparent);
+}
+body { -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-size:.9375rem;letter-spacing:-.003em }
+body,button,input,select,textarea { font-feature-settings:normal }
+h1 { font-size:1.75rem!important;font-weight:700!important;letter-spacing:-.022em!important }
+h2 { font-weight:600;letter-spacing:-.012em }
+.eyebrow { text-transform:none;letter-spacing:0;font-size:.8125rem;font-weight:500;color:var(--ink-3) }
+
+/* ---- cinzas do macOS ---- */
+:root[data-theme="light"], :root[data-theme="light"][data-house], :root[data-theme="light"][data-house="amiens"], :root[data-theme="light"][data-house="connolly"] {
+  --bg:#f2f2f4;--paper:#f2f2f4;--surface:#fff;--surface-2:#f0f0f2;--chrome:#fff;--house-soft:#f0f0f2;
+  --ink:#1d1d1f;--ink-2:#515154;--ink-3:#6e6e73;--line:rgb(0 0 0 / 7%);--line-strong:rgb(0 0 0 / 13%);
+  --sh-1:0 .5px 1px rgb(0 0 0 / 6%),0 0 0 .5px rgb(0 0 0 / 5%);--sh-2:0 3px 10px rgb(0 0 0 / 8%),0 0 0 .5px rgb(0 0 0 / 6%);--sh-3:0 22px 60px -8px rgb(0 0 0 / 28%),0 0 0 .5px rgb(0 0 0 / 12%) }
+:root[data-theme="dark"], :root[data-theme="dark"][data-house] {
+  --paper:#1c1c1e;--bg:#1c1c1e;--surface:#2a2a2c;--surface-2:#3a3a3c;--ink:#f5f5f7;--ink-2:#d1d1d6;--ink-3:#9a9aa0;--line:rgb(255 255 255 / 8%);--line-strong:rgb(255 255 255 / 15%) }
+:root[data-theme="dark"], :root[data-theme="dark"] body { background:#1c1c1e }
+
+/* ---- barra de título e menu lateral: material translúcido ---- */
+:root[data-theme="light"] .sidebar { background:rgb(246 246 248 / 74%)!important;border-right:1px solid var(--line) }
+:root[data-theme="light"] .topbar { background:rgb(246 246 248 / 74%)!important;border-bottom:1px solid var(--line)!important }
+:root[data-theme="dark"] .sidebar, :root[data-theme="dark"] .topbar { background:rgb(36 36 38 / 74%)!important;border-bottom:1px solid var(--line)!important }
+:root[data-theme="dark"] .sidebar { border-right:1px solid var(--line) }
+body::before { height:2px }
+:root[data-theme] .sidebar .nav-item { border-radius:8px!important;min-height:34px;font-size:.9375rem;font-weight:500 }
+:root[data-theme] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc) 14%,transparent)!important;font-weight:600 }
+:root[data-theme="light"] .sidebar .nav-item:hover:not(.active) { background:rgb(0 0 0 / 5%) }
+:root[data-theme="dark"] .sidebar .nav-item:hover:not(.active) { background:rgb(255 255 255 / 7%) }
+.nav-group-label { text-transform:none;letter-spacing:0;font-size:.75rem;font-weight:600;color:var(--ink-3) }
+
+/* ---- cartões e janelas ---- */
+:root[data-theme] :is(.card,.dash-card,.shift-bar,.composer,.duty-card,.bento-tile,.timeline,.table,.notice-board) { border-radius:var(--r-card)!important }
+:root[data-theme] :is(.dash-kpis div,.dash-maint a,.person-stats > div) { border-radius:10px!important }
+:root[data-theme] .today-head { border-radius:var(--r-card)!important }
+:root[data-theme] .dialog { border-radius:var(--r-sheet)!important;box-shadow:var(--sh-3)!important }
+:root[data-theme="dark"] .dialog { background:rgb(44 44 46 / 90%)!important;-webkit-backdrop-filter:saturate(1.8) blur(28px);backdrop-filter:saturate(1.8) blur(28px) }
+.dialog-header h2 { font-size:1.0625rem;font-weight:600;letter-spacing:-.01em }
+.dialog-header { box-shadow:none!important }
+.dialog-footer { border-top:1px solid var(--line);background:transparent }
+.user-menu-pop,.period-pop { border-radius:12px;box-shadow:var(--sh-3),0 0 0 .5px var(--line-strong) }
+@media (prefers-reduced-motion:no-preference) {
+  .dialog[open] { animation:mac-sheet 320ms var(--mac-spring) }
+  @keyframes mac-sheet { from { opacity:0;transform:translateY(-14px) scale(.985) } }
+}
+
+/* ---- botões: retangulares arredondados, brancos com sombra fina; o principal é sólido ---- */
+:root[data-theme] :is(button,a.button-link):not(.tab):not(.chip):not(.nav-item):not(.icon-btn):not(.theme-toggle):not(.user-menu-btn) { border-radius:var(--r-ctl)!important }
+:root[data-theme] :is(button:not([class]),button.small,button.filter-more,a.button-link:not(.primary),button.danger-outline,button.ghost,.topbar-right button.link-button) {
+  box-shadow:0 .5px 1px rgb(0 0 0 / 10%),0 0 0 .5px var(--line-strong)!important;font-weight:500 }
+:root[data-theme="dark"] :is(button:not([class]),button.small,button.filter-more,a.button-link:not(.primary),button.ghost) { background-color:var(--surface-2)!important;box-shadow:0 0 0 .5px var(--line-strong)!important }
+:root[data-theme] :is(button.primary,a.button-link.primary) { box-shadow:0 .5px 1px rgb(0 0 0 / 20%)!important;font-weight:550 }
+:root[data-theme] :is(button.primary,a.button-link.primary):hover:not(:disabled) { filter:brightness(1.06) }
+:root[data-theme] :is(button,a.button-link):active:not(:disabled) { transform:scale(.985)!important;filter:brightness(.96) }
+.icon-btn,.theme-toggle { border-radius:8px!important }
+
+/* ---- campos e foco ---- */
+:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { border-radius:var(--r-ctl);background:var(--surface);box-shadow:0 0 0 .5px var(--line-strong),inset 0 .5px 1px rgb(0 0 0 / 6%)!important }
+:root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { background:#1c1c1e }
+:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea):focus { background:var(--surface);box-shadow:0 0 0 1px var(--hc),var(--mac-focus)!important }
+:root[data-theme] :is(button,a,[role="tab"],[role="option"]):focus-visible { outline:none!important;box-shadow:var(--mac-focus)!important }
+input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
+
+/* ---- abas = controle segmentado do macOS ---- */
+:root[data-theme] :is(.tabs,.segmented,.house-toggle,.period-filter) { border-radius:9px;padding:2px;background:rgb(120 120 128 / 14%) }
+:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { border-radius:7px!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
+:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:#636366!important }
+:root[data-theme] .tab { border-radius:7px;font-weight:500 }
+:root[data-theme] :is(.period-filter > button.selected,.segmented button.selected) { border-radius:7px!important }
+:root[data-theme] button.chip { border-radius:8px }
+
+/* ---- tabelas e selos ---- */
+.table th { background:var(--surface-2)!important;font-size:.75rem;font-weight:600;color:var(--ink-3) }
+.tag,.tag-danger,.tag-ok,.status-pill { border-radius:6px!important;font-weight:600 }
+.rota-shift { border-radius:8px!important }
+.barchart-col .bar-in { border-radius:4px 4px 2px 2px!important }
+.quickbar-search { border-radius:10px!important }
+.pill-action { border-radius:8px }
+:root[data-theme] .timeline-date,:root[data-theme] .timeline-date-sep { border-radius:6px }
+
+/* ---- barras de rolagem discretas, como no macOS ---- */
+* { scrollbar-width:thin;scrollbar-color:rgb(120 120 128 / 45%) transparent }
+::-webkit-scrollbar { width:10px;height:10px }
+::-webkit-scrollbar-thumb { background:rgb(120 120 128 / 45%);border-radius:999px;border:3px solid transparent;background-clip:content-box }
+
+/* ---- celular: barra inferior translúcida como o iOS ---- */
+@media (max-width:719px) { :root[data-theme] .dialog { border-radius:14px 14px 0 0!important } }
+@media print { :root { --font-ui:Arial,Helvetica,sans-serif } }
