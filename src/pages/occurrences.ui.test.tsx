@@ -10,9 +10,10 @@ let post: Record<string, unknown> | null = { id: "p", function: "office", lodge_
 const rpcResult: Record<string, unknown> = {};
 const rpc = vi.fn(async (name: string, _args?: unknown) => ({ data: rpcResult[name] ?? null, error: null }));
 
+const queryCalls: { method: string; args: unknown[] }[] = [];
 function query(result: unknown) {
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "neq", "or", "in", "order", "limit", "is", "lte", "gt"]) q[m] = () => q;
+  for (const m of ["select", "eq", "neq", "or", "in", "order", "limit", "is", "lte", "gt", "gte", "lt"]) q[m] = (...args: unknown[]) => { queryCalls.push({ method: m, args }); return q; };
   q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null });
   return q;
 }
@@ -64,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   rpc.mockClear();
+  queryCalls.length = 0;
 });
 
 const wrap = (ui: React.ReactNode) => render(<I18nProvider><MemoryRouter>{ui}</MemoryRouter></I18nProvider>);
@@ -83,6 +85,34 @@ describe("Handover", () => {
     const ci = (id: string, at: string): Entry => ({ ...entry(id, "round", at), body: "Check-In List Done" });
     const g = groupRounds([entry("1", "round", "2026-11-20T14:00:00Z"), ci("2", "2026-11-20T12:00:00Z"), ci("3", "2026-11-20T11:00:00Z"), entry("4", "round", "2026-11-20T10:00:00Z")]);
     expect(g.map((x) => (x.kind === "round-group" ? `g${x.entries.length}` : x.kind))).toEqual(["g1", "g2", "g1"]);
+  });
+
+  it("R20: o Handover do dia vai de 00:00 a 23:59 (data civil de Dublin), não de 07:00 a 07:00", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T02:00:00Z") }); // 02:00: dia operacional 14, mas a data já é 15
+    tables.handover_entries = [];
+    wrap(<Handover />);
+    await waitFor(() => expect(queryCalls.some((c) => c.method === "gte")).toBe(true));
+    expect(queryCalls.find((c) => c.method === "gte")!.args).toEqual(["occurred_at", "2026-12-15T00:00:00.000Z"]);
+    expect(queryCalls.find((c) => c.method === "lt")!.args).toEqual(["occurred_at", "2026-12-16T00:00:00.000Z"]);
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-12-15");
+    vi.useRealTimers();
+  });
+
+  it("R20: coluna de data antes do horário, 2 tons alternando por dia e separador por data", async () => {
+    tables.handover_entries = [
+      { id: "n2", lodge_id: "a", kind: "note", body: "After midnight", occurred_at: "2026-11-21T00:30:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 },
+      { id: "n1", lodge_id: "a", kind: "note", body: "Before midnight", occurred_at: "2026-11-20T23:30:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 },
+    ];
+    wrap(<Handover />);
+    const after = (await screen.findByText("After midnight")).closest("li")!;
+    const before = screen.getByText("Before midnight").closest("li")!;
+    const dateAfter = after.querySelector(".timeline-date")!;
+    const dateBefore = before.querySelector(".timeline-date")!;
+    expect(dateAfter.textContent).toBe("21/11");
+    expect(dateBefore.textContent).toBe("20/11");
+    expect(dateAfter.className).not.toBe(dateBefore.className);
+    expect(dateAfter.nextElementSibling?.className).toContain("timeline-time");
+    expect(document.querySelectorAll(".timeline-date-sep")).toHaveLength(2);
   });
 
   it("bug: anotação de lavanderia (tipo novo da Fase 2) aparece no Handover sem quebrar a tela", async () => {
@@ -352,6 +382,71 @@ describe("Daily Tasks (de volta na revisão 25/11)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Mon" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("create_task_template", expect.objectContaining({ p_lodge: "a", p_shift: "day", p_weekdays: [1], p_title: { "en-IE": "Check fire exits" } })));
+  });
+
+  const extraRow = { kind: "extra", task_id: "x1", title: { "en-IE": "Call the plumber" }, suggested_time: null, staff_id: null, due_at: null, signatures: [] };
+  const templateRow = { kind: "template", task_id: "t1", title: { "en-IE": "Fridge temperature" }, suggested_time: "10:00", staff_id: null, due_at: null, signatures: [] };
+
+  it("Admin edita uma tarefa extra (título) com update_extra_task", async () => {
+    management = true;
+    rpcResult.shift_tasks = [extraRow];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Call the plumber")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Task"), { target: { value: "Call the electrician" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_extra_task", { p_id: "x1", p_staff: null, p_title: "Call the electrician", p_due_at: null }));
+  });
+
+  it("Admin cancela uma tarefa extra com motivo opcional (cancel_extra_task)", async () => {
+    management = true;
+    rpcResult.shift_tasks = [extraRow];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Call the plumber")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Cancel task" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: "Already fixed" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel task" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("cancel_extra_task", { p_id: "x1", p_reason: "Already fixed" }));
+  });
+
+  it("Staff não vê Edit nem Cancel task", async () => {
+    rpcResult.shift_tasks = [extraRow];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Call the plumber")).closest("li")!;
+    expect(within(row).queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(within(row).queryByRole("button", { name: "Cancel task" })).toBeNull();
+  });
+
+  it("Admin edita um modelo recorrente (update_task_template)", async () => {
+    management = true;
+    rpcResult.shift_tasks = [templateRow];
+    rpcResult.pending_tasks = [];
+    tables.task_templates = [{ id: "t1", title: { "en-IE": "Fridge temperature" }, shift: "day", weekdays: [1, 3], suggested_time: "10:00", active: true, sort_order: 1 }];
+    wrap(<Tasks />);
+    const row = (await screen.findByText("Fridge temperature")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Task"), { target: { value: "Fridge temperature check" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_task_template", { p_id: "t1", p_shift: "day", p_weekdays: [1, 3], p_title: { "en-IE": "Fridge temperature check" }, p_suggested_time: "10:00" }));
+  });
+
+  it("Admin vê os modelos inativos em Manage recurring e reativa um", async () => {
+    management = true;
+    rpcResult.shift_tasks = [];
+    rpcResult.pending_tasks = [];
+    tables.task_templates = [{ id: "t9", title: { "en-IE": "Old round" }, shift: "night", weekdays: null, suggested_time: null, active: false, sort_order: 1 }];
+    wrap(<Tasks />);
+    fireEvent.click(await screen.findByRole("button", { name: "Manage recurring" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Old round")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Switch on" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_task_template_active", { p_id: "t9", p_active: true }));
   });
 });
 

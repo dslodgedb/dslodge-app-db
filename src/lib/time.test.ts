@@ -81,3 +81,26 @@ describe("campo de data e hora em Dublin", () => {
     expect(fromDublinInputValue("lixo")).toBeNull();
   });
 });
+
+import { civilDay, civilDayBounds } from "./time";
+import { dayTone } from "./handoverDay";
+
+describe("R20: dia civil do Handover (00:00 a 23:59, Dublin)", () => {
+  it("civilDay usa a data de Dublin, sem a regra das 07:00", () => {
+    expect(civilDay(new Date("2026-12-14T23:59:59Z"))).toBe("2026-12-14");
+    expect(civilDay(new Date("2026-12-15T00:00:00Z"))).toBe("2026-12-15");
+    expect(civilDay(new Date("2026-12-15T03:00:00Z"))).toBe("2026-12-15"); // ainda é dia operacional 14, mas já é a data 15
+    expect(civilDay(new Date("2026-07-14T23:30:00Z"))).toBe("2026-07-15"); // verão: 00:30 em Dublin
+  });
+  it("civilDayBounds vai de 00:00 a 00:00 do dia seguinte", () => {
+    expect(civilDayBounds("2026-12-15").start.toISOString()).toBe("2026-12-15T00:00:00.000Z");
+    expect(civilDayBounds("2026-12-15").end.toISOString()).toBe("2026-12-16T00:00:00.000Z");
+    expect(civilDayBounds("2026-07-15").start.toISOString()).toBe("2026-07-14T23:00:00.000Z");
+  });
+  it("dayTone alterna entre 2 tons de um dia para o seguinte (inclusive na virada de mês e ano)", () => {
+    expect(dayTone("2026-12-14")).not.toBe(dayTone("2026-12-15"));
+    expect(dayTone("2026-12-31")).not.toBe(dayTone("2027-01-01"));
+    expect(dayTone("2026-12-14")).toBe(dayTone("2026-12-16"));
+    expect(["a", "b"]).toContain(dayTone("2026-12-14"));
+  });
+});

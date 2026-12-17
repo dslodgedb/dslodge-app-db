@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ExternalLink, Plus } from "lucide-react";
+import { Download, ExternalLink, FileText, Plus } from "lucide-react";
 import { useI18n, type MessageKey } from "@/i18n";
 import { useStaffList } from "@/lib/useStaffList";
 import { staffName } from "@/lib/types";
@@ -13,11 +13,12 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { Tabs } from "@/components/Tabs";
+import { downloadOrderXlsx, orderRows } from "@/lib/purchaseExport";
 import { useToast } from "@/components/Toast";
 
 export type ShopItem = { id: string; sort_order: number; category: string; name: string; default_qty: number; default_action: "buy" | "dont_buy"; tesco_url: string | null; image_path: string | null; version: number };
 export type OrderStatus = "created" | "placed" | "awaiting" | "delivered";
-export type ShopOrder = { id: string; delivery_date: string; notes: string | null; status: OrderStatus; created_at: string; delivered_at: string | null; delivered_by: string | null };
+export type ShopOrder = { id: string; delivery_date: string; notes: string | null; status: OrderStatus; created_at: string; delivered_at: string | null; delivered_by: string | null; cancelled_at: string | null; cancel_reason: string | null; delivery_id: string | null };
 export const STATUS_LABEL: Record<OrderStatus, MessageKey> = { created: "purchases.sCreated", placed: "purchases.sPlaced", awaiting: "purchases.sAwaiting", delivered: "purchases.sDelivered" };
 type Unlinked = { id: string; product: string; supplier: string; received_at: string; received_by: string };
 export type ShopLine = { id: string; item_id: string; standard_qty: number; action: LineAction; delta: number; final_qty: number; unit_price: string | null };
@@ -57,23 +58,24 @@ export function Purchases() {
   const [items, setItems] = useState<ShopItem[] | null>(null);
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [orderId, setOrderId] = useState("");
-  const [poolStatus, setPoolStatus] = useState<"all" | OrderStatus>("all");
+  const [poolStatus, setPoolStatus] = useState<"all" | OrderStatus | "cancelled">("all");
   const [poolFrom, setPoolFrom] = useState("");
   const [poolTo, setPoolTo] = useState("");
   const pool = useMemo(
-    () => orders.filter((o) => (poolStatus === "all" || o.status === poolStatus) && (!poolFrom || o.delivery_date >= poolFrom) && (!poolTo || o.delivery_date <= poolTo)),
+    () => orders.filter((o) => (poolStatus === "cancelled" ? !!o.cancelled_at : !o.cancelled_at && (poolStatus === "all" || o.status === poolStatus)) && (!poolFrom || o.delivery_date >= poolFrom) && (!poolTo || o.delivery_date <= poolTo)),
     [orders, poolStatus, poolFrom, poolTo],
   );
   const [lines, setLines] = useState<ShopLine[] | null>(null);
   const [editing, setEditing] = useState<ShopItem | "new" | null>(null);
   const [creating, setCreating] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const staffList = useStaffList();
   const [unlinked, setUnlinked] = useState<Unlinked[]>([]);
 
   const loadBase = useCallback(async () => {
     const [{ data: it }, { data: or }] = await Promise.all([
       supabase.from("shop_items").select("id, sort_order, category, name, default_qty, default_action, tesco_url, image_path, version").eq("active", true).order("sort_order"),
-      supabase.from("shop_orders").select("id, delivery_date, notes, status, created_at, delivered_at, delivered_by").order("delivery_date", { ascending: false }).limit(30),
+      supabase.from("shop_orders").select("id, delivery_date, notes, status, created_at, delivered_at, delivered_by, cancelled_at, cancel_reason, delivery_id").order("delivery_date", { ascending: false }).limit(30),
     ]);
     const { data: sup } = await supabase.from("suppliers").select("id").eq("links_order", true);
     const ids = ((sup ?? []) as { id: string }[]).map((s) => s.id);
@@ -84,7 +86,7 @@ export function Purchases() {
     setItems((it ?? []) as ShopItem[]);
     const list = (or ?? []) as ShopOrder[];
     setOrders(list);
-    setOrderId((cur) => (list.some((o) => o.id === cur) ? cur : list[0]?.id ?? ""));
+    setOrderId((cur) => (list.some((o) => o.id === cur) ? cur : (list.find((o) => !o.cancelled_at) ?? list[0])?.id ?? ""));
   }, []);
 
   const loadLines = useCallback(async () => {
@@ -141,6 +143,30 @@ export function Purchases() {
     void loadBase();
   }
 
+  function pickFilter(st: "all" | OrderStatus | "cancelled") {
+    setPoolStatus(st);
+    const first = orders.find((o) => (st === "cancelled" ? !!o.cancelled_at : !o.cancelled_at && (st === "all" || o.status === st)));
+    if (first && !orders.some((o) => o.id === orderId && (st === "cancelled" ? !!o.cancelled_at : !o.cancelled_at && (st === "all" || o.status === st)))) setOrderId(first.id);
+  }
+
+  async function restore() {
+    if (!order) return;
+    const { error } = await supabase.rpc("restore_shop_order", { p_order: order.id });
+    if (error) return toast.error(t(errorKey(error)));
+    toast.success(t("purchases.restoredOk"));
+    setPoolStatus("all");
+    void loadBase();
+  }
+
+  async function exportXlsx() {
+    if (!order || !items) return;
+    const rows = orderRows(items, lines ?? []);
+    await downloadOrderXlsx(rows, {
+      title: t("purchases.title"), fileName: `shopping-list-${order.delivery_date}.xlsx`,
+      headers: [t("purchases.category"), t("purchases.product"), t("purchases.standardShort"), t("purchases.finalQty"), t("purchases.unitPrice"), t("purchases.subtotal")],
+    });
+  }
+
   const total = (lines ?? []).reduce((sum, l) => sum + (l.unit_price !== null && l.unit_price !== "" ? l.final_qty * Number(l.unit_price) : 0), 0);
   const missingPrice = (lines ?? []).filter((l) => l.final_qty > 0 && (l.unit_price === null || l.unit_price === "")).length;
   const toBuy = (lines ?? []).filter((l) => l.final_qty > 0).length;
@@ -186,9 +212,9 @@ export function Purchases() {
           <div className="card order-pool" role="region" aria-label={t("purchases.order")}>
             <div className="order-pool-filters">
               <div className="chip-row" role="group" aria-label={t("filters.status")}>
-                {(["all", "created", "placed", "awaiting", "delivered"] as const).map((st) => (
-                  <button key={st} type="button" className={`chip${poolStatus === st ? " is-on" : ""}`} aria-pressed={poolStatus === st} onClick={() => setPoolStatus(st)}>
-                    {st === "all" ? t("app.all") : t(STATUS_LABEL[st])}
+                {(["all", "created", "placed", "awaiting", "delivered", "cancelled"] as const).map((st) => (
+                  <button key={st} type="button" className={`chip${poolStatus === st ? " is-on" : ""}`} aria-pressed={poolStatus === st} onClick={() => pickFilter(st)}>
+                    {st === "all" ? t("app.all") : st === "cancelled" ? t("purchases.sCancelled") : t(STATUS_LABEL[st])}
                   </button>
                 ))}
               </div>
@@ -222,7 +248,7 @@ export function Purchases() {
               <p className="hint">{t("purchases.unlinkedHint")}</p>
               <ul className="item-list">
                 {unlinked.map((d) => (
-                  <UnlinkedRow key={d.id} d={d} orders={orders.filter((o) => o.status === "placed" || o.status === "awaiting")} who={staffName(staffList.find((s) => s.id === d.received_by))} onLink={(o) => void link(d.id, o)} />
+                  <UnlinkedRow key={d.id} d={d} orders={orders.filter((o) => !o.cancelled_at && (o.status === "placed" || o.status === "awaiting"))} who={staffName(staffList.find((s) => s.id === d.received_by))} onLink={(o) => void link(d.id, o)} />
                 ))}
               </ul>
             </div>
@@ -232,10 +258,16 @@ export function Purchases() {
             <div><span className="big-number">{toBuy}</span><span className="muted"> {t("purchases.itemsToBuy")}</span></div>
             <div><span className="big-number mono">{formatEUR(total, locale)}</span><span className="muted"> {t("purchases.estimatedTotal")}</span></div>
             {missingPrice > 0 && <span className="muted small-text">{t("purchases.missingPrice", { n: missingPrice })}</span>}
-            {order && <span className={`tag status-${order.status}`}>{t(STATUS_LABEL[order.status])}</span>}
-            {order?.status === "created" && <button className="primary" onClick={() => void setStatus("placed")}>{t("purchases.markPlaced")}</button>}
-            {order?.status === "placed" && <button className="primary" onClick={() => void setStatus("awaiting")}>{t("purchases.markAwaiting")}</button>}
-            {(order?.status === "placed" || order?.status === "awaiting") && <button onClick={() => void setStatus(order.status === "awaiting" ? "placed" : "created")}>{order.status === "awaiting" ? t("purchases.backToPlaced") : t("purchases.reopen")}</button>}
+            {order && <span className={`tag status-${order.cancelled_at ? "cancelled" : order.status}`}>{order.cancelled_at ? t("purchases.sCancelled") : t(STATUS_LABEL[order.status])}</span>}
+            {order && !order.cancelled_at && order.status === "created" && <button className="primary" onClick={() => void setStatus("placed")}>{t("purchases.markPlaced")}</button>}
+            {order && !order.cancelled_at && order.status === "placed" && <button className="primary" onClick={() => void setStatus("awaiting")}>{t("purchases.markAwaiting")}</button>}
+            {order && !order.cancelled_at && (order.status === "placed" || order.status === "awaiting") && <button onClick={() => void setStatus(order.status === "awaiting" ? "placed" : "created")}>{order.status === "awaiting" ? t("purchases.backToPlaced") : t("purchases.reopen")}</button>}
+            {order && !order.cancelled_at && order.status !== "delivered" && <button type="button" onClick={() => setCancelling(true)}>{t("purchases.cancelOrder")}</button>}
+            {order?.cancelled_at && <button type="button" className="primary" onClick={() => void restore()}>{t("purchases.restoreOrder")}</button>}
+            {order?.cancelled_at && <span className="muted small-text">{t("purchases.cancelledInfo", { time: formatDateTime(order.cancelled_at, locale), reason: order.cancel_reason ?? "—" })}</span>}
+            {order?.delivery_id && <span className="tag status-delivered">{t("purchases.deliveryLinked")}</span>}
+            {order && <button type="button" onClick={() => void exportXlsx()}><Download size={14} aria-hidden="true" /> {t("purchases.exportExcel")}</button>}
+            {order && <button type="button" onClick={() => window.open(`/purchases/print?order=${order.id}`, "_blank")}><FileText size={14} aria-hidden="true" /> {t("purchases.exportPdf")}</button>}
             {order?.status === "delivered" && <span className="muted small-text">{t("purchases.deliveredInfo", { who: staffName(staffList.find((s) => s.id === order.delivered_by)), time: order.delivered_at ? formatDateTime(order.delivered_at, locale) : "—" })}</span>}
           </div>
 
@@ -267,6 +299,17 @@ export function Purchases() {
             setCreating(false);
             setTab("order");
             setOrderId(id);
+            void loadBase();
+          }}
+        />
+      )}
+      {cancelling && order && (
+        <CancelOrderDialog
+          orderId={order.id}
+          onClose={() => setCancelling(false)}
+          onDone={() => {
+            setCancelling(false);
+            toast.success(t("purchases.cancelledOk"));
             void loadBase();
           }}
         />
@@ -358,6 +401,26 @@ function NewOrderDialog({ onClose, onDone }: { onClose: () => void; onDone: (id:
         <label>{t("purchases.delivery")}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus /></label>
         <label>{t("purchases.notes")} <small>({t("app.optional")})</small><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <p className="hint">{t("purchases.newOrderHint")}</p>
+        <Notice kind="error">{error}</Notice>
+      </div>
+    </Dialog>
+  );
+}
+
+function CancelOrderDialog({ orderId, onClose, onDone }: { orderId: string; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  async function submit() {
+    const { error: err } = await supabase.rpc("cancel_shop_order", { p_order: orderId, p_reason: reason.trim() });
+    if (err) return setError(t(errorKey(err)));
+    onDone();
+  }
+  return (
+    <Dialog title={t("purchases.cancelOrder")} onClose={onClose} footer={<><DialogCancel>{t("purchases.keepOrder")}</DialogCancel><button className="primary" onClick={() => void submit()}>{t("purchases.cancelOrder")}</button></>}>
+      <div className="form">
+        <p className="hint">{t("purchases.cancelHint")}</p>
+        <label>{t("purchases.reason")} <small>({t("app.optional")})</small><textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></label>
         <Notice kind="error">{error}</Notice>
       </div>
     </Dialog>

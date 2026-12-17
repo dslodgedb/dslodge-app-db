@@ -19,7 +19,6 @@ const Audit = page(() => import("@/pages/Audit"), "Audit");
 const DailySheet = page(() => import("@/pages/DailySheet"), "DailySheet");
 const NoShows = page(() => import("@/pages/NoShows"), "NoShows");
 const PrintSheet = page(() => import("@/pages/PrintSheet"), "PrintSheet");
-const Seen = page(() => import("@/pages/Seen"), "Seen");
 const Handover = page(() => import("@/pages/Handover"), "Handover");
 const Maintenance = page(() => import("@/pages/Maintenance"), "Maintenance");
 const Deliveries = page(() => import("@/pages/Deliveries"), "Deliveries");
@@ -28,6 +27,7 @@ const Fridge = page(() => import("@/pages/Fridge"), "Fridge");
 const Laundry = page(() => import("@/pages/Laundry"), "Laundry");
 const Linen = page(() => import("@/pages/Linen"), "Linen");
 const LinenPrint = page(() => import("@/pages/LinenPrint"), "LinenPrint");
+const PurchasesPrint = page(() => import("@/pages/PurchasesPrint"), "PurchasesPrint");
 const Notifications = page(() => import("@/pages/Notifications"), "Notifications");
 const Warnings = page(() => import("@/pages/Warnings"), "Warnings");
 const BedMap = page(() => import("@/pages/BedMap"), "BedMap");
@@ -98,6 +98,7 @@ function Gate() {
   return (
     <Routes>
       <Route path="/sheet/print" element={<Suspense fallback={<Skeleton rows={6} label={t("app.loading")} />}><PrintSheet /></Suspense>} />
+      <Route path="/purchases/print" element={<Suspense fallback={<Skeleton rows={6} label={t("app.loading")} />}><PurchasesPrint /></Suspense>} />
       <Route path="/linen/print" element={<Suspense fallback={<Skeleton rows={6} label={t("app.loading")} />}><LinenPrint /></Suspense>} />
       <Route element={<Layout />}>
         <Route index element={<Today />} />
@@ -106,7 +107,7 @@ function Gate() {
         <Route path="residents/:id" element={<ResidentProfile />} />
         <Route path="beds" element={<BedMap />} />
         <Route path="sheet" element={<DailySheet />} />
-        <Route path="seen" element={<Seen />} />
+        <Route path="seen" element={<Navigate to="/sheet?view=seen" replace />} />
         <Route path="absences" element={<Absences />} />
         <Route path="no-shows" element={<NoShows />} />
         <Route path="handover" element={<Handover />} />

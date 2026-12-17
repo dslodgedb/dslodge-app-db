@@ -23,7 +23,7 @@ describe("HomeQuickBar", () => {
     show();
     expect(screen.getByRole("heading", { name: "Good afternoon, Seán" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Log entry" }).getAttribute("href")).toBe("/handover");
-    expect(screen.getByRole("link", { name: "Seen" }).getAttribute("href")).toBe("/seen");
+    expect(screen.getByRole("link", { name: "Seen" }).getAttribute("href")).toBe("/sheet?view=seen");
   });
   it("a busca avisa o Layout para abrir a busca de telas", () => {
     const spy = vi.fn();
