@@ -1,5 +1,5 @@
 {
   "version": 1,
   "allowLegacyEdits": true,
-  "allowedPaths": ["src/**", "supabase/migrations/**", "tests/**", "public/**", ".github/**"]
+  "allowedPaths": ["src/**", "supabase/migrations/**", "tests/**", "public/**", ".github/**", ".claude/skills/**"]
 }
