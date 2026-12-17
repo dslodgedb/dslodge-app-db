@@ -80,6 +80,8 @@ const RULES: Array<[RegExp, MessageKey]> = [
   [/run_launched|round_not_editable/, "errors.runLaunched"],
   [/shift_not_started/, "errors.shiftNotStarted"],
   [/task_not_in_shift/, "errors.taskNotInShift"],
+  [/invalid_title/, "errors.invalidTitle"],
+  [/invalid_shift/, "errors.invalidShift"],
   [/stay_not_(open|active|in_service|in_check)/, "errors.stayNotOpen"],
   [/stay_not_out_pending/, "errors.notOutPending"],
   [/warning_not_active/, "errors.warningInactive"],

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -45,14 +45,15 @@ const SOURCE_KEY: Record<string, MessageKey> = {
  * conta como visto (Welfare Check, Dinner, entrada no Lodge, Seen manual); um toque marca o Seen agora.
  * Quem não for visto no dia vira candidato a No Show.
  */
-export function Seen() {
+export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useI18n();
+  const [params] = useSearchParams();
   const { canWriteLodge, serverOffsetMs } = useAuth();
   const now = new Date(Date.now() + serverOffsetMs);
   const today = operationalDay(now);
   const [lodgeId, setLodgeId] = useLodgeState();
   const [day, setDay] = useState(today);
-  const [shift, setShift] = useState<"day" | "night">(() => shiftOf(now));
+  const [shift, setShift] = useState<"day" | "night">(() => (params.get("shift") === "night" ? "night" : params.get("shift") === "day" ? "day" : shiftOf(now)));
   const [onlyMissing, setOnlyMissing] = useState(true);
   const [rows, setRows] = useState<SeenRow[]>([]);
   const [recording, setRecording] = useState(false);
@@ -96,15 +97,18 @@ export function Seen() {
     void load();
   }
 
+  const Wrapper = embedded ? Fragment : "section";
   return (
-    <section className="page">
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">{t("seen.eyebrow")}</span>
-          <h1>{t("seen.title")}</h1>
-        </div>
-        <LodgeTabs value={lodgeId} onChange={setLodgeId} />
-      </header>
+    <Wrapper {...(embedded ? {} : { className: "page" })}>
+      {!embedded && (
+        <header className="page-header">
+          <div>
+            <span className="eyebrow">{t("seen.eyebrow")}</span>
+            <h1>{t("seen.title")}</h1>
+          </div>
+          <LodgeTabs value={lodgeId} onChange={setLodgeId} />
+        </header>
+      )}
       <div className="toolbar">
         <Tabs label={t("seen.title")} value={shift} onChange={(v) => setShift(v as "day" | "night")}
           items={[{ value: "day", label: t("seen.seenDay") }, { value: "night", label: t("seen.seenNight") }]} />
@@ -166,7 +170,7 @@ export function Seen() {
         />
       )}
       {anticipate && <AnticipateDialog absenceId={anticipate} onClose={() => setAnticipate(null)} />}
-    </section>
+    </Wrapper>
   );
 }
 

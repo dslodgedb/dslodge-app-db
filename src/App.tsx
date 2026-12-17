@@ -19,7 +19,6 @@ const Audit = page(() => import("@/pages/Audit"), "Audit");
 const DailySheet = page(() => import("@/pages/DailySheet"), "DailySheet");
 const NoShows = page(() => import("@/pages/NoShows"), "NoShows");
 const PrintSheet = page(() => import("@/pages/PrintSheet"), "PrintSheet");
-const Seen = page(() => import("@/pages/Seen"), "Seen");
 const Handover = page(() => import("@/pages/Handover"), "Handover");
 const Maintenance = page(() => import("@/pages/Maintenance"), "Maintenance");
 const Deliveries = page(() => import("@/pages/Deliveries"), "Deliveries");
@@ -106,7 +105,7 @@ function Gate() {
         <Route path="residents/:id" element={<ResidentProfile />} />
         <Route path="beds" element={<BedMap />} />
         <Route path="sheet" element={<DailySheet />} />
-        <Route path="seen" element={<Seen />} />
+        <Route path="seen" element={<Navigate to="/sheet?view=seen" replace />} />
         <Route path="absences" element={<Absences />} />
         <Route path="no-shows" element={<NoShows />} />
         <Route path="handover" element={<Handover />} />
