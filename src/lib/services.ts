@@ -60,6 +60,7 @@ function notificationBody(
     case "shift_hours_review":
       return t("notifications.shift_hours_review", { name: p.name, lodge: lodgeName(n.lodge_id) });
     case "delivery_received":
+      if (Number(p.open_orders) > 1) return t("notifications.delivery_received_many", { lodge: lodgeName(n.lodge_id), supplier: String(p.supplier ?? ""), who: String(p.received_by ?? "—"), n: Number(p.open_orders) });
       return t("notifications.delivery_received", { lodge: lodgeName(n.lodge_id), supplier: String(p.supplier ?? ""), who: String(p.received_by ?? "—") });
     case "delivery_expiring":
       return t("notifications.delivery_expiring", { lodge: lodgeName(n.lodge_id), product: String(p.product ?? ""), supplier: String(p.supplier ?? ""), date: String(p.expiry ?? "").split("-").reverse().join("/") });

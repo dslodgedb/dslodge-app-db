@@ -59,12 +59,14 @@ const wrap = (ui: React.ReactNode) => render(<I18nProvider><MemoryRouter>{ui}</M
 describe("Rota", () => {
   it("R20: a semana vai de segunda 07:00 a segunda 07:00 (cobertura, horas e publicação)", async () => {
     tables.rota_shifts = [{ id: "d1", staff_id: "s1", lodge_id: "a", function: "office", starts_at: "2026-11-24T07:00:00Z", ends_at: "2026-11-24T19:00:00Z", status: "draft", planned_starts_at: null, planned_ends_at: null }];
+    rpcResult.publish_rota = { published: 1, gaps: 0 };
     wrap(<Rota />);
     const win = { p_from: "2026-11-23T07:00:00.000Z", p_to: "2026-11-30T07:00:00.000Z" };
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("coverage_gaps", win));
     expect(rpc).toHaveBeenCalledWith("staff_hours", win);
     fireEvent.click(screen.getByRole("button", { name: /Publish week/ }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("publish_rota", win));
+    delete rpcResult.publish_rota;
     delete tables.rota_shifts;
   });
 
