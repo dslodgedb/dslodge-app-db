@@ -22,6 +22,7 @@ import { UserMenu } from "./UserMenu";
 import { CommandPalette } from "./CommandPalette";
 import { BlacklistPrompt } from "./BlacklistPrompt";
 import { TaskDuePrompt } from "./TaskDuePrompt";
+import { SeenReviewPrompt } from "./SeenReviewPrompt";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { useContinuitySnapshot } from "@/lib/continuity";
 import { ActiveLodgeProvider, houseOf, useActiveLodge } from "@/lib/activeLodge";
@@ -44,7 +45,6 @@ export const GROUPS: Group[] = [
     items: [
       { to: "/residents", label: "nav.residents", icon: Users },
       { to: "/sheet", label: "nav.sheet", icon: ClipboardCheck },
-      { to: "/seen", label: "nav.seen", icon: Eye },
       { to: "/absences", label: "nav.absences", icon: Plane },
       { to: "/no-shows", label: "nav.noShows", icon: UserX },
       { to: "/warnings", label: "nav.warnings", icon: ShieldAlert },
@@ -324,6 +324,7 @@ function Shell() {
         </ErrorBoundary>
       </main>
       <TaskDuePrompt />
+      <SeenReviewPrompt />
       <BlacklistPrompt />
 
       <nav className="bottom-nav" aria-label="Menu">

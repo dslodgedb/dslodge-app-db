@@ -223,6 +223,9 @@ describe("Pedidos do Tesco por status e vínculo da entrega", () => {
       await db.query("select public.set_shop_order_status($1, 'placed')", [order]);
       await db.query("select public.set_shop_order_status($1, 'awaiting')", [order]);
     });
+    // R20: com UM só pedido aberto o vínculo é automático; com dois, o Admin escolhe (aqui, o segundo pedido está em aberto).
+    await db.as(admin);
+    await db.query("select public.set_shop_order_status(public.create_shop_order(current_date + 9, null), 'placed')");
     await db.as(station);
     const d = (await db.one<{ id: string }>("select public.record_food_delivery($1, 'Tesco order', $2, null, null, null, null) as id", [amiens, tesco])).id;
     expect(await db.error("select public.link_delivery_to_order($1, $2)", [d, order])).toMatch(/not_authorised/);

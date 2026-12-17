@@ -27,6 +27,7 @@ export type ShiftTask = {
   due_at: string | null;
   signatures: Signature[];
 };
+type Template = { id: string; title: Record<string, string>; shift: "day" | "night"; weekdays: number[] | null; suggested_time: string | null; active: boolean; sort_order: number };
 type PendingTask = {
   kind: "template" | "extra";
   task_id: string;
@@ -53,6 +54,11 @@ export function Tasks() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [addingRecurring, setAddingRecurring] = useState(false);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  const [editingExtra, setEditingExtra] = useState<ShiftTask | null>(null);
+  const [cancellingExtra, setCancellingExtra] = useState<ShiftTask | null>(null);
+  const [managing, setManaging] = useState(false);
   // Revisão 25/11: a conta da casa assina em nome de quem está no turno aberto (ou de quem for escolhido).
   const [signer, setSigner] = useState("");
   const [shiftPerson, setShiftPerson] = useState("");
@@ -83,6 +89,23 @@ export function Tasks() {
     void load();
   }, [load]);
 
+  const loadTemplates = useCallback(async () => {
+    if (!isManagement) return;
+    const { data } = await supabase.from("task_templates").select("id, title, shift, weekdays, suggested_time, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
+    setTemplates((data ?? []) as Template[]);
+  }, [isManagement, lodgeId]);
+
+  useEffect(() => {
+    void loadTemplates();
+  }, [loadTemplates]);
+
+  async function setTemplateActive(id: string, active: boolean) {
+    const { error: e } = await supabase.rpc("set_task_template_active", { p_id: id, p_active: active });
+    if (e) return toast.error(t(errorKey(e)));
+    toast.success(t(active ? "tasks.switchedOn" : "tasks.deactivated"));
+    await Promise.all([load(), loadTemplates()]);
+  }
+
   async function sign(kind: string, taskId: string, d = day, s = shift) {
     setBusyId(taskId);
     const { error: e } = await supabase.rpc("sign_task", { p_kind: kind, p_task: taskId, p_lodge: lodgeId, p_day: d, p_shift: s, p_signed_by: (signer || shiftPerson) || null });
@@ -99,12 +122,9 @@ export function Tasks() {
     await load();
   }
 
-  async function deactivate(taskId: string) {
-    const { error: e } = await supabase.rpc("set_task_template_active", { p_id: taskId, p_active: false });
-    if (e) return toast.error(t(errorKey(e)));
-    toast.success(t("tasks.deactivated"));
-    await load();
-  }
+  const deactivate = (taskId: string) => setTemplateActive(taskId, false);
+  const templateOf = (task: ShiftTask): Template =>
+    templates.find((x) => x.id === task.task_id) ?? { id: task.task_id, title: task.title, shift, weekdays: null, suggested_time: task.suggested_time, active: true, sort_order: 100 };
 
   const nameOf = (id: string | null) => staffName(staffList.find((s) => s.id === id)) || "—";
   // Função de quem assinou: Office / Float (termos de trabalho) ou o perfil.
@@ -144,6 +164,7 @@ export function Tasks() {
             </select>
           </label>
         )}
+        {isManagement && <button onClick={() => setManaging(true)}>{t("tasks.manageRecurring")}</button>}
         {isManagement && <button onClick={() => setAddingRecurring(true)}>{t("tasks.addRecurring")}</button>}
         {isManagement && <button className="primary" onClick={() => setAdding(true)}>{t("tasks.addExtra")}</button>}
       </div>
@@ -177,7 +198,16 @@ export function Tasks() {
                     <button className="small ghost" onClick={() => void reassign(task.task_id)}>{t("tasks.reassign")}</button>
                   )}
                   {isManagement && task.kind === "template" && (
-                    <button className="small ghost" onClick={() => void deactivate(task.task_id)}>{t("tasks.deactivate")}</button>
+                    <>
+                      <button className="small ghost" onClick={() => setEditingTemplate(templateOf(task))}>{t("tasks.edit")}</button>
+                      <button className="small ghost" onClick={() => void deactivate(task.task_id)}>{t("tasks.deactivate")}</button>
+                    </>
+                  )}
+                  {isManagement && task.kind === "extra" && (
+                    <>
+                      <button className="small ghost" onClick={() => setEditingExtra(task)}>{t("tasks.edit")}</button>
+                      <button className="small ghost" onClick={() => setCancellingExtra(task)}>{t("tasks.cancelTask")}</button>
+                    </>
                   )}
                   {canWrite && (
                     <button className={signed ? "small" : "small primary"} disabled={busyId === task.task_id} onClick={() => void sign(task.kind, task.task_id)}>
@@ -224,8 +254,75 @@ export function Tasks() {
             setAddingRecurring(false);
             toast.success(t("tasks.recurringSaved"));
             void load();
+            void loadTemplates();
           }}
         />
+      )}
+      {editingTemplate && (
+        <RecurringTaskDialog
+          lodgeId={lodgeId}
+          editing={editingTemplate}
+          onClose={() => setEditingTemplate(null)}
+          onDone={() => {
+            setEditingTemplate(null);
+            toast.success(t("tasks.updated"));
+            void load();
+            void loadTemplates();
+          }}
+        />
+      )}
+      {editingExtra && (
+        <ExtraTaskDialog
+          lodgeId={lodgeId}
+          day={day}
+          shift={shift}
+          editing={editingExtra}
+          onClose={() => setEditingExtra(null)}
+          onDone={() => {
+            setEditingExtra(null);
+            toast.success(t("tasks.updated"));
+            void load();
+          }}
+        />
+      )}
+      {cancellingExtra && (
+        <CancelExtraDialog
+          task={cancellingExtra}
+          onClose={() => setCancellingExtra(null)}
+          onDone={() => {
+            setCancellingExtra(null);
+            toast.success(t("tasks.cancelled"));
+            void load();
+          }}
+        />
+      )}
+      {managing && (
+        <Dialog title={t("tasks.manageRecurring")} onClose={() => setManaging(false)} footer={<DialogCancel>{t("app.close")}</DialogCancel>}>
+          {templates.length === 0 ? (
+            <p className="muted">{t("tasks.noRecurring")}</p>
+          ) : (
+            <ul className="task-list">
+              {templates.map((tpl) => (
+                <li key={tpl.id} className={`task-item${tpl.active ? "" : " is-done"}`}>
+                  <div className="task-main">
+                    <span className="task-title">{pickTitle(tpl.title, locale)}</span>
+                    <span className="task-meta">
+                      {tpl.shift === "day" ? t("tasks.shiftDay") : t("tasks.shiftNight")}
+                      {tpl.suggested_time && ` · ${t("tasks.suggested", { time: tpl.suggested_time })}`}
+                      {!tpl.active && <span className="tag tag-kind">{t("tasks.inactive")}</span>}
+                    </span>
+                  </div>
+                  <div className="task-actions">
+                    <button className="small ghost" onClick={() => { setManaging(false); setEditingTemplate(tpl); }}>{t("tasks.edit")}</button>
+                    {tpl.active
+                      ? <button className="small ghost" onClick={() => void setTemplateActive(tpl.id, false)}>{t("tasks.deactivate")}</button>
+                      : <button className="small" onClick={() => void setTemplateActive(tpl.id, true)}>{t("tasks.switchOn")}</button>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Dialog>
       )}
       {adding && (
         <ExtraTaskDialog
@@ -247,23 +344,27 @@ export function Tasks() {
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
 /** Tarefa recorrente (modelo): vale para o turno nos dias da semana escolhidos (nenhum = todos os dias). */
-function RecurringTaskDialog({ lodgeId, onClose, onDone }: { lodgeId: string; onClose: () => void; onDone: () => void }) {
+function RecurringTaskDialog({ lodgeId, editing, onClose, onDone }: { lodgeId: string; editing?: Template; onClose: () => void; onDone: () => void }) {
   const { t, locale } = useI18n();
-  const [title, setTitle] = useState("");
-  const [shift, setShift] = useState<"day" | "night">("day");
-  const [days, setDays] = useState<number[]>([]);
-  const [time, setTime] = useState("");
+  const [title, setTitle] = useState(editing ? pickTitle(editing.title, locale) : "");
+  const [shift, setShift] = useState<"day" | "night">(editing?.shift ?? "day");
+  const [days, setDays] = useState<number[]>(editing?.weekdays ?? []);
+  const [time, setTime] = useState(editing?.suggested_time ?? "");
   const [error, setError] = useState<string | null>(null);
   const dayName = (d: number) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, d)));
   async function submit() {
-    const { error: err } = await supabase.rpc("create_task_template", {
-      p_lodge: lodgeId, p_shift: shift, p_weekdays: days.length ? days : null, p_title: { "en-IE": title.trim() }, p_sort: 100, p_suggested_time: time || null,
-    });
+    const { error: err } = editing
+      ? await supabase.rpc("update_task_template", {
+          p_id: editing.id, p_shift: shift, p_weekdays: days.length ? days : null, p_title: { "en-IE": title.trim() }, p_suggested_time: time || null,
+        })
+      : await supabase.rpc("create_task_template", {
+          p_lodge: lodgeId, p_shift: shift, p_weekdays: days.length ? days : null, p_title: { "en-IE": title.trim() }, p_sort: 100, p_suggested_time: time || null,
+        });
     if (err) return setError(t(errorKey(err)));
     onDone();
   }
   return (
-    <Dialog title={t("tasks.addRecurring")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" disabled={!title.trim()} onClick={() => void submit()}>{t("app.save")}</button></>}>
+    <Dialog title={t(editing ? "tasks.editRecurring" : "tasks.addRecurring")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" disabled={!title.trim()} onClick={() => void submit()}>{t("app.save")}</button></>}>
       <div className="form">
         <label>{t("tasks.extraTitle")}<input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></label>
         <div className="form-grid">
@@ -290,31 +391,33 @@ function RecurringTaskDialog({ lodgeId, onClose, onDone }: { lodgeId: string; on
   );
 }
 
-function ExtraTaskDialog({ lodgeId, day, shift, onClose, onDone }: { lodgeId: string; day: string; shift: string; onClose: () => void; onDone: () => void }) {
-  const { t } = useI18n();
+function ExtraTaskDialog({ lodgeId, day, shift, editing, onClose, onDone }: { lodgeId: string; day: string; shift: string; editing?: ShiftTask; onClose: () => void; onDone: () => void }) {
+  const { t, locale } = useI18n();
   const staffList = useStaffList();
-  const [title, setTitle] = useState("");
-  const [staffId, setStaffId] = useState("");
-  const [due, setDue] = useState<Date | null>(null);
+  const [title, setTitle] = useState(editing ? pickTitle(editing.title, locale) : "");
+  const [staffId, setStaffId] = useState(editing?.staff_id ?? "");
+  const [due, setDue] = useState<Date | null>(editing?.due_at ? new Date(editing.due_at) : null);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const { error: err } = await supabase.rpc("create_extra_task", {
-      p_lodge: lodgeId,
-      p_day: day,
-      p_shift: shift,
-      p_staff: staffId || null,
-      p_title: title,
-      p_due_at: due ? due.toISOString() : null,
-    });
+    const { error: err } = editing
+      ? await supabase.rpc("update_extra_task", { p_id: editing.task_id, p_staff: staffId || null, p_title: title.trim(), p_due_at: due ? due.toISOString() : null })
+      : await supabase.rpc("create_extra_task", {
+          p_lodge: lodgeId,
+          p_day: day,
+          p_shift: shift,
+          p_staff: staffId || null,
+          p_title: title,
+          p_due_at: due ? due.toISOString() : null,
+        });
     if (err) return setError(t(errorKey(err)));
     onDone();
   }
 
   return (
     <Dialog
-      title={t("tasks.addExtra")}
+      title={t(editing ? "tasks.editExtra" : "tasks.addExtra")}
       onClose={onClose}
       footer={
         <>
@@ -341,6 +444,27 @@ function ExtraTaskDialog({ lodgeId, day, shift, onClose, onDone }: { lodgeId: st
         </label>
         <Notice kind="error">{error}</Notice>
       </form>
+    </Dialog>
+  );
+}
+
+function CancelExtraDialog({ task, onClose, onDone }: { task: ShiftTask; onClose: () => void; onDone: () => void }) {
+  const { t, locale } = useI18n();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  async function confirm() {
+    const { error: err } = await supabase.rpc("cancel_extra_task", { p_id: task.task_id, p_reason: reason.trim() || null });
+    if (err) return setError(t(errorKey(err)));
+    onDone();
+  }
+  return (
+    <Dialog title={t("tasks.cancelTask")} onClose={onClose} footer={<><DialogCancel>{t("app.close")}</DialogCancel><button className="danger" onClick={() => void confirm()}>{t("tasks.cancelTask")}</button></>}>
+      <div className="form">
+        <p><strong>{pickTitle(task.title, locale)}</strong></p>
+        <p>{t("tasks.cancelBody")}</p>
+        <label>{t("tasks.cancelReason")} <small>({t("app.optional")})</small><input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+        <Notice kind="error">{error}</Notice>
+      </div>
     </Dialog>
   );
 }

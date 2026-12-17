@@ -12,7 +12,9 @@ import { residentName, staffName } from "@/lib/types";
 import { useStaffList } from "@/lib/useStaffList";
 import { AnticipateDialog } from "@/components/AnticipateDialog";
 import { DateTimeInput } from "@/components/DateTimeInput";
+import { CheckInViews, useCheckInView, type CheckInView } from "@/components/CheckInViews";
 import { LodgeTabs } from "@/components/LodgeTabs";
+import { Seen } from "./Seen";
 import { useLodgeState } from "@/lib/activeLodge";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
@@ -36,7 +38,7 @@ const RUN_COLUMNS = "id, slot, status, sheet_number, checked_at, performed_by, e
 const RESULT_LABEL: Record<CheckResult, MessageKey> = { seen: "sheet.seen", not_seen: "sheet.notSeen", absent: "sheet.absent" };
 
 /** Folha do dia (s.5): repete a folha de papel; uma célula por check; lançar exige todos marcados. */
-export function DailySheet() {
+function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const { t, locale } = useI18n();
   const { canWriteLodge, serverOffsetMs, lodges } = useAuth();
   const staffList = useStaffList();
@@ -172,6 +174,7 @@ export function DailySheet() {
       </header>
 
       <div className="toolbar">
+        <CheckInViews view="sheet" onChange={onView} />
         <label className="inline">
           {t("sheet.day")}
           <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
@@ -350,4 +353,24 @@ export function DailySheet() {
       )}
     </section>
   );
+}
+
+/** Check-In List: aba Check-In (folha de checks) e aba Seen (Day/Night), na mesma tela. */
+export function DailySheet() {
+  const [view, setView] = useCheckInView();
+  const { t } = useI18n();
+  const [lodgeId, setLodgeId] = useLodgeState();
+  if (view === "seen") {
+    return (
+      <section className="page">
+        <header className="page-header">
+          <h1>{t("sheet.title")}</h1>
+          <LodgeTabs value={lodgeId} onChange={setLodgeId} />
+        </header>
+        <div className="toolbar"><CheckInViews view={view} onChange={setView} /></div>
+        <Seen embedded />
+      </section>
+    );
+  }
+  return <SheetView onView={setView} />;
 }

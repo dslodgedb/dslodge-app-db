@@ -22,7 +22,7 @@ export function HomeQuickBar({ name, hour }: { name: string; hour: number }) {
       <nav className="quickbar-actions" aria-label={t("today.quickActions")}>
         <Link to="/handover" className="pill-action"><NotebookPen size={15} aria-hidden="true" />{t("today.quickHandover")}</Link>
         <Link to="/sheet" className="pill-action"><ClipboardCheck size={15} aria-hidden="true" />{t("today.quickSheet")}</Link>
-        <Link to="/seen" className="pill-action"><Eye size={15} aria-hidden="true" />{t("today.quickSeen")}</Link>
+        <Link to="/sheet?view=seen" className="pill-action"><Eye size={15} aria-hidden="true" />{t("today.quickSeen")}</Link>
         <Link to="/residents" className="pill-action"><Users size={15} aria-hidden="true" />{t("today.quickAdmit")}</Link>
       </nav>
     </div>

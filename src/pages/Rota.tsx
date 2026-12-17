@@ -5,7 +5,7 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { defaultTimes, rotaRoles, weekDays, weekStart, type RotaFunction } from "@/lib/management";
-import { addDays, dublinParts, dublinWallTimeToDate, formatCivilDate, formatTime, isoDay, operationalDay } from "@/lib/time";
+import { addDays, dublinWallTimeToDate, formatCivilDate, formatTime, operationalDay } from "@/lib/time";
 import { staffName, type StaffRole } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { Dialog, DialogCancel } from "@/components/Dialog";
@@ -34,10 +34,12 @@ export function signedMinutes(m: number): string {
 
 export const FN_LABEL: Record<RotaFunction, MessageKey> = { office: "rota.office", float: "rota.float", cleaner: "rota.cleaner", manager: "rota.managerFn" };
 
-/** Dia civil (Dublin) em que um instante começa. */
+/**
+ * Dia da Rota em que um instante começa: olha primeiro a data e depois a hora. Antes das 07:00 ainda é o dia anterior
+ * (o Night de domingo termina na segunda às 07:00 e fecha a semana; nada que comece na segunda de madrugada abre a próxima).
+ */
 function civilDay(iso: string): string {
-  const p = dublinParts(new Date(iso));
-  return isoDay(p.year, p.month, p.day);
+  return operationalDay(new Date(iso));
 }
 
 /** Rota semanal (s.14): gestão monta e publica; a equipe vê só o publicado. */
@@ -53,8 +55,9 @@ export function Rota() {
   const [hours, setHours] = useState<Hours[]>([]);
   const [editing, setEditing] = useState<{ shift?: RotaShift; day: string } | null>(null);
   const days = useMemo(() => weekDays(start), [start]);
-  const from = useMemo(() => dublinWallTimeToDate(start, "00:00"), [start]);
-  const to = useMemo(() => dublinWallTimeToDate(addDays(start, 7), "00:00"), [start]);
+  // A semana da Rota vai de segunda 07:00 a segunda 07:00 (R20), como o dia operacional.
+  const from = useMemo(() => dublinWallTimeToDate(start, "07:00"), [start]);
+  const to = useMemo(() => dublinWallTimeToDate(addDays(start, 7), "07:00"), [start]);
 
   const load = useCallback(async () => {
     const isLatest = latest();

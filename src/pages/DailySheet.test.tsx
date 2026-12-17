@@ -140,3 +140,31 @@ describe("Folha do dia", () => {
     expect(screen.queryByRole("button", { name: "Enter Check-In" })).toBeNull();
   });
 });
+
+describe("Seen dentro do Check-In List (R20)", () => {
+  async function renderAt(url: string) {
+    render(<I18nProvider><MemoryRouter initialEntries={[url]}><DailySheet /></MemoryRouter></I18nProvider>);
+  }
+  it("a folha abre na aba Check-In e a aba Seen traz o Seen Day/Night", async () => {
+    await renderSheet();
+    const seenTab = screen.getByRole("tab", { name: "Seen" });
+    expect(screen.getByRole("tab", { name: "Check-In" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(seenTab);
+    expect(await screen.findByRole("tab", { name: "Seen Day" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Seen Night" })).toBeTruthy();
+    expect(screen.queryByText("Resident1 X")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Check-In" }));
+    await waitFor(() => expect(screen.getByText("Resident1 X")).toBeTruthy());
+  });
+  it("?view=seen&shift=night abre direto no Seen Night", async () => {
+    await renderAt("/sheet?view=seen&shift=night");
+    const night = await screen.findByRole("tab", { name: "Seen Night" });
+    expect(night.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Seen" }).getAttribute("aria-selected")).toBe("true");
+  });
+  it("só um título na tela: Check-In List", async () => {
+    await renderAt("/sheet?view=seen");
+    await screen.findByRole("tab", { name: "Seen Day" });
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Check-In List"]);
+  });
+});
