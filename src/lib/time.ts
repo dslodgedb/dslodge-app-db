@@ -82,6 +82,16 @@ export function operationalDayBounds(day: string): { start: Date; end: Date } {
   };
 }
 
+/** Data (YYYY-MM-DD) do instante no relógio de Dublin — o Handover vai de 00:00 a 23:59, sem a regra das 07:00. */
+export function civilDay(date: Date): string {
+  const p = dublinParts(date);
+  return isoDay(p.year, p.month, p.day);
+}
+
+export function civilDayBounds(day: string): { start: Date; end: Date } {
+  return { start: dublinWallTimeToDate(day, "00:00"), end: dublinWallTimeToDate(addDays(day, 1), "00:00") };
+}
+
 export type Shift = "day" | "night";
 
 /** Turno Day 07h–19h, Night 19h–07h (glossário). */

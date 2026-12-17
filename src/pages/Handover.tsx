@@ -10,7 +10,8 @@ import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { insertMention, isLateFact, mentionQuery } from "@/lib/occurrences";
 import { slotInstant } from "@/lib/presence";
-import { addDays, formatCivilDate, formatTime, operationalDay, operationalDayBounds } from "@/lib/time";
+import { addDays, civilDay, civilDayBounds, formatCivilDate, formatTime, operationalDay } from "@/lib/time";
+import { dayTone } from "@/lib/handoverDay";
 import { residentName, staffName } from "@/lib/types";
 import { keptMentions } from "@/lib/occurrences";
 import { useLatestRequest } from "@/lib/useLatestRequest";
@@ -92,7 +93,9 @@ export function Handover() {
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
   const { beds } = useOccupancy(lodgeId);
-  const [day, setDay] = useState(() => operationalDay(new Date(Date.now() + serverOffsetMs)));
+  // R20: o Handover vai de 00:00 a 23:59 (data civil de Dublin). Rondas e Check-Ins continuam no dia operacional.
+  const [day, setDay] = useState(() => civilDay(new Date(Date.now() + serverOffsetMs)));
+  const [doneSlots, setDoneSlots] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [mentions, setMentions] = useState<Mention[]>([]);
@@ -129,7 +132,8 @@ export function Handover() {
   const fvKey = JSON.stringify(fv);
   const canWrite = canWriteLodge(lodgeId);
   const begin = useLatestRequest();
-  const today = operationalDay(new Date(Date.now() + serverOffsetMs));
+  const today = civilDay(new Date(Date.now() + serverOffsetMs));
+  const opToday = operationalDay(new Date(Date.now() + serverOffsetMs));
 
   const load = useCallback(async () => {
     const isLatest = begin();
@@ -144,16 +148,20 @@ export function Handover() {
         p_function: fv.fn || null, p_include_voided: fv.voided === "1", p_limit: 100,
       }));
     } else {
-      const { start, end } = operationalDayBounds(day);
+      const { start, end } = civilDayBounds(day);
       ({ data } = await supabase
         .from("handover_entries")
         .select(COLUMNS)
         .eq("lodge_id", lodgeId)
-        .or(`and(occurred_at.gte.${start.toISOString()},occurred_at.lt.${end.toISOString()}),operational_day.eq.${day}`)
+        .gte("occurred_at", start.toISOString())
+        .lt("occurred_at", end.toISOString())
         .order("occurred_at", { ascending: false }));
     }
     const list = (data ?? []) as Entry[];
     const ids = list.map((e) => e.id);
+    // Rondas do dia operacional atual (podem ter sido feitas antes da meia-noite, fora da lista do dia civil).
+    const { data: rounds } = await supabase.from("handover_entries").select("round_slot, kind, operational_day").eq("lodge_id", lodgeId).eq("kind", "round").eq("operational_day", opToday);
+    if (isLatest()) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
     const [{ data: m }, { data: et }, { data: co }] = list.length
       ? await Promise.all([
           supabase.from("handover_mentions").select("entry_id, resident_id, staff_id").in("entry_id", ids),
@@ -184,7 +192,7 @@ export function Handover() {
     setEntryTags((et ?? []) as { entry_id: string; tag_id: string }[]);
     setCoAuthors((co ?? []) as { entry_id: string; staff_id: string; position: number }[]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lodgeId, day, begin, fvKey]);
+  }, [lodgeId, day, opToday, begin, fvKey]);
 
   useEffect(() => {
     void load();
@@ -200,7 +208,10 @@ export function Handover() {
     if (!r) return setLookupError(t("report.lookupNotFound"));
     setFilters({});
     setLodgeId(r.lodge_id);
-    setDay(r.operational_day);
+    // O Handover é por data civil: usa a hora real do report (um report de madrugada tem outro dia que o operacional).
+    const { data: ent } = await supabase.from("handover_entries").select("occurred_at").eq("id", r.entry_id).limit(1);
+    const at = ((ent ?? []) as { occurred_at: string }[])[0]?.occurred_at;
+    setDay(at ? civilDay(new Date(at)) : r.operational_day);
     setHighlight(r.entry_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
@@ -244,10 +255,10 @@ export function Handover() {
     return filter === "all" ? groupRounds(list) : list;
   }, [entries, filter, warnLinks]);
 
-  const doneRounds = new Set((entries ?? []).filter((e) => e.kind === "round" && e.operational_day === day).map((e) => e.round_slot));
+  const doneRounds = new Set(doneSlots);
 
   async function roundDone(slot: string) {
-    const { data, error } = await supabase.rpc("room_check_done", { p_lodge: lodgeId, p_day: day, p_slot: slot });
+    const { data, error } = await supabase.rpc("room_check_done", { p_lodge: lodgeId, p_day: opToday, p_slot: slot });
     if (error) return toast.error(t(errorKey(error)));
     void data;
     toast.success(t("handover.roundRecorded"));
@@ -270,9 +281,9 @@ export function Handover() {
           <span className="eyebrow">{t("handover.rounds")}</span>
           <div className="rounds-list">
             {roundSlots.map((slot) => {
-              const due = slotInstant(day, slot).getTime() <= Date.now() + serverOffsetMs + 60 * 60_000; // até 60 min antes (Beta)
+              const due = slotInstant(opToday, slot).getTime() <= Date.now() + serverOffsetMs + 60 * 60_000; // até 60 min antes (Beta)
               const done = doneRounds.has(slot);
-              const forgotten = !done && slotInstant(day, slot).getTime() + 30 * 60_000 <= Date.now() + serverOffsetMs;
+              const forgotten = !done && slotInstant(opToday, slot).getTime() + 30 * 60_000 <= Date.now() + serverOffsetMs;
               return (
                 <button
                   key={slot}
@@ -314,7 +325,7 @@ export function Handover() {
           <button type="submit" className="small">{t("report.lookupGo")}</button>
           {lookupError && <span className="small-text muted" role="alert">{lookupError}</span>}
         </form>
-        <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("sheet.day")} />
+        <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("handover.date")} />
         <Tabs
           size="sm"
           label={t("handover.title")}
@@ -340,10 +351,20 @@ export function Handover() {
           <p className="muted">{t("handover.empty")}</p>
         </div>
       ) : (
-        <ol className="timeline">
-          {visible.map((item) =>
-            item.kind === "round-group" ? (
+        <ol className="timeline has-date">
+          {visible.map((item, idx) => {
+            const at = item.kind === "round-group" ? item.entries[item.entries.length - 1].occurred_at : item.occurred_at;
+            const date = civilDay(new Date(at));
+            const prev = visible[idx - 1];
+            const prevDate = prev ? civilDay(new Date(prev.kind === "round-group" ? prev.entries[prev.entries.length - 1].occurred_at : prev.occurred_at)) : null;
+            const tone = dayTone(date);
+            const sep = date !== prevDate ? (
+              <li key={`sep-${idx}-${date}`} className={`timeline-date-sep tone-${tone}`} aria-label={formatCivilDate(date, locale)}>{formatCivilDate(date, locale)}</li>
+            ) : null;
+            const dateCol = <span className={`timeline-date tone-${tone}`} title={formatCivilDate(date, locale)}>{formatCivilDate(date, locale).slice(0, 5)}</span>;
+            return [sep, item.kind === "round-group" ? (
               <li key={item.id} className="timeline-item is-round">
+                {dateCol}
                 <span className="timeline-time">{formatTime(item.entries[item.entries.length - 1].occurred_at, locale)}</span>
                 <div className="timeline-body">
                   <span className="muted small-text">
@@ -354,7 +375,8 @@ export function Handover() {
               </li>
             ) : (
               <li key={item.id} id={`entry-${item.id}`} className={`timeline-item kind-${item.kind}${item.status === "voided" ? " is-voided" : ""}${attention.has(item.id) ? " is-attention" : ""}${highlight === item.id ? " is-highlighted" : ""}`}>
-                <span className="timeline-time">{formatTime(item.occurred_at, locale)}{searching && item.operational_day && <small className="muted">{formatCivilDate(item.operational_day, locale).slice(0, 5)}</small>}</span>
+                {dateCol}
+                <span className="timeline-time">{formatTime(item.occurred_at, locale)}</span>
                 <div className="timeline-body">
                   <div className="timeline-meta">
                     <strong>{nameOf(item.filled_by ?? item.author_id)}</strong>
@@ -406,8 +428,8 @@ export function Handover() {
                   )}
                 </div>
               </li>
-            ),
-          )}
+            )];
+          })}
         </ol>
       )}
 
