@@ -591,6 +591,7 @@ const enIE = {
     alertNone: "Everyone has evidence of presence today.",
   },
   handover: {
+    date: "Date",
     startedAt: "Start time",
     endedAt: "End time",
     handOverAt: "Handover time",

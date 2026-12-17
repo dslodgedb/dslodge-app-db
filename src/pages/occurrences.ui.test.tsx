@@ -10,9 +10,10 @@ let post: Record<string, unknown> | null = { id: "p", function: "office", lodge_
 const rpcResult: Record<string, unknown> = {};
 const rpc = vi.fn(async (name: string, _args?: unknown) => ({ data: rpcResult[name] ?? null, error: null }));
 
+const queryCalls: { method: string; args: unknown[] }[] = [];
 function query(result: unknown) {
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "neq", "or", "in", "order", "limit", "is", "lte", "gt"]) q[m] = () => q;
+  for (const m of ["select", "eq", "neq", "or", "in", "order", "limit", "is", "lte", "gt", "gte", "lt"]) q[m] = (...args: unknown[]) => { queryCalls.push({ method: m, args }); return q; };
   q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null });
   return q;
 }
@@ -64,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   rpc.mockClear();
+  queryCalls.length = 0;
 });
 
 const wrap = (ui: React.ReactNode) => render(<I18nProvider><MemoryRouter>{ui}</MemoryRouter></I18nProvider>);
@@ -83,6 +85,34 @@ describe("Handover", () => {
     const ci = (id: string, at: string): Entry => ({ ...entry(id, "round", at), body: "Check-In List Done" });
     const g = groupRounds([entry("1", "round", "2026-11-20T14:00:00Z"), ci("2", "2026-11-20T12:00:00Z"), ci("3", "2026-11-20T11:00:00Z"), entry("4", "round", "2026-11-20T10:00:00Z")]);
     expect(g.map((x) => (x.kind === "round-group" ? `g${x.entries.length}` : x.kind))).toEqual(["g1", "g2", "g1"]);
+  });
+
+  it("R20: o Handover do dia vai de 00:00 a 23:59 (data civil de Dublin), não de 07:00 a 07:00", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-15T02:00:00Z") }); // 02:00: dia operacional 14, mas a data já é 15
+    tables.handover_entries = [];
+    wrap(<Handover />);
+    await waitFor(() => expect(queryCalls.some((c) => c.method === "gte")).toBe(true));
+    expect(queryCalls.find((c) => c.method === "gte")!.args).toEqual(["occurred_at", "2026-12-15T00:00:00.000Z"]);
+    expect(queryCalls.find((c) => c.method === "lt")!.args).toEqual(["occurred_at", "2026-12-16T00:00:00.000Z"]);
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-12-15");
+    vi.useRealTimers();
+  });
+
+  it("R20: coluna de data antes do horário, 2 tons alternando por dia e separador por data", async () => {
+    tables.handover_entries = [
+      { id: "n2", lodge_id: "a", kind: "note", body: "After midnight", occurred_at: "2026-11-21T00:30:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 },
+      { id: "n1", lodge_id: "a", kind: "note", body: "Before midnight", occurred_at: "2026-11-20T23:30:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 },
+    ];
+    wrap(<Handover />);
+    const after = (await screen.findByText("After midnight")).closest("li")!;
+    const before = screen.getByText("Before midnight").closest("li")!;
+    const dateAfter = after.querySelector(".timeline-date")!;
+    const dateBefore = before.querySelector(".timeline-date")!;
+    expect(dateAfter.textContent).toBe("21/11");
+    expect(dateBefore.textContent).toBe("20/11");
+    expect(dateAfter.className).not.toBe(dateBefore.className);
+    expect(dateAfter.nextElementSibling?.className).toContain("timeline-time");
+    expect(document.querySelectorAll(".timeline-date-sep")).toHaveLength(2);
   });
 
   it("bug: anotação de lavanderia (tipo novo da Fase 2) aparece no Handover sem quebrar a tela", async () => {
