@@ -261,3 +261,20 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
   :root[data-theme] .profile-list dd { overflow-wrap:break-word }
 }
 :root[data-theme] .filter-search input { border:0!important; background:transparent!important; box-shadow:none!important; min-height:0!important; border-radius:0!important }
+
+/* abas que rolam: esmaece a borda onde há mais abas escondidas */
+:root[data-theme] .tabs[data-more="end"] { -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent) }
+:root[data-theme] .tabs[data-more="start"] { -webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent) }
+:root[data-theme] .tabs[data-more="both"] { -webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent) }
+
+/* tabelas empilhadas no celular (Users): cada linha vira um cartão com rótulos */
+@media (max-width:719px) {
+  :root[data-theme] .table-stack thead { display:none }
+  :root[data-theme] .table-stack, :root[data-theme] .table-stack tbody { display:block }
+  :root[data-theme] .table-stack tr { display:grid; gap:.25rem; padding:.75rem 1rem; border-top:1px solid var(--line) }
+  :root[data-theme] .table-stack tr:first-child { border-top:0 }
+  :root[data-theme] .table-stack td { display:grid; grid-template-columns:6.5rem 1fr; gap:.5rem; padding:0; border:0; align-items:baseline; min-width:0; overflow-wrap:anywhere }
+  :root[data-theme] .table-stack td[data-label]::before { content:attr(data-label); color:var(--ink-3); font-size:.8125rem; font-weight:600 }
+  :root[data-theme] .table-stack td.actions { display:flex; flex-wrap:wrap; gap:.375rem; padding-top:.375rem }
+}
+@media (max-width:719px) { :root[data-theme] .table-stack .person-link { justify-self:start; background:transparent!important; box-shadow:none!important; padding:0!important; min-height:0!important; text-align:left; font-weight:600 } }
