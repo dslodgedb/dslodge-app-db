@@ -149,3 +149,59 @@ describe("Purchases — R20: cancelar, histórico e exportar", () => {
     click.mockRestore();
   });
 });
+
+describe("Purchases — códigos e lista de pedidos (R21)", () => {
+  const ord = (extra: Record<string, unknown>) => ({ id: "o1", order_code: "TSC-202612190250", delivery_date: "2026-12-27", notes: null, status: "placed", created_at: "2026-12-19T02:50:00Z", delivered_at: null, delivered_by: null, cancelled_at: null, cancel_reason: null, delivery_id: null, ...extra });
+  const three = () => [
+    ord({}),
+    ord({ id: "o2", order_code: "TSC-202612101015", delivery_date: "2026-12-18", status: "delivered", delivered_at: "2026-12-18T10:00:00Z" }),
+    ord({ id: "o3", order_code: "TSC-202612051130", delivery_date: "2026-12-11", status: "created" }),
+  ];
+
+  it("cada pedido da lista mostra o código e a data de entrega", async () => {
+    tables.shop_orders = three();
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    const pool = screen.getByRole("listbox", { name: "Order" });
+    const first = within(pool).getAllByRole("option")[0];
+    expect(within(first).getByText("TSC-202612190250")).toBeTruthy();
+    expect(first.textContent).toContain("27/12/2026");
+  });
+
+  it("a lista começa em 'Open' (sem entregues) e 'All' mostra todos", async () => {
+    tables.shop_orders = three();
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    const pool = screen.getByRole("listbox", { name: "Order" });
+    expect(screen.getByRole("button", { name: "Open" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(pool).getAllByRole("option")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(within(pool).getAllByRole("option")).toHaveLength(3);
+  });
+
+  it("buscar pelo código (também sem o hífen) reduz a lista", async () => {
+    tables.shop_orders = three();
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    const pool = screen.getByRole("listbox", { name: "Order" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by order code" }), { target: { value: "tsc2026121010" } });
+    expect(within(pool).getAllByRole("option")).toHaveLength(1);
+    expect(within(pool).getByText("TSC-202612101015")).toBeTruthy();
+  });
+
+  it("o pedido aberto mostra o código no cabeçalho", async () => {
+    tables.shop_orders = three();
+    wrap();
+    const head = await screen.findByRole("heading", { name: /TSC-202612190250/ });
+    expect(head).toBeTruthy();
+  });
+
+  it("só há pedidos entregues: a lista abre em 'All' e o pedido selecionado aparece nela", async () => {
+    tables.shop_orders = [ord({ status: "delivered", delivered_at: "2026-12-27T10:00:00Z" })];
+    wrap();
+    await screen.findByRole("article", { name: "Milk" });
+    const pool = screen.getByRole("listbox", { name: "Order" });
+    expect(within(pool).getAllByRole("option")).toHaveLength(1);
+  });
+});
