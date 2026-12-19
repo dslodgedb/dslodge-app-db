@@ -12,6 +12,7 @@ export function PurchasesPrint() {
   const [params] = useSearchParams();
   const orderId = params.get("order") ?? "";
   const [date, setDate] = useState("");
+  const [code, setCode] = useState("");
   const [items, setItems] = useState<ExportItem[]>([]);
   const [lines, setLines] = useState<ExportLine[] | null>(null);
   useEffect(() => {
@@ -19,11 +20,13 @@ export function PurchasesPrint() {
     void (async () => {
       const [{ data: it }, { data: ord }, { data: ln }] = await Promise.all([
         supabase.from("shop_items").select("id, sort_order, category, name").eq("active", true).order("sort_order"),
-        supabase.from("shop_orders").select("delivery_date").eq("id", orderId),
+        supabase.from("shop_orders").select("delivery_date, order_code").eq("id", orderId),
         supabase.from("shop_order_lines").select("item_id, standard_qty, final_qty, unit_price").eq("order_id", orderId),
       ]);
       setItems((it ?? []) as ExportItem[]);
-      setDate(((ord ?? []) as { delivery_date: string }[])[0]?.delivery_date ?? "");
+      const o = ((ord ?? []) as { delivery_date: string; order_code: string }[])[0];
+      setDate(o?.delivery_date ?? "");
+      setCode(o?.order_code ?? "");
       setLines((ln ?? []) as ExportLine[]);
     })();
   }, [orderId]);
@@ -37,7 +40,7 @@ export function PurchasesPrint() {
   const totals = orderTotals(rows);
   return (
     <div className="print-sheet">
-      <header className="print-header"><div><h1>{t("purchases.printTitle", { date: date ? formatCivilDate(date, locale) : "" })}</h1></div></header>
+      <header className="print-header"><div><h1>{t("purchases.printTitle", { date: date ? formatCivilDate(date, locale) : "" })}</h1>{code && <p className="mono">{code}</p>}</div></header>
       <p className="print-note">{t("purchases.printNote")}</p>
       <table className="print-table">
         <thead><tr><th /><th>{t("purchases.category")}</th><th>{t("purchases.product")}</th><th>{t("purchases.finalQty")}</th><th>{t("purchases.unitPrice")}</th><th>{t("purchases.subtotal")}</th></tr></thead>

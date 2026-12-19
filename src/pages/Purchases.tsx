@@ -18,11 +18,27 @@ import { useToast } from "@/components/Toast";
 
 export type ShopItem = { id: string; sort_order: number; category: string; name: string; default_qty: number; default_action: "buy" | "dont_buy"; tesco_url: string | null; image_path: string | null; version: number };
 export type OrderStatus = "created" | "placed" | "awaiting" | "delivered";
-export type ShopOrder = { id: string; delivery_date: string; notes: string | null; status: OrderStatus; created_at: string; delivered_at: string | null; delivered_by: string | null; cancelled_at: string | null; cancel_reason: string | null; delivery_id: string | null };
+export type ShopOrder = { id: string; order_code: string; delivery_date: string; notes: string | null; status: OrderStatus; created_at: string; delivered_at: string | null; delivered_by: string | null; cancelled_at: string | null; cancel_reason: string | null; delivery_id: string | null };
 export const STATUS_LABEL: Record<OrderStatus, MessageKey> = { created: "purchases.sCreated", placed: "purchases.sPlaced", awaiting: "purchases.sAwaiting", delivered: "purchases.sDelivered" };
 type Unlinked = { id: string; product: string; supplier: string; received_at: string; received_by: string };
 export type ShopLine = { id: string; item_id: string; standard_qty: number; action: LineAction; delta: number; final_qty: number; unit_price: string | null };
 export type LineAction = "standard" | "more" | "less" | "dont";
+
+export type PoolFilter = "open" | "all" | OrderStatus | "cancelled";
+/** Quais pedidos cada filtro da lista mostra. Cancelados só aparecem em "Cancelled". */
+export function inPool(o: Pick<ShopOrder, "status" | "cancelled_at">, f: PoolFilter): boolean {
+  if (f === "cancelled") return !!o.cancelled_at;
+  if (o.cancelled_at) return false;
+  if (f === "all") return true;
+  if (f === "open") return o.status !== "delivered";
+  return o.status === f;
+}
+/** Busca pelo código: ignora maiúsculas, hífens e espaços (tsc2026121010 acha TSC-202612101015). */
+export function matchesCode(o: Pick<ShopOrder, "order_code">, q: string): boolean {
+  const norm = (x: string) => x.toLowerCase().replace(/[\s-]/g, "");
+  const n = norm(q);
+  return n === "" || norm(o.order_code).includes(n);
+}
 
 /** Quantidade final do pedido (mesma regra do banco). */
 export function finalQty(standard: number, action: LineAction, delta: number): number {
@@ -58,12 +74,13 @@ export function Purchases() {
   const [items, setItems] = useState<ShopItem[] | null>(null);
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [orderId, setOrderId] = useState("");
-  const [poolStatus, setPoolStatus] = useState<"all" | OrderStatus | "cancelled">("all");
+  const [poolStatus, setPoolStatus] = useState<PoolFilter>("open");
+  const [poolQuery, setPoolQuery] = useState("");
   const [poolFrom, setPoolFrom] = useState("");
   const [poolTo, setPoolTo] = useState("");
   const pool = useMemo(
-    () => orders.filter((o) => (poolStatus === "cancelled" ? !!o.cancelled_at : !o.cancelled_at && (poolStatus === "all" || o.status === poolStatus)) && (!poolFrom || o.delivery_date >= poolFrom) && (!poolTo || o.delivery_date <= poolTo)),
-    [orders, poolStatus, poolFrom, poolTo],
+    () => orders.filter((o) => inPool(o, poolStatus) && matchesCode(o, poolQuery) && (!poolFrom || o.delivery_date >= poolFrom) && (!poolTo || o.delivery_date <= poolTo)),
+    [orders, poolStatus, poolQuery, poolFrom, poolTo],
   );
   const [lines, setLines] = useState<ShopLine[] | null>(null);
   const [editing, setEditing] = useState<ShopItem | "new" | null>(null);
@@ -75,7 +92,7 @@ export function Purchases() {
   const loadBase = useCallback(async () => {
     const [{ data: it }, { data: or }] = await Promise.all([
       supabase.from("shop_items").select("id, sort_order, category, name, default_qty, default_action, tesco_url, image_path, version").eq("active", true).order("sort_order"),
-      supabase.from("shop_orders").select("id, delivery_date, notes, status, created_at, delivered_at, delivered_by, cancelled_at, cancel_reason, delivery_id").order("delivery_date", { ascending: false }).limit(30),
+      supabase.from("shop_orders").select("id, order_code, delivery_date, notes, status, created_at, delivered_at, delivered_by, cancelled_at, cancel_reason, delivery_id").order("created_at", { ascending: false }).limit(200),
     ]);
     const { data: sup } = await supabase.from("suppliers").select("id").eq("links_order", true);
     const ids = ((sup ?? []) as { id: string }[]).map((s) => s.id);
@@ -86,7 +103,12 @@ export function Purchases() {
     setItems((it ?? []) as ShopItem[]);
     const list = (or ?? []) as ShopOrder[];
     setOrders(list);
-    setOrderId((cur) => (list.some((o) => o.id === cur) ? cur : (list.find((o) => !o.cancelled_at) ?? list[0])?.id ?? ""));
+    setOrderId((cur) => (list.some((o) => o.id === cur) ? cur : (list.find((o) => inPool(o, "open")) ?? list.find((o) => !o.cancelled_at) ?? list[0])?.id ?? ""));
+    // O filtro nunca esconde o pedido que está aberto na tela: sem pedidos em aberto, abre em All (ou Cancelled).
+    setPoolStatus((cur) => {
+      if (list.some((o) => inPool(o, cur))) return cur;
+      return list.some((o) => inPool(o, "all")) ? "all" : "cancelled";
+    });
   }, []);
 
   const loadLines = useCallback(async () => {
@@ -143,10 +165,10 @@ export function Purchases() {
     void loadBase();
   }
 
-  function pickFilter(st: "all" | OrderStatus | "cancelled") {
+  function pickFilter(st: PoolFilter) {
     setPoolStatus(st);
-    const first = orders.find((o) => (st === "cancelled" ? !!o.cancelled_at : !o.cancelled_at && (st === "all" || o.status === st)));
-    if (first && !orders.some((o) => o.id === orderId && (st === "cancelled" ? !!o.cancelled_at : !o.cancelled_at && (st === "all" || o.status === st)))) setOrderId(first.id);
+    const first = orders.find((o) => inPool(o, st));
+    if (first && !orders.some((o) => o.id === orderId && inPool(o, st))) setOrderId(first.id);
   }
 
   async function restore() {
@@ -162,7 +184,7 @@ export function Purchases() {
     if (!order || !items) return;
     const rows = orderRows(items, lines ?? []);
     await downloadOrderXlsx(rows, {
-      title: t("purchases.title"), fileName: `shopping-list-${order.delivery_date}.xlsx`,
+      title: t("purchases.title"), fileName: `${order.order_code}.xlsx`,
       headers: [t("purchases.category"), t("purchases.product"), t("purchases.standardShort"), t("purchases.finalQty"), t("purchases.unitPrice"), t("purchases.subtotal")],
     });
   }
@@ -212,12 +234,13 @@ export function Purchases() {
           <div className="card order-pool" role="region" aria-label={t("purchases.order")}>
             <div className="order-pool-filters">
               <div className="chip-row" role="group" aria-label={t("filters.status")}>
-                {(["all", "created", "placed", "awaiting", "delivered", "cancelled"] as const).map((st) => (
+                {(["open", "all", "created", "placed", "awaiting", "delivered", "cancelled"] as const).map((st) => (
                   <button key={st} type="button" className={`chip${poolStatus === st ? " is-on" : ""}`} aria-pressed={poolStatus === st} onClick={() => pickFilter(st)}>
-                    {st === "all" ? t("app.all") : st === "cancelled" ? t("purchases.sCancelled") : t(STATUS_LABEL[st])}
+                    {st === "open" ? t("purchases.fOpen") : st === "all" ? t("app.all") : st === "cancelled" ? t("purchases.sCancelled") : t(STATUS_LABEL[st])}
                   </button>
                 ))}
               </div>
+              <input type="search" className="order-pool-search" aria-label={t("purchases.searchCode")} placeholder={t("purchases.searchCode")} value={poolQuery} onChange={(e) => setPoolQuery(e.target.value)} />
               <label className="inline">{t("filters.from")}<input type="date" value={poolFrom} onChange={(e) => setPoolFrom(e.target.value)} /></label>
               <label className="inline">{t("filters.to")}<input type="date" value={poolTo} onChange={(e) => setPoolTo(e.target.value)} /></label>
             </div>
@@ -225,8 +248,11 @@ export function Purchases() {
               {pool.map((o) => (
                 <li key={o.id}>
                   <button type="button" role="option" aria-selected={o.id === orderId} className={`order-pool-item${o.id === orderId ? " is-on" : ""}`} onClick={() => setOrderId(o.id)}>
-                    <strong>{formatCivilDate(o.delivery_date, locale)}</strong>
-                    <span className={`tag status-${o.status}`}>{t(STATUS_LABEL[o.status])}</span>
+                    <span className="order-pool-main">
+                      <strong className="mono order-code">{o.order_code}</strong>
+                      <span className="muted small-text">{t("purchases.deliveryOn", { date: formatCivilDate(o.delivery_date, locale) })}</span>
+                    </span>
+                    <span className={`tag status-${o.cancelled_at ? "cancelled" : o.status}`}>{o.cancelled_at ? t("purchases.sCancelled") : t(STATUS_LABEL[o.status])}</span>
                   </button>
                 </li>
               ))}
@@ -235,6 +261,7 @@ export function Purchases() {
           </div>
           {order && (
             <div className="toolbar">
+              <h2 className="section-title order-title"><span className="mono">{order.order_code}</span></h2>
               <label className="inline">
                 {t("purchases.delivery")}
                 <input type="date" value={order.delivery_date} onChange={(e) => e.target.value && void saveOrder({ delivery: e.target.value })} />
@@ -475,7 +502,7 @@ function UnlinkedRow({ d, orders, who, onLink }: { d: Unlinked; orders: ShopOrde
       <span className="inline">
         <select aria-label={t("purchases.linkTo")} value={pick || orders[0]?.id || ""} onChange={(e) => setPick(e.target.value)} disabled={orders.length === 0}>
           {orders.length === 0 && <option value="">{t("purchases.noOpenOrders")}</option>}
-          {orders.map((o) => <option key={o.id} value={o.id}>{formatCivilDate(o.delivery_date, locale)} · {t(STATUS_LABEL[o.status])}</option>)}
+          {orders.map((o) => <option key={o.id} value={o.id}>{o.order_code} · {formatCivilDate(o.delivery_date, locale)} · {t(STATUS_LABEL[o.status])}</option>)}
         </select>
         <button type="button" className="primary small" disabled={!(pick || orders[0]?.id)} onClick={() => onLink(pick || orders[0]!.id)}>{t("purchases.link")}</button>
       </span>
