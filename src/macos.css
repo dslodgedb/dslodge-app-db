@@ -252,3 +252,12 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 
 /* barra inferior (celular): item ativo em retângulo suave, não em pílula */
 @media (max-width:719px) { :root[data-theme] .bottom-nav :is(a,button) { border-radius:10px!important } }
+
+/* auditoria mobile: Daily Tasks, perfil e busca do Audit */
+@media (max-width:719px) {
+  :root[data-theme] .task-item { grid-template-columns:24px 1fr; align-items:start }
+  :root[data-theme] .task-item > .task-actions { grid-column:2; flex-wrap:wrap; justify-content:flex-start }
+  :root[data-theme] .profile-list div { grid-template-columns:1fr; gap:.125rem; padding-bottom:.375rem }
+  :root[data-theme] .profile-list dd { overflow-wrap:break-word }
+}
+:root[data-theme] .filter-search input { border:0!important; background:transparent!important; box-shadow:none!important; min-height:0!important; border-radius:0!important }
