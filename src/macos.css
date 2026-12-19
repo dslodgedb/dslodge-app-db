@@ -125,3 +125,94 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 .order-pool-item.is-on::after { content:"";position:absolute;left:5px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--hc) }
 :root[data-theme="dark"] .order-pool-item.is-on { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 18%,var(--surface-2))!important }
 .order-pool-filters label.inline input[type="date"] { width:10.5rem }
+
+/* =====================  macOS · passo 2: estilo de aplicativo nativo  ===================== */
+
+/* ---- barra de título unificada: 52px, divisória fina, título da janela em destaque ---- */
+:root[data-theme] .topbar { min-height:52px;box-shadow:0 .5px 0 var(--line-strong)!important;border-bottom:0!important }
+:root[data-theme] .house-chip { border-radius:8px!important;min-height:30px;font-size:.875rem }
+:root[data-theme] .house-dot { box-shadow:none }
+
+/* ---- menu lateral = "source list" do Finder: seção em cinza pequeno, item com ícone colorido, seleção sólida ---- */
+:root[data-theme] .sidebar { padding-top:.75rem }
+:root[data-theme] .sidebar .nav-group-title,:root[data-theme] .sidebar .nav-group-toggle { font-size:.6875rem!important;font-weight:600!important;color:var(--ink-3)!important;text-transform:uppercase;letter-spacing:.04em }
+:root[data-theme] .sidebar .nav-item { border-radius:6px!important;min-height:30px;padding-block:0;gap:.5rem;color:var(--ink) }
+:root[data-theme] .sidebar .nav-item svg { color:var(--hc);width:17px!important;height:17px!important }
+:root[data-theme] .sidebar .nav-item.active { background:var(--hc)!important;color:#fff!important;font-weight:550;box-shadow:inset 0 .5px 0 rgb(255 255 255 / 22%),0 1px 2px rgb(0 0 0 / 18%)!important }
+:root[data-theme] .sidebar .nav-item.active svg,:root[data-theme="dark"] .sidebar .nav-item.active svg,:root[data-theme="light"] .sidebar .nav-item.active svg { color:#fff!important }
+:root[data-theme="dark"] .sidebar .nav-item.active { background:var(--hc)!important;color:#fff!important }
+:root[data-theme] .sidebar .nav-item.active .nav-badge { background:rgb(255 255 255 / 28%);color:#fff }
+.nav-badge { min-width:18px;height:18px;padding:0 5px;font-size:.6875rem;font-weight:600;background:rgb(120 120 128 / 18%);color:var(--ink-2);display:inline-grid;place-items:center }
+.nav-badge.is-alert,.sidebar .nav-badge[data-alert] { background:var(--danger);color:#fff }
+
+/* ---- grupos "inset" como em Ajustes do Sistema: cartão com divisórias internas ---- */
+:root[data-theme] :is(.card,.dash-card,.table) { box-shadow:0 0 0 .5px var(--line-strong),0 1px 2px rgb(0 0 0 / 4%)!important }
+:root[data-theme="dark"] :is(.card,.dash-card,.table) { box-shadow:0 0 0 .5px var(--line-strong)!important }
+.item-list > li,.switch-row { border-color:var(--line) }
+.section-title { font-size:.75rem;font-weight:600;color:var(--ink-3);text-transform:none;letter-spacing:0;margin:1.25rem 0 .5rem .25rem }
+
+/* ---- botões: realce superior de 1px (luz de cima), pressionado mais escuro ---- */
+:root[data-theme="light"] :is(button:not([class]),button.small,button.filter-more,a.button-link:not(.primary),button.ghost) { background-image:linear-gradient(#fff,#fafafa)!important }
+:root[data-theme] :is(button.primary,a.button-link.primary) { background-image:linear-gradient(rgb(255 255 255 / 16%),rgb(255 255 255 / 0%))!important;box-shadow:inset 0 .5px 0 rgb(255 255 255 / 28%),0 .5px 1px rgb(0 0 0 / 28%)!important }
+:root[data-theme] button.danger { background-image:linear-gradient(rgb(255 255 255 / 14%),rgb(255 255 255 / 0%))!important }
+:root[data-theme] button:disabled,:root[data-theme] a.button-link[aria-disabled="true"] { opacity:.45;box-shadow:none!important }
+
+/* ---- caixas de seleção, botões de opção e pop-ups ao estilo do sistema ---- */
+:root[data-theme] input[type="checkbox"]:not([role="switch"]),:root[data-theme] input[type="radio"] { appearance:none;-webkit-appearance:none;width:18px;height:18px;min-height:18px;flex:none;margin:0;cursor:pointer;
+  background:var(--surface)!important;box-shadow:0 0 0 .5px var(--line-strong),inset 0 .5px 1px rgb(0 0 0 / 8%)!important;display:inline-grid;place-items:center;transition:background-color 120ms,box-shadow 120ms }
+:root[data-theme] input[type="checkbox"]:not([role="switch"]) { border-radius:5px!important }
+:root[data-theme] input[type="radio"] { border-radius:999px!important }
+:root[data-theme] input[type="checkbox"]:not([role="switch"]):checked,:root[data-theme] input[type="radio"]:checked { background:var(--hc)!important;box-shadow:0 .5px 1px rgb(0 0 0 / 25%)!important }
+:root[data-theme] input[type="checkbox"]:not([role="switch"]):checked::after { content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg) }
+:root[data-theme] input[type="radio"]:checked::after { content:"";width:6px;height:6px;border-radius:999px;background:#fff }
+:root[data-theme] select { appearance:none;-webkit-appearance:none;padding-right:1.75rem;background-repeat:no-repeat;background-position:right .5rem center;background-size:12px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236e6e73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 1.5l3 3M3 7.5l3 3 3-3'/%3E%3C/svg%3E") }
+/* interruptor (switch) com a proporção do macOS */
+.switch-row input[role="switch"] { width:2.5rem!important;height:1.5rem!important;border:0!important;background:rgb(120 120 128 / 32%)!important }
+.switch-row input[role="switch"]:checked { background:var(--ok)!important }
+.switch-row input[role="switch"]::after { top:2px!important;left:2px!important;width:1.25rem!important;height:1.25rem!important }
+.switch-row input[role="switch"]:checked::after { transform:translateX(1rem)!important }
+
+/* ---- tabelas: cabeçalho discreto, linhas de 36px, seleção/hover em faixa arredondada ---- */
+:root[data-theme] .table { overflow:hidden }
+.table th { height:30px;font-size:.6875rem;text-transform:none;letter-spacing:.01em;border-bottom:1px solid var(--line-strong) }
+.table td { height:36px }
+.table tbody tr:nth-child(even) td { background:color-mix(in srgb,var(--surface-2) 40%,transparent) }
+.table tbody tr:hover td { background:color-mix(in srgb,var(--hc) 9%,transparent)!important }
+
+/* ---- avisos (toast) como notificação do macOS: vidro, cantos 14, ícone à esquerda ---- */
+.toasts { bottom:calc(84px + env(safe-area-inset-bottom)) }
+@media (min-width:720px) { .toasts { left:auto;right:1.25rem;top:4rem;bottom:auto;transform:none;justify-items:end } }
+:root[data-theme] .toast { border-radius:14px;background:rgb(246 246 248 / 82%)!important;color:var(--ink)!important;-webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px);
+  box-shadow:0 8px 30px rgb(0 0 0 / 18%),0 0 0 .5px rgb(0 0 0 / 12%)!important;padding:.75rem 1rem;font-weight:500 }
+:root[data-theme="dark"] .toast { background:rgb(58 58 60 / 82%)!important }
+:root[data-theme] .toast-error { background:rgb(255 235 233 / 90%)!important;color:#b42318!important }
+:root[data-theme="dark"] .toast-error { background:rgb(90 30 28 / 90%)!important;color:#ffb4ac!important }
+.toast-icon,.toast-success .toast-icon { color:#fff }
+.toast-info .toast-icon { background:var(--hc) }
+.toast-error .toast-icon { background:var(--danger) }
+
+/* ---- teclas, dicas e popovers ---- */
+kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1px 1px rgb(0 0 0 / 10%);background:var(--surface);font-family:var(--font-ui) }
+.user-menu-pop { border-radius:12px;background:rgb(250 250 252 / 86%) }
+:root[data-theme="dark"] .user-menu-pop { background:rgb(44 44 46 / 88%) }
+.user-menu-pop,.period-pop { -webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px) }
+
+/* ---- sheets: título centralizado, botão padrão à direita, ação de fechar discreta ---- */
+.dialog-header { padding:1.125rem 1.25rem .5rem }
+.dialog-header h2 { font-size:1rem;font-weight:650 }
+.dialog-body { padding:.25rem 1.25rem 1rem }
+.dialog-footer { padding:.875rem 1.25rem;gap:.625rem;background:color-mix(in srgb,var(--surface-2) 50%,transparent);border-radius:0 0 var(--r-sheet) var(--r-sheet) }
+.dialog-footer button { min-width:5.5rem }
+
+/* ---- movimento: mola curta nos controles; nada piscando ---- */
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-theme] :is(button,a.button-link,.nav-item,.order-pool-item,.chip) { transition:background-color 140ms var(--mac-spring),box-shadow 140ms var(--mac-spring),transform 140ms var(--mac-spring),filter 140ms }
+}
+
+/* ---- escuro: seleção do menu e botão principal com contraste (cor da casa é clara no escuro) ---- */
+:root[data-theme="dark"] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 30%,transparent)!important;color:var(--hc-vivid,var(--hc))!important;box-shadow:inset 0 .5px 0 rgb(255 255 255 / 10%)!important }
+:root[data-theme="dark"] .sidebar .nav-item.active svg { color:var(--hc-vivid,var(--hc))!important }
+:root[data-theme="dark"] .sidebar .nav-item.active .nav-badge { background:rgb(255 255 255 / 16%);color:inherit }
+:root[data-theme="dark"] :is(button.primary,a.button-link.primary) { color:#1c1c1e!important }
+:root[data-theme="dark"] .today-head button.primary { color:var(--hc)!important }
