@@ -999,6 +999,9 @@ const enIE = {
     unknown: "Notice",
   },
   purchases: {
+    fOpen: "Open",
+    searchCode: "Search by order code",
+    deliveryOn: "Delivery {date}",
     sCreated: "Created",
     sPlaced: "Placed",
     sAwaiting: "Awaiting Delivery",

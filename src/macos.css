@@ -255,7 +255,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 
 /* auditoria mobile: Daily Tasks, perfil e busca do Audit */
 @media (max-width:719px) {
-  :root[data-theme] .task-item { grid-template-columns:24px 1fr; align-items:start }
+  :root[data-theme] .task-item:has(> .task-actions) { grid-template-columns:24px 1fr; align-items:start }
   :root[data-theme] .task-item > .task-actions { grid-column:2; flex-wrap:wrap; justify-content:flex-start }
   :root[data-theme] .profile-list div { grid-template-columns:1fr; gap:.125rem; padding-bottom:.375rem }
   :root[data-theme] .profile-list dd { overflow-wrap:break-word }
@@ -278,3 +278,24 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
   :root[data-theme] .table-stack td.actions { display:flex; flex-wrap:wrap; gap:.375rem; padding-top:.375rem }
 }
 @media (max-width:719px) { :root[data-theme] .table-stack .person-link { justify-self:start; background:transparent!important; box-shadow:none!important; padding:0!important; min-height:0!important; text-align:left; font-weight:600 } }
+
+/* R21: lista de pedidos com código (TSC-AAAAMMDDHHMM) em duas linhas, busca por código */
+.order-pool-list { grid-template-columns:repeat(auto-fill,minmax(min(20.5rem,100%),1fr)) }
+:root[data-theme] .order-pool-item { min-height:56px; justify-content:space-between; gap:.75rem }
+.order-pool-main { display:grid; gap:1px; min-width:0; text-align:left }
+.order-pool-item .order-code { font-size:.875rem; letter-spacing:.01em }
+.order-pool-item .order-pool-main .small-text { font-size:.75rem; line-height:1.2 }
+.order-pool-item.is-on::after { top:14px; bottom:14px }
+:root[data-theme] .order-pool-search { min-width:14rem; flex:1 1 14rem; max-width:20rem }
+.order-title { margin:0; font-size:1rem }
+.order-title .mono { padding:.15rem .5rem; border-radius:6px; background:var(--surface-2); letter-spacing:.02em }
+
+/* Nenhum texto sobreposto: se código e status não couberem lado a lado, o status desce para a linha de baixo */
+:root[data-theme] .order-pool-item { height:auto; flex-wrap:wrap; align-content:center; row-gap:.125rem; padding-top:.5rem; padding-bottom:.5rem }
+.order-pool-main { flex:1 1 auto; min-width:0 }
+.order-pool-item .order-code { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100% }
+:root[data-theme] .order-pool-item .tag { margin-left:auto }
+
+/* Audit (celular): cada linha é um cartão de altura própria, o texto nunca passa para a célula de baixo */
+@media (max-width:719px) { :root[data-theme] .audit-table tr:not(.audit-detail) { align-content:start; height:auto; grid-auto-rows:min-content } }
+@media (max-width:719px) { :root[data-theme] .audit-table td { height:auto!important; min-height:0!important; line-height:1.4 } }
