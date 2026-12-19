@@ -43,13 +43,13 @@ describe("Revisão do Seen 30 min antes do fim do turno", () => {
     renderAt("2026-12-10T18:40:00Z");
     expect(await screen.findByText(/2 residents not seen yet/, {}, { timeout: 5000 })).toBeTruthy();
     expect(rpc).toHaveBeenCalledWith("seen_for_day", { p_lodge: "a", p_day: "2026-12-10" });
-    expect(screen.getByRole("link", { name: "Review Seen" }).getAttribute("href")).toBe("/sheet?view=seen&shift=day");
+    expect((await screen.findByRole("link", { name: "Review Seen" }, { timeout: 5000 })).getAttribute("href")).toBe("/sheet?view=seen&shift=day");
   });
   it("às 06:40 revisa o turno Night do dia operacional anterior", async () => {
     renderAt("2026-12-11T06:40:00Z");
     expect(await screen.findByText(/3 residents not seen yet/, {}, { timeout: 5000 })).toBeTruthy();
     expect(rpc).toHaveBeenCalledWith("seen_for_day", { p_lodge: "a", p_day: "2026-12-10" });
-    expect(screen.getByRole("link", { name: "Review Seen" }).getAttribute("href")).toBe("/sheet?view=seen&shift=night");
+    expect((await screen.findByRole("link", { name: "Review Seen" }, { timeout: 5000 })).getAttribute("href")).toBe("/sheet?view=seen&shift=night");
   });
   it("Later fecha e não reabre logo em seguida", async () => {
     renderAt("2026-12-10T18:40:00Z");
