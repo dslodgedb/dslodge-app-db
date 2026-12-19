@@ -216,3 +216,39 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme="dark"] .sidebar .nav-item.active .nav-badge { background:rgb(255 255 255 / 16%);color:inherit }
 :root[data-theme="dark"] :is(button.primary,a.button-link.primary) { color:#1c1c1e!important }
 :root[data-theme="dark"] .today-head button.primary { color:var(--hc)!important }
+
+/* =====================  macOS · sistema único de botões  =====================
+   Regra: controles isolados = 8px · trilho segmentado = 9px com polegar de 7px (trilho − 2px de respiro) · etiquetas = 6px ·
+   badges de contagem e avatares = círculo · botões de ícone = quadrado arredondado de 8px. Nada de pílula em botão. */
+:root { --ctl-r:9px;--ctl-thumb-r:7px;--ctl-pad:2px;--ctl-h:30px;--ctl-h-sm:26px }
+@media (pointer:coarse) { :root { --ctl-h:36px;--ctl-h-sm:32px } }
+
+/* trilhos segmentados: abas, segmentado, período (7d/14d…), alternador de casa */
+:root[data-theme] :is(.tabs,.segmented,.period-filter,.house-toggle) { border-radius:var(--ctl-r)!important;padding:var(--ctl-pad)!important;gap:2px;box-shadow:none!important;background:rgb(120 120 128 / 14%) }
+:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { border-radius:var(--ctl-thumb-r)!important }
+:root[data-theme] .house-toggle { min-height:0 }
+:root[data-theme] :is(.tab,.segmented button,.period-filter > button,.house-toggle-opt,.house-toggle-option) { border-radius:var(--ctl-thumb-r)!important;min-height:var(--ctl-h);font-size:.875rem }
+:root[data-theme] .tabs-sm .tab { min-height:var(--ctl-h-sm) }
+:root[data-theme] .period-filter > button { padding:0 .75rem }
+:root[data-theme] :is(.segmented button.selected,.period-filter > button.selected) { background:var(--surface)!important;background-image:none!important;color:var(--ink)!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
+:root[data-theme="dark"] :is(.segmented button.selected,.period-filter > button.selected) { background:#636366!important }
+
+/* botões de ação, filtros e pessoas */
+:root[data-theme] :is(.topbar-right button.link-button,.person-chip,.filter-chip,.filter-search,button.chip,.chip,.post-chip,.round-chip,.house-option) { border-radius:8px!important }
+:root[data-theme] .filter-chip { padding:0 .25rem 0 .625rem }
+:root[data-theme] .filter-search { border-radius:8px!important }
+.report-code,.shift-fn { border-radius:6px!important }
+
+/* botões só de ícone: quadrado arredondado (como a barra de ferramentas do macOS) */
+:root[data-theme] :is(.icon-btn,.theme-toggle,.bell-link,.dash-all,.dash-toggle,.rail-toggle,.pending-go,.icon-button) { border-radius:8px!important }
+.nav-chevron { border-radius:6px!important;background:transparent!important }
+:root[data-theme] .chip-x,:root[data-theme] .filter-chip button { border-radius:6px!important }
+.bell-dot { border-radius:999px }
+
+/* alturas iguais entre botão, campo e seletor na mesma linha */
+:root[data-theme] :is(button:not(.small):not(.tab):not(.chip):not(.icon-btn):not(.theme-toggle):not(.user-menu-btn):not(.nav-item):not(.person-chip):not(.filter-more):not(.link-button),a.button-link) { min-height:36px }
+:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([role="switch"]),select) { min-height:36px }
+@media (pointer:coarse) { :root[data-theme] :is(button,a.button-link,input:not([type="checkbox"]):not([type="radio"]),select):not(.small):not(.icon-btn):not(.chip-x) { min-height:44px } }
+
+/* barra inferior (celular): item ativo em retângulo suave, não em pílula */
+@media (max-width:719px) { :root[data-theme] .bottom-nav :is(a,button) { border-radius:10px!important } }
