@@ -36,6 +36,7 @@ const Residents = page(() => import("@/pages/Residents"), "Residents");
 const Today = page(() => import("@/pages/Today"), "Today");
 const Users = page(() => import("@/pages/Users"), "Users");
 const Hours = page(() => import("@/pages/Hours"), "Hours");
+const PriceHistory = page(() => import("@/pages/PriceHistory"), "PriceHistory");
 const Purchases = page(() => import("@/pages/Purchases"), "Purchases");
 const Reports = page(() => import("@/pages/Reports"), "Reports");
 const Rota = page(() => import("@/pages/Rota"), "Rota");
@@ -122,6 +123,7 @@ function Gate() {
         <Route path="continuity" element={<Continuity />} />
         {isManagement && <Route path="rota" element={<Rota />} />}
         {isManagement && <Route path="purchases" element={<Purchases />} />}
+        {isManagement && <Route path="price-history" element={<PriceHistory />} />}
         {isManagement && <Route path="hours" element={<Hours />} />}
         <Route path="vacations" element={<Vacations />} />
         {isManagement && <Route path="reports" element={<Reports />} />}

@@ -5,7 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-do
 import { transitionKind, type TransitionKind } from "@/lib/transition";
 import {
   BedDouble, Layers, Settings2, ListChecks, ClipboardCheck, Eye, History, House, LayoutGrid, NotebookPen, Plane, ScrollText,
-  Bell, Search, PanelLeftClose, PanelLeftOpen, CalendarDays, FileText, ChartColumn, ChevronDown, ShieldAlert, ShoppingCart, Timer, TreePalm, Shirt, Thermometer, Truck, UserX, Users, UtensilsCrossed, Wrench,
+  Bell, Search, PanelLeftClose, PanelLeftOpen, CalendarDays, FileText, ChartColumn, ChevronDown, ShieldAlert, ShoppingCart, Timer, TrendingUp, TreePalm, Shirt, Thermometer, Truck, UserX, Users, UtensilsCrossed, Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -74,6 +74,7 @@ export const GROUPS: Group[] = [
     items: [
       { to: "/rota", label: "nav.rota", icon: CalendarDays, managementOnly: true },
       { to: "/purchases", label: "nav.purchases", icon: ShoppingCart, managementOnly: true },
+      { to: "/price-history", label: "nav.priceHistory", icon: TrendingUp, managementOnly: true },
       { to: "/hours", label: "nav.hours", icon: Timer, managementOnly: true },
       { to: "/vacations", label: "nav.vacations", icon: TreePalm },
       { to: "/reports", label: "nav.reports", icon: ChartColumn, managementOnly: true },

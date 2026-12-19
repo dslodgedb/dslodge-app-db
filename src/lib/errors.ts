@@ -118,6 +118,13 @@ const RULES: Array<[RegExp, MessageKey]> = [
   [/lodge_required/, "errors.lodgeRequired"],
   [/role_cannot_take_office/, "errors.roleCannotTakeOffice"],
   [/role_cannot_take_float/, "errors.roleCannotTakeFloat"],
+  [/total_mismatch/, "errors.totalMismatch"],
+  [/duplicate_reference/, "errors.duplicateReference"],
+  [/already_voided/, "errors.alreadyVoided"],
+  [/refunds_exist/, "errors.refundsExist"],
+  [/refund_exceeds/, "errors.refundExceeds"],
+  [/import_closed/, "errors.importClosed"],
+  [/invalid_purchase|invalid_refund/, "errors.invalidPurchase"],
   [/JWT expired|refresh_token/i, "errors.sessionEnded"],
   [/Failed to fetch|NetworkError|network/i, "errors.network"],
 ];
