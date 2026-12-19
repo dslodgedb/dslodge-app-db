@@ -103,3 +103,11 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
   :root[data-theme] :is(input[type="date"],input[type="time"],input[type="datetime-local"]) { width:100%;min-width:0;max-width:100% }
   :root[data-theme] .toolbar input[type="date"],:root[data-theme] .inline input[type="date"] { width:auto;min-width:10.5rem }
 }
+
+/* ---- Purchases: lista de pedidos — data e status em uma linha, sem cortar ---- */
+.order-pool-list { grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)) }
+:root[data-theme] .order-pool-item { border-radius:10px!important;min-height:44px;padding:0 .875rem;white-space:nowrap;outline:none }
+.order-pool-item strong { white-space:nowrap;font-weight:600;font-size:.9375rem }
+.order-pool-item .tag { white-space:nowrap;flex:none }
+:root[data-theme] .order-pool-item.is-on { background:var(--hc-soft)!important;box-shadow:0 0 0 1.5px var(--hc)!important }
+.order-pool-filters label.inline input[type="date"] { width:10.5rem }
