@@ -24,6 +24,8 @@ end $$;
 create trigger shop_orders_set_code before insert on public.shop_orders for each row execute function public.shop_order_set_code();
 
 -- Pedidos que já existem ganham o código a partir da própria data de criação (do mais antigo ao mais novo).
+-- As travas de usuário ficam desligadas só aqui: pedido cancelado não aceita UPDATE e o preenchimento não deve poluir o Audit.
+alter table public.shop_orders disable trigger user;
 do $$
 declare r record; v_base text; v_code text; v_n integer;
 begin
@@ -36,6 +38,8 @@ begin
     update public.shop_orders set order_code = v_code where id = r.id;
   end loop;
 end $$;
+
+alter table public.shop_orders enable trigger user;
 
 alter table public.shop_orders alter column order_code set not null;
 create unique index shop_orders_order_code_key on public.shop_orders (order_code);
