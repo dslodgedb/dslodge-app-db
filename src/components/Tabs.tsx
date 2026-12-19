@@ -20,6 +20,17 @@ export function Tabs({
   const listRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
 
+  /** Marca no elemento se há abas escondidas antes/depois (a faixa rola em telas estreitas). */
+  const updateMore = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const hiddenStart = list.scrollLeft > 2;
+    const hiddenEnd = list.scrollLeft + list.clientWidth < list.scrollWidth - 2;
+    const more = hiddenStart && hiddenEnd ? "both" : hiddenEnd ? "end" : hiddenStart ? "start" : "";
+    if (more) list.setAttribute("data-more", more);
+    else list.removeAttribute("data-more");
+  };
+
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -32,6 +43,7 @@ export function Tabs({
         if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left - 8);
         else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth + 8;
       }
+      updateMore();
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -49,7 +61,7 @@ export function Tabs({
   }
 
   return (
-    <div ref={listRef} className={`tabs tabs-${size}`} role="tablist" aria-label={label}>
+    <div ref={listRef} className={`tabs tabs-${size}`} role="tablist" aria-label={label} onScroll={updateMore}>
       <span
         className="tabs-indicator"
         aria-hidden="true"

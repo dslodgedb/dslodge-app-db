@@ -109,7 +109,7 @@ export function Users() {
         </Notice>
       )}
 
-      <table className="table">
+      <table className="table table-stack">
         <thead>
           <tr>
             <th>{t("users.name")}</th>
@@ -123,14 +123,14 @@ export function Users() {
         <tbody>
           {list.filter((s) => s.active === showActive && (group === "accounts" ? !!s.user_id : s.role !== "station")).map((s) => (
             <tr key={s.id} className={s.active ? "" : "row-inactive"}>
-              <td>
+              <td data-label={t("users.name")}>
                 {s.role === "station" ? <strong>{s.full_name}</strong> : <button type="button" className="link-button person-link" onClick={() => setPerson(s)}>{s.full_name}</button>}
                 {s.display_name && <span className="muted"> ({s.display_name})</span>}
               </td>
-              <td>{t(`users.roles.${s.role}`)}</td>
-              <td>{s.user_id ? s.email : <span className="muted">{t("users.noLogin")}</span>}</td>
-              <td>{s.role === "station" ? lodgeName(s.home_lodge_id) : <span className="muted">{t("users.bothHouses")}</span>}</td>
-              <td>{s.active ? t("users.active") : `${t("users.inactive")} ${s.deactivated_at ? formatDate(s.deactivated_at, locale) : ""}`}</td>
+              <td data-label={t("users.role")}>{t(`users.roles.${s.role}`)}</td>
+              <td data-label={t("users.email")}>{s.user_id ? s.email : <span className="muted">{t("users.noLogin")}</span>}</td>
+              <td data-label={t("users.homeLodge")}>{s.role === "station" ? lodgeName(s.home_lodge_id) : <span className="muted">{t("users.bothHouses")}</span>}</td>
+              <td data-label={t("users.status")}>{s.active ? t("users.active") : `${t("users.inactive")} ${s.deactivated_at ? formatDate(s.deactivated_at, locale) : ""}`}</td>
               <td className="actions">
                 {s.role !== "developer" && s.id !== me?.id && (
                   <>
