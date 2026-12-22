@@ -70,7 +70,7 @@ export function PriceHistory() {
         <p className="empty">{t("priceHistory.empty")}</p>
       ) : (
         <>
-          <div className="filter-search"><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("priceHistory.search")} aria-label={t("priceHistory.search")} /></div>
+          <div style={{ maxWidth: "24rem" }}><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("priceHistory.search")} aria-label={t("priceHistory.search")} /></div>
           <table className="table table-stack">
             <thead><tr><th>{t("priceHistory.product")}</th><th>{t("priceHistory.pack")}</th><th>{t("priceHistory.lastPaid")}</th><th>{t("priceHistory.average")}</th><th>{t("priceHistory.change")}</th><th>{t("priceHistory.purchases")}</th></tr></thead>
             <tbody>
@@ -98,9 +98,9 @@ export function PriceHistory() {
       )}
 
       <h2>{t("priceHistory.recent")}</h2>
-      <ul className="plain-list">
+      <ul className="plain-list" style={{ listStyle: "none", padding: 0, maxWidth: "40rem" }}>
         {purchases.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
             <span>{formatCivilDate(p.purchased_on, locale)} · {p.external_ref ?? "–"} · r{p.revision}{p.status === "voided" ? ` · ${t("priceHistory.voided")}` : ""}</span>
             {p.status === "confirmed" && <button className="ghost" onClick={() => setVoiding(p)}><Ban size={14} aria-hidden="true" /> {t("priceHistory.void")}</button>}
           </li>
