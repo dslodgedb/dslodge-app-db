@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Ban } from "lucide-react";
-import { useI18n } from "@/i18n";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Ban, Trash2 } from "lucide-react";
+import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { Dialog, DialogCancel } from "@/components/Dialog";
@@ -8,9 +8,15 @@ import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { formatCivilDate } from "@/lib/time";
-import { effectiveUnitCents, formatCents, lastPaid, parseEuroToCents, reconcile, seriesKey, validateDraft, variationPct, weightedAverageCents, type PricePoint } from "@/lib/priceMath";
+import { effectiveUnitCents, formatCents, lastPaid, parseEuroToCents, seriesKey, variationPct, weightedAverageCents, type PricePoint } from "@/lib/priceMath";
+import { draftHash, draftToForm, emptyForm, emptyRow, formToPayload, parseReceiptDraft, type CapturedDraft, type FormRow, type PurchaseForm } from "@/lib/receiptDraft";
 
-type Item = { id: string; name: string; category: string };
+type Item = { id: string; name: string; category: string; tesco_url: string | null };
+type Import = { id: string; status: string; draft: unknown; created_at: string };
+/** Compra em edição: digitada (importId null) ou vinda de um rascunho. */
+type Editing = { draft: CapturedDraft | null; importId: string | null };
+
+const WARNING: Record<string, MessageKey> = { quantity_unclear: "priceHistory.wQuantity", price_unclear: "priceHistory.wPrice", discount_seen: "priceHistory.wDiscount", substitute: "priceHistory.wSubstitute", unavailable: "priceHistory.wUnavailable" };
 type Row = { line_id: string; purchase_id: string; purchased_on: string; supplier_code: string; currency: string; item_id: string | null; description: string; pack_label: string | null; price_basis: string; quantity: number; net_cents: number; created_at: string; external_ref: string | null };
 type Purchase = { id: string; purchased_on: string; external_ref: string | null; status: string; revision: number; confirmation_basis: string; document_total_cents: number | null };
 
@@ -25,20 +31,58 @@ export function PriceHistory() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState("");
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState<Editing | null>(null);
+  const [drafts, setDrafts] = useState<{ id: string; created_at: string; draft: CapturedDraft }[]>([]);
   const [voiding, setVoiding] = useState<Purchase | null>(null);
 
   const load = useCallback(async () => {
-    const [it, h, p] = await Promise.all([
-      supabase.from("shop_items").select("id, name, category").eq("active", true).order("sort_order"),
+    const [it, h, p, im] = await Promise.all([
+      supabase.from("shop_items").select("id, name, category, tesco_url").eq("active", true).order("sort_order"),
       supabase.from("shop_price_history").select("line_id, purchase_id, purchased_on, supplier_code, currency, item_id, description, pack_label, price_basis, quantity, net_cents, created_at, external_ref").order("purchased_on").limit(5000),
       supabase.from("shop_purchases").select("id, purchased_on, external_ref, status, revision, confirmation_basis, document_total_cents").order("purchased_on", { ascending: false }).limit(50),
+      supabase.from("receipt_imports").select("id, status, draft, created_at").in("status", ["draft_ready", "needs_review"]).order("created_at", { ascending: false }).limit(20),
     ]);
     setItems((it.data ?? []) as Item[]);
     setRows((h.data ?? []) as Row[]);
     setPurchases((p.data ?? []) as Purchase[]);
+    setDrafts(((im.data ?? []) as Import[]).flatMap((i) => { const draft = parseReceiptDraft(i.draft); return draft ? [{ id: i.id, created_at: i.created_at, draft }] : []; }));
   }, []);
   useEffect(() => void load(), [load]);
+
+  // Rascunho vindo da extensão do navegador (src/extension/tesco). Só vira compra se a pessoa confirmar.
+  const receive = useRef<(id: string, draft: CapturedDraft) => Promise<void>>();
+  receive.current = async (id, draft) => {
+    const { data, error } = await supabase.rpc("save_receipt_import", { p_supplier: "TSC", p_hash: await draftHash(draft), p_source: "tesco_page", p_file_ref: null, p_draft: draft });
+    if (error) return toast.error(t(errorKey(error)));
+    window.postMessage({ type: "dslodge:receipt-ack", id }, window.location.origin);
+    const { data: found } = await supabase.from("receipt_imports").select("id, status").eq("id", data as string).limit(1);
+    const status = (found as { status: string }[] | null)?.[0]?.status;
+    if (status === "confirmed") return toast.info(t("priceHistory.already"));
+    // Um rascunho descartado não reabre: a compra segue sem vínculo com ele.
+    setRecording({ draft, importId: status === "rejected" ? null : (data as string) });
+    void load();
+  };
+  const ready = rows !== null;
+  useEffect(() => {
+    if (!ready) return; // o catálogo precisa estar carregado para casar os produtos
+    const seen = new Set<string>();
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window || e.origin !== window.location.origin || e.data?.type !== "dslodge:receipt-draft") return;
+      const id: unknown = e.data.id, draft = parseReceiptDraft(e.data.draft);
+      if (typeof id !== "string" || !draft || seen.has(id)) return;
+      seen.add(id);
+      void receive.current?.(id, draft);
+    };
+    window.addEventListener("message", onMessage);
+    window.postMessage({ type: "dslodge:receipt-request" }, window.location.origin);
+    return () => window.removeEventListener("message", onMessage);
+  }, [ready]);
+
+  async function discard(id: string) {
+    const { error } = await supabase.rpc("discard_receipt_import", { p_id: id });
+    if (error) return toast.error(t(errorKey(error)));
+    void load();
+  }
 
   const series = useMemo(() => {
     const m = new Map<string, { key: string; name: string; pack: string; points: PricePoint[] }>();
@@ -63,8 +107,26 @@ export function PriceHistory() {
           <h1>{t("priceHistory.title")}</h1>
           <p className="hint">{t("priceHistory.hint")}</p>
         </div>
-        <button className="primary" onClick={() => setRecording(true)}><Plus size={16} aria-hidden="true" /> {t("priceHistory.record")}</button>
+        <button className="primary" onClick={() => setRecording({ draft: null, importId: null })}><Plus size={16} aria-hidden="true" /> {t("priceHistory.record")}</button>
       </header>
+
+      {drafts.length > 0 && (
+        <div className="card">
+          <h2>{t("priceHistory.toReview")}</h2>
+          <p className="hint">{t("priceHistory.toReviewHint")}</p>
+          <ul className="plain-list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {drafts.map((d) => (
+              <li key={d.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+                <span>{d.draft.purchased_on ? formatCivilDate(d.draft.purchased_on, locale) : t("priceHistory.noDate")} · {d.draft.external_ref ?? "–"} · {t("priceHistory.nProducts", { n: d.draft.lines.length })}</span>
+                <span style={{ display: "flex", gap: 8 }}>
+                  <button className="ghost" onClick={() => void discard(d.id)}>{t("priceHistory.discard")}</button>
+                  <button className="primary" onClick={() => setRecording({ draft: d.draft, importId: d.id })}>{t("priceHistory.review")}</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {rows === null ? <Skeleton rows={6} label={t("app.loading")} /> : series.length === 0 ? (
         <p className="empty">{t("priceHistory.empty")}</p>
@@ -107,7 +169,7 @@ export function PriceHistory() {
         ))}
       </ul>
 
-      {recording && <RecordDialog items={items} onClose={() => setRecording(false)} onDone={() => { setRecording(false); toast.success(t("priceHistory.saved")); void load(); }} />}
+      {recording && <RecordDialog key={recording.importId ?? "new"} items={items} editing={recording} onClose={() => setRecording(null)} onDone={(duplicate) => { setRecording(null); if (duplicate) toast.info(t("priceHistory.already")); else toast.success(t("priceHistory.saved")); void load(); }} />}
       {voiding && <VoidDialog purchase={voiding} onClose={() => setVoiding(null)} onDone={() => { setVoiding(null); void load(); }} />}
     </section>
   );
@@ -136,74 +198,73 @@ function Detail({ name, pack, points }: { name: string; pack: string; points: Pr
   );
 }
 
-type DraftRow = { item_id: string; description: string; pack: string; qty: string; gross: string; discount: string };
-const emptyRow = (): DraftRow => ({ item_id: "", description: "", pack: "", qty: "1", gross: "", discount: "" });
-
-function RecordDialog({ items, onClose, onDone }: { items: Item[]; onClose: () => void; onDone: () => void }) {
+function RecordDialog({ items, editing, onClose, onDone }: { items: Item[]; editing: Editing; onClose: () => void; onDone: (duplicate: boolean) => void }) {
   const { t } = useI18n();
-  const [date, setDate] = useState("");
-  const [ref, setRef] = useState("");
-  const [basis, setBasis] = useState<"buyer_attestation" | "final_document">("buyer_attestation");
-  const [delivery, setDelivery] = useState("");
-  const [total, setTotal] = useState("");
-  const [rows, setRows] = useState<DraftRow[]>([emptyRow()]);
+  const [f, setF] = useState<PurchaseForm>(() => (editing.draft ? draftToForm(editing.draft, items) : emptyForm()));
   const [error, setError] = useState<string | null>(null);
-  const set = (i: number, patch: Partial<DraftRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-
-  const lines = rows.map((r) => ({
-    item_id: r.item_id || null, description: r.description || items.find((i) => i.id === r.item_id)?.name || "", pack_label: r.pack || undefined,
-    quantity: Number(r.qty), gross_cents: parseEuroToCents(r.gross) ?? -1, discount_cents: r.discount ? parseEuroToCents(r.discount) ?? 0 : 0,
-  }));
-  const problems = validateDraft({ supplier_code: "TSC", purchased_on: date, lines });
-  const linesNet = lines.reduce((a, l) => a + Math.max(0, l.gross_cents) - l.discount_cents, 0);
-  const totalCents = total ? parseEuroToCents(total) : null;
-  const rec = reconcile({ linesNet, delivery: parseEuroToCents(delivery) ?? 0, service: 0, orderDiscount: 0, documentTotal: totalCents });
+  const [busy, setBusy] = useState(false);
+  const put = (patch: Partial<PurchaseForm>) => setF((x) => ({ ...x, ...patch }));
+  const set = (i: number, patch: Partial<FormRow>) => setF((x) => ({ ...x, rows: x.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
+  const { ok, balanced, payload } = formToPayload(f, items);
 
   async function submit() {
     setError(null);
-    const { error: e } = await supabase.rpc("record_shop_purchase", {
-      p_payload: { supplier_code: "TSC", purchased_on: date, external_ref: ref, source_type: "manual", confirmation_basis: basis, delivery_fee_cents: parseEuroToCents(delivery) ?? 0, document_total_cents: totalCents, lines },
-      p_import: null,
-    });
+    setBusy(true);
+    const { data, error: e } = await supabase.rpc("record_shop_purchase", { p_payload: payload, p_import: editing.importId });
+    setBusy(false);
     if (e) return setError(t(errorKey(e)));
-    onDone();
+    onDone(Boolean((data as { duplicate?: boolean } | null)?.duplicate));
   }
 
   return (
-    <Dialog wide title={t("priceHistory.record")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" disabled={problems.length > 0 || !rec.ok} onClick={() => void submit()}>{t("priceHistory.confirm")}</button></>}>
+    <Dialog wide title={t(editing.draft ? "priceHistory.reviewTitle" : "priceHistory.record")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" disabled={!ok || busy} onClick={() => void submit()}>{t("priceHistory.confirm")}</button></>}>
       <div className="form">
+        {editing.draft && <p className="hint">{t("priceHistory.reviewHint")}</p>}
         <div className="form-grid">
-          <label>{t("priceHistory.date")}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus /></label>
-          <label>{t("priceHistory.reference")}<input value={ref} onChange={(e) => setRef(e.target.value)} /></label>
+          <label>{t("priceHistory.date")}<input type="date" value={f.date} onChange={(e) => put({ date: e.target.value })} autoFocus /></label>
+          <label>{t("priceHistory.reference")}<input value={f.ref} onChange={(e) => put({ ref: e.target.value })} /></label>
           <label>{t("priceHistory.basis")}
-            <select value={basis} onChange={(e) => setBasis(e.target.value as typeof basis)}>
+            <select value={f.basis} onChange={(e) => put({ basis: e.target.value as PurchaseForm["basis"] })}>
               <option value="buyer_attestation">{t("priceHistory.bAttest")}</option>
               <option value="final_document">{t("priceHistory.bDoc")}</option>
             </select>
           </label>
         </div>
-        {rows.map((r, i) => (
-          <div className="form-grid" key={i}>
-            <label>{t("priceHistory.product")}
-              <select value={r.item_id} onChange={(e) => set(i, { item_id: e.target.value })}>
-                <option value="">{t("priceHistory.other")}</option>
-                {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
-              </select>
-            </label>
-            {!r.item_id && <label>{t("priceHistory.description")}<input value={r.description} onChange={(e) => set(i, { description: e.target.value })} /></label>}
-            <label>{t("priceHistory.pack")}<input value={r.pack} onChange={(e) => set(i, { pack: e.target.value })} /></label>
-            <label>{t("priceHistory.qty")}<input inputMode="numeric" value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} /></label>
-            <label>{t("priceHistory.gross")}<input inputMode="decimal" value={r.gross} onChange={(e) => set(i, { gross: e.target.value })} /></label>
-            <label>{t("priceHistory.discount")}<input inputMode="decimal" value={r.discount} onChange={(e) => set(i, { discount: e.target.value })} /></label>
-            {Number(r.qty) > 0 && parseEuroToCents(r.gross) != null && <small>{formatCents(effectiveUnitCents(parseEuroToCents(r.gross)!, parseEuroToCents(r.discount) ?? 0, Number(r.qty)) ?? 0)} {t("priceHistory.perPack")}</small>}
-          </div>
-        ))}
-        <button type="button" className="ghost" onClick={() => setRows((rs) => [...rs, emptyRow()])}><Plus size={14} aria-hidden="true" /> {t("priceHistory.addLine")}</button>
+        {f.rows.map((r, i) => {
+          const gross = parseEuroToCents(r.gross);
+          const notes = (r.warnings ?? []).filter((w) => WARNING[w] && !(w === "price_unclear" && r.gross) && !(w === "quantity_unclear" && r.qty));
+          return (
+            <div key={i} style={{ display: "grid", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>
+              <div className="form-grid">
+                <label>{t("priceHistory.product")}
+                  <select value={r.item_id} onChange={(e) => set(i, { item_id: e.target.value })}>
+                    <option value="">{t("priceHistory.other")}</option>
+                    {items.map((it) => <option key={it.id} value={it.id}>{it.name}</option>)}
+                  </select>
+                </label>
+                {(!r.item_id || editing.draft) && <label>{t("priceHistory.description")}<input value={r.description} onChange={(e) => set(i, { description: e.target.value })} /></label>}
+                <label>{t("priceHistory.pack")}<input value={r.pack} onChange={(e) => set(i, { pack: e.target.value })} /></label>
+                <label>{t("priceHistory.qty")}<input inputMode="numeric" value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} /></label>
+                <label>{t("priceHistory.gross")}<input inputMode="decimal" value={r.gross} onChange={(e) => set(i, { gross: e.target.value })} /></label>
+                <label>{t("priceHistory.discount")}<input inputMode="decimal" value={r.discount} onChange={(e) => set(i, { discount: e.target.value })} /></label>
+              </div>
+              {notes.map((w) => <small key={w}>{t(WARNING[w])}{w === "price_unclear" && r.seen?.length ? ` ${t("priceHistory.seen", { list: r.seen.map((c) => formatCents(c)).join(", ") })}` : ""}</small>)}
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <small>{Number(r.qty) > 0 && gross != null && `${formatCents(effectiveUnitCents(gross, parseEuroToCents(r.discount) ?? 0, Number(r.qty)) ?? 0)} ${t("priceHistory.perPack")}`}</small>
+                {f.rows.length > 1 && <button type="button" className="ghost" onClick={() => put({ rows: f.rows.filter((_, j) => j !== i) })}><Trash2 size={14} aria-hidden="true" /> {t("priceHistory.removeLine")}</button>}
+              </div>
+            </div>
+          );
+        })}
+        <button type="button" className="ghost" onClick={() => put({ rows: [...f.rows, emptyRow()] })}><Plus size={14} aria-hidden="true" /> {t("priceHistory.addLine")}</button>
         <div className="form-grid">
-          <label>{t("priceHistory.deliveryFee")}<input inputMode="decimal" value={delivery} onChange={(e) => setDelivery(e.target.value)} /></label>
-          <label>{t("priceHistory.docTotal")}<input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} /></label>
+          <label>{t("priceHistory.deliveryFee")}<input inputMode="decimal" value={f.delivery} onChange={(e) => put({ delivery: e.target.value })} /></label>
+          <label>{t("priceHistory.serviceFee")}<input inputMode="decimal" value={f.service} onChange={(e) => put({ service: e.target.value })} /></label>
+          <label>{t("priceHistory.orderDiscount")}<input inputMode="decimal" value={f.orderDiscount} onChange={(e) => put({ orderDiscount: e.target.value })} /></label>
+          <label>{t("priceHistory.docTotal")}<input inputMode="decimal" value={f.total} onChange={(e) => put({ total: e.target.value })} /></label>
         </div>
-        {!rec.ok && <Notice kind="error">{t("errors.totalMismatch")}</Notice>}
+        {f.estimated && <label className="check"><input type="checkbox" checked={f.finalChecked} onChange={(e) => put({ finalChecked: e.target.checked })} /> {t("priceHistory.finalCheck")}</label>}
+        {!balanced && <Notice kind="error">{t("errors.totalMismatch")}</Notice>}
         <Notice kind="error">{error}</Notice>
       </div>
     </Dialog>
