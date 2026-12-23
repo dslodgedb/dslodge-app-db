@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "DS Lodge – Tesco receipt reader",
+  "short_name": "DS Lodge Tesco",
+  "version": "0.1.0",
+  "description": "Reads a finished Tesco Ireland order you have open and sends it to Price history as a draft to review.",
+  "minimum_chrome_version": "116",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Read this Tesco order" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "content_scripts": [
+    { "matches": ["https://ds-lodge.vercel.app/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  ]
+}

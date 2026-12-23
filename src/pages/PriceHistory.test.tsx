@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const result = (data: unknown[]) => ({ select: () => ({ eq: () => ({ order: async () => ({ data }) }), order: () => ({ limit: async () => ({ data }) }) }) });
+const result = (data: unknown[]) => ({ select: () => ({ eq: () => ({ order: async () => ({ data }) }), order: () => ({ limit: async () => ({ data }) }), in: () => ({ order: () => ({ limit: async () => ({ data }) }) }) }) });
 vi.mock("@/lib/supabase", () => ({ supabase: { from: () => result([]), rpc: vi.fn() } }));
 vi.mock("@/components/Toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
