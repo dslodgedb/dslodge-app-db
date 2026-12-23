@@ -5,7 +5,7 @@ const TABLES: Record<string, string> = {
   fridge_readings: "Fridge reading", fridges: "Fridge", handover_entries: "Handover entry", handover_entry_staff: "Handover colleague",
   handover_shifts: "Handover shift", handover_tags: "Handover tag", holiday_locks: "Holiday block", laundry_uses: "Laundry use",
   maintenance_tickets: "Maintenance request", no_shows: "No Show", product_movements: "Stock movement", products: "Product",
-  purchase_lines: "Purchase line", purchases: "Purchase", room_check_marks: "Check-In mark", room_check_runs: "Check-In List",
+  purchase_lines: "Purchase line", shop_purchases: "Paid purchase", shop_purchase_lines: "Paid purchase line", shop_purchase_refunds: "Purchase refund", receipt_imports: "Receipt draft", ai_jobs: "AI job", purchases: "Purchase", room_check_marks: "Check-In mark", room_check_runs: "Check-In List",
   rota_shifts: "Roster shift", shop_items: "Shop item", shop_order_lines: "Order line", shop_orders: "Order", sightings: "Seen",
   task_extras: "Extra task", task_signatures: "Task signature", task_templates: "Task", vacations: "Holiday", warnings: "Warning",
   work_intervals: "Hours entry", notices: "Notice",
@@ -19,7 +19,7 @@ export const MODULES: { code: string; label: string; tables: string[] }[] = [
   { code: "maintenance", label: "Maintenance", tables: ["maintenance_tickets"] },
   { code: "services", label: "Services", tables: ["dinner_services", "dinner_marks", "laundry_uses", "fridges", "fridge_readings", "food_deliveries"] },
   { code: "roster", label: "Roster and hours", tables: ["rota_shifts", "work_intervals", "vacations", "holiday_locks"] },
-  { code: "purchasing", label: "Purchasing", tables: ["purchases", "purchase_lines", "products", "product_movements", "shop_items", "shop_orders", "shop_order_lines"] },
+  { code: "purchasing", label: "Purchasing", tables: ["purchases", "purchase_lines", "products", "product_movements", "shop_items", "shop_orders", "shop_order_lines", "shop_purchases", "shop_purchase_lines", "shop_purchase_refunds", "receipt_imports", "ai_jobs"] },
   { code: "structure", label: "Houses and beds", tables: ["lodges", "rooms", "beds"] },
   { code: "settings", label: "Settings", tables: ["parameters", "task_templates", "task_extras", "task_signatures"] },
 ];
