@@ -37,7 +37,63 @@ beforeEach(() => {
 afterEach(() => { cleanup(); rpc.mockClear(); });
 const show = () => render(<I18nProvider><NoticeBoard /></I18nProvider>);
 
+const type = (d: HTMLElement, text: string) => { const el = within(d).getByRole("textbox", { name: "Notice" }); el.textContent = text; fireEvent.input(el); return el; };
+const pick = (el: HTMLElement, from: number, to: number) => {
+  const r = document.createRange(); r.setStart(el.firstChild!, from); r.setEnd(el.firstChild!, to);
+  const s = window.getSelection()!; s.removeAllRanges(); s.addRange(r); fireEvent(document, new Event("selectionchange"));
+};
+
 describe("Notice Board", () => {
+  it("o Admin destaca um trecho e muda a cor; todos veem o texto formatado, sem marcas", async () => {
+    management = true;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
+    const d = screen.getByRole("dialog");
+    pick(type(d, "Fire drill Friday"), 0, 10);
+    fireEvent.click(within(d).getByRole("button", { name: "Bold" }));
+    fireEvent.click(within(d).getByRole("button", { name: "Red text" }));
+    expect(within(d).getByRole("button", { name: "Red text" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(d).getByRole("button", { name: "Post notice" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("post_notice", { p_body: "[b red]Fire drill[/] Friday", p_lodge: null, p_expires_at: null }));
+  });
+  it("aviso formatado aparece com estilo e HTML digitado é só texto", async () => {
+    notices = [{ id: "n1", body: "[yellow-mark]Lift[/] out <img src=x>", lodge_id: null, created_at: "2026-11-30T15:20:00Z", expires_at: null }];
+    const { container } = show();
+    expect((await screen.findByText("Lift")).className).toBe("nt-mark-yellow");
+    expect(container.querySelector(".notice-body")!.textContent).toBe("Lift out <img src=x>");
+    expect(container.querySelector(".notice-body img")).toBeNull();
+  });
+  it("Enter usa a posição atual do cursor, mesmo antes do aviso do navegador", async () => {
+    management = true;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
+    const el = type(screen.getByRole("dialog"), "First");
+    const r = document.createRange(); r.setStart(el.firstChild!, 5); r.collapse(true);
+    const s = window.getSelection()!; s.removeAllRanges(); s.addRange(r);
+    fireEvent.keyDown(el, { key: "Enter" });
+    expect(el.textContent).toBe("First\n");
+  });
+  it("a janela abre com o cursor no texto, não no botão de fechar", async () => {
+    management = true;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
+    expect(screen.getByRole("textbox", { name: "Notice" }).hasAttribute("autofocus")).toBe(true);
+  });
+  it("colar traz só texto; Ctrl+Z desfaz; vazio ou longo demais não publica", async () => {
+    management = true;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
+    const d = screen.getByRole("dialog"), post = within(d).getByRole("button", { name: "Post notice" }) as HTMLButtonElement;
+    expect(post.disabled).toBe(true);
+    const el = within(d).getByRole("textbox", { name: "Notice" });
+    fireEvent.paste(el, { clipboardData: { getData: (k: string) => (k === "text/plain" ? "a\r\nb" : "<b>a</b>") } });
+    expect(el.innerHTML).toBe("a\nb");
+    expect(post.disabled).toBe(false);
+    fireEvent.keyDown(el, { key: "z", ctrlKey: true });
+    expect(el.textContent).toBe("");
+    type(d, "x".repeat(1001));
+    expect(post.disabled).toBe(true);
+  });
   it("a equipe vê os avisos assinados por 'Management' e não tem botões de edição", async () => {
     show();
     expect(await screen.findByText("Fire drill on Friday at 11:00.")).toBeTruthy();
@@ -55,7 +111,7 @@ describe("Notice Board", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
     const d = screen.getByRole("dialog");
-    fireEvent.change(within(d).getByLabelText("Notice"), { target: { value: "Team meeting on Wednesday at 14:00." } });
+    type(d, "Team meeting on Wednesday at 14:00.");
     fireEvent.click(within(d).getByRole("button", { name: "Post notice" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("post_notice", { p_body: "Team meeting on Wednesday at 14:00.", p_lodge: null, p_expires_at: null }));
   });
@@ -64,7 +120,7 @@ describe("Notice Board", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
     const d = screen.getByRole("dialog");
-    fireEvent.change(within(d).getByLabelText("Notice"), { target: { value: "Connolly: lift out of service." } });
+    type(d, "Connolly: lift out of service.");
     fireEvent.change(within(d).getByLabelText("For"), { target: { value: "c" } });
     fireEvent.click(within(d).getByRole("button", { name: "Post notice" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("post_notice", { p_body: "Connolly: lift out of service.", p_lodge: "c", p_expires_at: null }));

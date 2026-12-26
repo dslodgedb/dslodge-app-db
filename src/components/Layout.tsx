@@ -269,9 +269,9 @@ function Shell() {
             <div className="nav-sub" id={`${id}-panel`} role="group" aria-labelledby={only ? undefined : `${id}-btn`}>
               <div className="nav-sub-inner">
                 {group.items.map((item) => (
-                  <NavLink key={item.to} to={item.to} end={item.to === "/"} className="nav-item">
+                  <NavLink key={item.to} to={item.to} end={item.to === "/"} className="nav-item" title={rail && !only ? t(item.label) : undefined}>
                     <item.icon size={17} strokeWidth={1.8} aria-hidden="true" />
-                    {t(item.label)}
+                    <span className="nav-label">{t(item.label)}</span>
                     {badge(item.to)}
                   </NavLink>
                 ))}

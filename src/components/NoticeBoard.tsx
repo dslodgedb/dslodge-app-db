@@ -6,6 +6,10 @@ import { supabase } from "@/lib/supabase";
 import { formatDateTime, dublinWallTimeToDate } from "@/lib/time";
 import { Dialog, DialogCancel } from "./Dialog";
 import { Notice } from "./Notice";
+import { NoticeEditor, NoticeText } from "./NoticeEditor";
+import { plainNotice } from "@/lib/noticeText";
+
+const MAX = 1000; // limite do banco, contando a formatação
 
 type Row = { id: string; body: string; lodge_id: string | null; created_at: string; expires_at: string | null };
 
@@ -49,7 +53,7 @@ export function NoticeBoard() {
         <ul className="notice-list">
           {rows.map((n) => (
             <li key={n.id} className="notice-item">
-              <p className="notice-body">{n.body}</p>
+              <p className="notice-body"><NoticeText body={n.body} /></p>
               <div className="notice-meta">
                 <span className="notice-by">{t("notices.author")}</span>
                 <span>{formatDateTime(n.created_at, locale)}</span>
@@ -96,10 +100,14 @@ function NoticeDialog({ row, onClose, onDone }: { row: Row | null; onClose: () =
     <Dialog
       title={row ? t("notices.editTitle") : t("notices.new")}
       onClose={onClose}
-      footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="submit" form="notice-form" className="primary" disabled={busy || !body.trim()}>{row ? t("app.save") : t("notices.post")}</button></>}
+      footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="submit" form="notice-form" className="primary" disabled={busy || !plainNotice(body).trim() || body.trim().length > MAX}>{row ? t("app.save") : t("notices.post")}</button></>}
     >
       <form id="notice-form" className="form" onSubmit={submit}>
-        <label>{t("notices.text")}<textarea rows={4} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} autoFocus /></label>
+        <div className="notice-field">
+          <span aria-hidden="true">{t("notices.text")}</span>
+          <NoticeEditor value={body} onChange={setBody} label={t("notices.text")} />
+          <small className="hint">{t("notices.formatHint")}{body.length > MAX * 0.8 && ` ${t("notices.count", { n: body.length, max: MAX })}`}</small>
+        </div>
         {!row && (
           <>
             <label>{t("notices.for")}
@@ -128,7 +136,7 @@ function RemoveDialog({ row, onClose, onDone }: { row: Row; onClose: () => void;
   }
   return (
     <Dialog title={t("notices.removeTitle")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="button" className="danger" onClick={() => void go()}>{t("notices.removeConfirm")}</button></>}>
-      <p>{row.body}</p>
+      <p className="notice-body notice-preview"><NoticeText body={row.body} /></p>
       <Notice kind="error">{error}</Notice>
     </Dialog>
   );
