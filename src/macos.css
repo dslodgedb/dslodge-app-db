@@ -327,3 +327,8 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme="light"] .notice-board .notice-meta span { color:var(--ink-2)!important; border-color:var(--line-strong) }
 :root[data-theme="light"] .notice-board .notice-item .notice-meta .notice-actions button { color:var(--ink-2)!important }
 :root[data-theme="light"] .notice-board .notice-item .notice-meta .notice-actions button:hover:not(:disabled) { color:var(--ink)!important; background:var(--surface-2)!important }
+
+/* Home: o cartão do dia tem respiro em cima e embaixo; botão branco com texto escuro nos dois temas e nas duas casas */
+:root[data-theme] .today-top .today-head { padding-block:1.25rem!important }
+:root[data-theme] .today-top .today-head button.primary { background:#fff!important; color:#1d1d1f!important }
+:root[data-theme] .today-top .today-head button.primary:hover:not(:disabled) { background:#f0f0f2!important }
