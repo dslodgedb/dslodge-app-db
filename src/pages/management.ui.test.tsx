@@ -242,15 +242,15 @@ describe("Holidays — calendário anual (Beta)", () => {
       { day: "2026-12-24", status: "locked", people: null },
     ];
     wrap(<Vacations />);
-    const day = await screen.findByRole("button", { name: /03\/03\/2026 · Under review/ });
+    const day = await screen.findByRole("button", { name: /3 March 2026 · Under review/ });
     expect((day as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("button", { name: /24\/12\/2026 · Locked dates/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /24 December 2026 · Locked dates/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "New Holiday" })).toBeNull();
     cleanup();
     management = true;
     rpcResult.holiday_calendar = [{ day: "2026-03-03", status: "under_review", people: { names: [{ name: "Ana Porter", status: "under_review", vacation_id: "v9" }], lock_note: null } }];
     wrap(<Vacations />);
-    fireEvent.click(await screen.findByRole("button", { name: /03\/03\/2026 · Under review/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /3 March 2026 · Under review/ }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Ana Porter")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));

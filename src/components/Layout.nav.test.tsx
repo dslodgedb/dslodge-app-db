@@ -67,7 +67,7 @@ describe("menu lateral em módulos", () => {
   it("o topo mostra o perfil abreviado (Manager, não 'Manager (Admin)') para caber em qualquer nome", async () => {
     show("/");
     await screen.findByRole("button", { name: /Overview/ });
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
     const who = document.querySelector(".topbar .user-menu-who")!;
     expect(who.textContent).toBe("MeManager");
   });

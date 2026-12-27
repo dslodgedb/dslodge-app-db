@@ -122,7 +122,7 @@ export function Vacations() {
                 {monthGrid(year, m).map((d, i) => {
                   if (!d) return <span key={`e${i}`} />;
                   const info = byDay.get(d);
-                  const label = `${formatCivilDate(d, locale)}${info ? ` · ${t(STATUS_LABEL[info.status])}` : ""}`;
+                  const label = `${Number(d.slice(8))} ${monthName(m)} ${year}${info ? ` · ${t(STATUS_LABEL[info.status])}` : ""}`;
                   return (
                     <button
                       key={d}

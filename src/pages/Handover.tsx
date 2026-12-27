@@ -726,6 +726,8 @@ function Composer({
           rows={3}
           value={body}
           placeholder={t("handover.compose")}
+          aria-label={t("handover.compose")}
+          aria-describedby="compose-hint"
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (suggestions.length && (e.key === "Enter" || e.key === "Tab")) {
@@ -748,6 +750,7 @@ function Composer({
           </ul>
         )}
       </div>
+      <p id="compose-hint" className="hint">{t("legal.freeTextHint")}</p>
       {tags.length > 0 && (
         <div className="phrase-chips tag-chips" role="group" aria-label={t("handover.tags")}>
           {tags.map((g) => {

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useI18n } from "@/i18n";
+import { clearSnapshots } from "@/lib/continuity";
 import { isManagementRole, type DutyPost, type Lodge, type Staff } from "@/lib/types";
 
 /**
@@ -53,8 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async (message?: string) => {
     setNotice(message ?? null);
+    // A conta da casa guarda a folha de incêndio no computador da recepção; a gestão pode estar num aparelho pessoal.
+    if (isManagementRole(staff?.role)) clearSnapshots();
     await supabase.auth.signOut();
-  }, []);
+  }, [staff?.role]);
 
   const refreshPost = useCallback(async () => {
     const { data } = await supabase.rpc("my_open_post");

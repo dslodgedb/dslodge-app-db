@@ -305,7 +305,7 @@ function Shell() {
           </button>
           <OnDutyChip />
           {isManagement && (
-            <NavLink to="/notifications" className="bell-link" aria-label={t("nav.notifications")}>
+            <NavLink to="/notifications" className="bell-link" aria-label={`${t("nav.notifications")}${unread > 0 ? `, ${unread > 99 ? "99+" : unread}` : ""}`}>
               <Bell size={16} aria-hidden="true" />
               {unread > 0 && <span className="bell-dot" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
             </NavLink>

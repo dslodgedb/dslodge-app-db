@@ -17,7 +17,7 @@ export function BedBoard({ lodge, beds }: { lodge: Lodge; beds: BedOccupancy[] }
     b.stay_id ? (b.stay_status === "out_pending" ? "free cancelled" : "occ") : b.bed_status === "out_of_service" ? "oos" : "free";
 
   return (
-    <Link to="/beds" className="board-card" aria-label={`${lodge.name}: ${t("today.boardOpen")}`}>
+    <Link to="/beds" className="board-card" title={t("today.boardOpen")}>
       <header className="board-head">
         <div>
           <span className="eyebrow">{t("today.boardTitle")} · {lodge.name}</span>

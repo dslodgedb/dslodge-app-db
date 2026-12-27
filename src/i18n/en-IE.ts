@@ -5,6 +5,21 @@
  * No Show, Float, Office On Duty, Handover, Warning/FW, PASS.
  */
 const enIE = {
+  legal: {
+    title: "Legal information",
+    privacy: "Privacy",
+    cookies: "Cookies",
+    terms: "Terms",
+    accessibility: "Accessibility",
+    back: "Back to the app",
+    draft: "Draft, not published. Missing: {missing}",
+    effective: "In effect from {date}",
+    admitHint: "Record only what the stay needs. Tell the resident how their data is used.",
+    freeTextHint: "Write facts. Include health details only when they matter for safety.",
+    export: "Export personal data",
+    exportHint: "Remove other people's details before you hand it over. Each export is recorded.",
+    exported: "File downloaded. Check it before you hand it over.",
+  },
   app: {
     name: "47/48 Amiens & Connolly Lodge",
     loading: "Loading…",

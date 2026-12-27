@@ -6,6 +6,7 @@ import { errorKey } from "@/lib/errors";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Clock } from "@/components/Clock";
 import { Notice } from "@/components/Notice";
+import { LegalLinks } from "@/legal/Legal";
 
 export function Login() {
   const { t } = useI18n();
@@ -63,6 +64,7 @@ export function AuthCard({ title, children }: { title: string; children: React.R
         <img className="auth-logo" src="/logo.png" alt={t("app.name")} width={120} height={89} />
         <h1>{title}</h1>
         {children}
+        <LegalLinks />
       </div>
     </div>
   );
