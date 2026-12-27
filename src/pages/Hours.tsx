@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { toCsv } from "@/lib/csv";
+import { hoursByRole, hoursTotal } from "@/lib/hoursTotals";
 import { minutesLabel, periodRange, shiftPeriod, type PeriodKind } from "@/lib/management";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Tabs } from "@/components/Tabs";
@@ -79,7 +80,14 @@ export function Hours() {
     const hm = (m: number) => `${m < 0 ? "-" : ""}${Math.floor(Math.abs(m) / 60)}:${String(Math.abs(m) % 60).padStart(2, "0")}`;
     const label = `${formatCivilDate(days.from, locale)} → ${formatCivilDate(addDays(days.to, -1), locale)}`;
     const body = (rows ?? []).map((r) => [r.full_name, t(`users.roles.${r.role}` as never), hm(r.planned_minutes), hm(r.effective_minutes), hm(r.effective_minutes - r.planned_minutes)]);
-    const blob = new Blob([toCsv([["Name", "Profile", "Planned", "Worked", "Difference"], ...body, [], ["Period", label]], { bom: true })], { type: "text/csv;charset=utf-8" });
+    const all = hoursTotal(rows ?? []);
+    const byRole = hoursByRole(rows ?? []).map((r) => [t(`users.roles.${r.role}` as never), String(r.people), hm(r.planned), hm(r.effective), hm(r.difference)]);
+    const blob = new Blob([toCsv([
+      ["Name", "Profile", "Planned", "Worked", "Difference"], ...body,
+      ["TOTAL", all.people === 1 ? t("hours.person") : t("hours.people", { n: all.people }), hm(all.planned), hm(all.effective), hm(all.difference)], [],
+      ["Total by profile", "People", "Planned", "Worked", "Difference"], ...byRole, [],
+      ["Period", label],
+    ], { bom: true })], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -90,6 +98,7 @@ export function Hours() {
     URL.revokeObjectURL(url);
   }
 
+  const total = hoursTotal(rows ?? []);
   const lodgeShort = (id: string | null) => lodges.find((l) => l.id === id)?.short_name ?? "";
 
   return (
@@ -155,6 +164,17 @@ export function Hours() {
               ];
             })}
           </tbody>
+          {rows.length > 0 && (
+            <tfoot>
+              <tr className="hours-total">
+                <td className="cell-main"><strong>{t("hours.total")}</strong> <span className="muted">· {total.people === 1 ? t("hours.person") : t("hours.people", { n: total.people })}</span></td>
+                <td className="num" data-label={t("hours.planned")}>{minutesLabel(total.planned)}</td>
+                <td className="num" data-label={t("hours.effective")}>{minutesLabel(total.effective)}</td>
+                <td className="num" data-label={t("hours.difference")}>{total.difference > 0 ? "+" : ""}{minutesLabel(total.difference)}</td>
+                <td />
+              </tr>
+            </tfoot>
+          )}
         </table>
       )}
       {adjusting && <IntervalDialog item={adjusting} onClose={() => setAdjusting(null)} onDone={() => void refresh()} />}

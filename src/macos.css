@@ -332,3 +332,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme] .today-top .today-head { padding-block:1.25rem!important }
 :root[data-theme] .today-top .today-head button.primary { background:#fff!important; color:#1d1d1f!important }
 :root[data-theme] .today-top .today-head button.primary:hover:not(:disabled) { background:#f0f0f2!important }
+
+/* Hours: linha de total */
+@media (min-width:720px) { :root[data-theme] .hours-total td { border-top:2px solid var(--line-strong); background:var(--surface-2) } }
+.hours-total td { font-weight:700 }

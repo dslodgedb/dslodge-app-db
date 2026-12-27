@@ -144,7 +144,8 @@ describe("Horas", () => {
     rpcResult.staff_hours = [{ staff_id: "s1", full_name: "Ana Porter", role: "porter", planned_minutes: 720, effective_minutes: 690 }];
     rpcResult.staff_work_log = [{ source: "post", id: "post1", lodge_id: "a", function: "office", starts_at: "2026-11-10T07:10:00Z", ends_at: "2026-11-10T18:40:00Z", note: null }];
     wrap(<Hours />);
-    expect(await screen.findByText("−0 h 30")).toBeTruthy();
+    const row = (await screen.findByText("Ana Porter")).closest("tr")!;
+    expect(within(row).getByText("−0 h 30")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Work log" }));
     fireEvent.click(await screen.findByRole("button", { name: "Adjust" }));
     const dialog = await screen.findByRole("dialog");
