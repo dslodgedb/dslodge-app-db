@@ -33,7 +33,7 @@ describe("UserMenu", () => {
     const out = vi.fn();
     render(<I18nProvider><UserMenu name="Ana Silva" role="Admin" onSignOut={out} /></I18nProvider>);
     expect(screen.queryByRole("menu")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
     expect(screen.getByText("Ana Silva")).toBeTruthy();
     fireEvent.click(screen.getByRole("menuitem", { name: /Sign out/ }));
     expect(out).toHaveBeenCalled();

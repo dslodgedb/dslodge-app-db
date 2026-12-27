@@ -78,7 +78,7 @@ export function StaffPicker({ people, author, defaultId, hintKey, coAuthors, onA
     <div className="staff-picker" role="group" aria-labelledby={`${listId}-lbl`}>
       <span className="staff-picker-label" id={`${listId}-lbl`}>{t("handover.filledBy")}</span>
       <div className="staff-chips">
-        <button type="button" className={`person-chip is-author${authorName ? "" : " is-empty"}`} aria-label={`${t("handover.changeAuthor")}: ${authorName ?? t(required ? "handover.filledByChoose" : "handover.filledByMe")}`}
+        <button type="button" className={`person-chip is-author${authorName ? "" : " is-empty"}`} aria-label={`${t("handover.changeAuthor")}: ${authorName ? `${initials(authorName)} ` : ""}${authorName ?? t(required ? "handover.filledByChoose" : "handover.filledByMe")}${authorName && authorId === defaultId ? ` ${t(hintKey)}` : ""}`}
           aria-haspopup="listbox" aria-expanded={mode === "author"} onClick={() => open("author")}>
           {authorName ? (
             <>

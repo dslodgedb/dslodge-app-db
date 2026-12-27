@@ -117,6 +117,7 @@ export function WarningDialog({
         <label>
           {t("warnings.note")}
           <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          <small className="hint">{t("legal.freeTextHint")}</small>
         </label>
         <label className="inline-check">
           <input type="checkbox" checked={useExisting} onChange={(e) => setUseExisting(e.target.checked)} />

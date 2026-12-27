@@ -23,6 +23,7 @@ export function DateTimeField({
         {value !== null && (
           <input
             type="datetime-local"
+            aria-label={t(label)}
             value={toDublinInputValue(value)}
             onChange={(e) => onChange(fromDublinInputValue(e.target.value))}
             required

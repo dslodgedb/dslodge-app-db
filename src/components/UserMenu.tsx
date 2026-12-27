@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 import { useI18n } from "@/i18n";
+import { LegalLinks } from "@/legal/Legal";
 import { initials } from "./StaffPicker";
 
 /** Menu da conta (topo): avatar com as iniciais; abre um cartão com nome, função e Sign out. */
@@ -18,12 +19,13 @@ export function UserMenu({ name, role, onSignOut }: { name: string; role: string
   }, [open]);
   return (
     <div className="user-menu" ref={ref}>
-      <button type="button" className="user-menu-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t("nav.account")} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="user-menu-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`${initials(name)}, ${t("nav.account")}`} onClick={() => setOpen((o) => !o)}>
         <span className="avatar" aria-hidden="true">{initials(name)}</span>
       </button>
       {open && (
         <div className="user-menu-pop" role="menu">
           <div className="user-menu-who"><strong>{name}</strong><span className="muted">{role}</span></div>
+          <LegalLinks />
           <button type="button" role="menuitem" className="user-menu-out" onClick={onSignOut}>
             <LogOut size={16} aria-hidden="true" /> {t("auth.signOut")}
           </button>

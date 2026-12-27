@@ -42,6 +42,16 @@ export function saveSnapshot(s: Snapshot, owner: string): void {
     ls.setItem(LAST, owner);
   } catch { /* armazenamento indisponível */ }
 }
+/** Apaga deste navegador toda cópia com dados de moradores (Sign out da gestão, que pode usar aparelho pessoal). */
+export function clearSnapshots(): void {
+  try {
+    const ls = window.localStorage;
+    for (let i = ls.length - 1; i >= 0; i--) {
+      const k = ls.key(i);
+      if (k?.startsWith(KEY)) ls.removeItem(k);
+    }
+  } catch { /* armazenamento indisponível */ }
+}
 /** owner = a pessoa logada; sem sessão (offline) abre a última cópia deste aparelho. */
 export function loadSnapshot(owner: string | null = null): Snapshot | null {
   try {

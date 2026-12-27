@@ -13,6 +13,7 @@ import { ChangePassword } from "@/pages/ChangePassword";
 import { EmailCode } from "@/pages/EmailCode";
 import { AuthCard, Login } from "@/pages/Login";
 import { isStandalone } from "@/lib/push";
+import { LegalPage } from "@/legal/Legal";
 
 const Absences = page(() => import("@/pages/Absences"), "Absences");
 const Audit = page(() => import("@/pages/Audit"), "Audit");
@@ -144,7 +145,11 @@ export function App() {
         <AuthProvider>
           <BrowserRouter>
             <ErrorBoundary>
-              <Gate />
+              {/* As páginas legais abrem para qualquer pessoa, antes do login. */}
+              <Routes>
+                <Route path="/legal/:slug" element={<LegalPage />} />
+                <Route path="*" element={<Gate />} />
+              </Routes>
             </ErrorBoundary>
           </BrowserRouter>
         </AuthProvider>

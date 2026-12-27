@@ -20,6 +20,8 @@ import { useResidentBlacklist } from "@/lib/blacklist";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { exportRows } from "@/lib/residentExport";
+import { toCsv } from "@/lib/csv";
 
 type Resident = {
   id: string;
@@ -110,6 +112,19 @@ export function ResidentProfile() {
     const code = (data as { report_code?: string } | null)?.report_code;
     if (code) setReport({ title, code, summary: `${resident?.first_name ?? ""} ${resident?.last_name ?? ""}`.trim() });
   }
+  async function exportData() {
+    const { data, error: err } = await supabase.rpc("export_resident_data", { p_resident: id });
+    if (err || !data) return toast.error(t(errorKey(err)));
+    const url = URL.createObjectURL(new Blob([toCsv(exportRows(data as Record<string, unknown>), { bom: true })], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "personal-data.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast.success(t("legal.exported"));
+  }
   async function done(message: string) {
     setAction(null);
     toast.success(message);
@@ -157,6 +172,12 @@ export function ResidentProfile() {
             <dd className="pre">{resident.notes || t("app.none")}</dd>
           </dl>
           {canEdit && <button onClick={() => setAction("edit")}>{t("residents.editDetails")}</button>}
+          {isManagement && (
+            <>
+              <button type="button" onClick={() => void exportData()}>{t("legal.export")}</button>
+              <p className="hint">{t("legal.exportHint")}</p>
+            </>
+          )}
         </article>
 
         {open && (

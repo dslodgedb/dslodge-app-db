@@ -11,6 +11,7 @@ import { BlacklistAlert } from "./BlacklistAlert";
 import { Dialog, DialogCancel } from "./Dialog";
 import { DateTimeField } from "./DateTimeField";
 import { Notice } from "./Notice";
+import { LegalLinks } from "@/legal/Legal";
 
 type FormerResident = { resident_id: string; first_name: string; last_name: string; date_of_birth: string | null; pass_id: string; has_open_stay: boolean; last_ended_at: string | null; last_house: string | null };
 
@@ -216,6 +217,8 @@ export function AdmitDialog({
         </label>
 
         <DateTimeField label="residents.admittedAt" value={admittedAt} onChange={setAdmittedAt} />
+        <p className="hint">{t("legal.admitHint")}</p>
+        <LegalLinks />
         <Notice kind="error">{error}</Notice>
       </form>
     </Dialog>
