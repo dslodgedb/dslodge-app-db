@@ -171,13 +171,11 @@ export function ResidentProfile() {
             <dt>{t("residents.notes")}</dt>
             <dd className="pre">{resident.notes || t("app.none")}</dd>
           </dl>
-          {canEdit && <button onClick={() => setAction("edit")}>{t("residents.editDetails")}</button>}
-          {isManagement && (
-            <>
-              <button type="button" onClick={() => void exportData()}>{t("legal.export")}</button>
-              <p className="hint">{t("legal.exportHint")}</p>
-            </>
-          )}
+          <div className="button-row">
+            {canEdit && <button onClick={() => setAction("edit")}>{t("residents.editDetails")}</button>}
+            {isManagement && <button type="button" onClick={() => void exportData()}>{t("legal.export")}</button>}
+          </div>
+          {isManagement && <p className="hint">{t("legal.exportHint")}</p>}
         </article>
 
         {open && (
