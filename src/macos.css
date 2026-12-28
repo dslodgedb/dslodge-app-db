@@ -482,7 +482,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 /* ---- Home: blocos ---- */
 .home-blocks { display:grid;gap:12px;grid-template-columns:minmax(0,1fr) }
 .home-blocks > * { grid-column:1 / -1;margin:0;min-width:0 }
-.home-blocks h2 { margin:0;font-size:1.0625rem }
+.home-blocks h2:not(.notice-title) { margin:0;font-size:1.0625rem }
 :root[data-theme] .today-top { margin-bottom:0 }
 :root[data-theme] .today-top:is(.is-single,.is-single:not(:has(.notice-board))) { grid-template-columns:minmax(0,1fr) }
 .home-pair { display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)) }
