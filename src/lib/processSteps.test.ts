@@ -1,6 +1,6 @@
 // Réguas de passos: só o que está registrado; nada fica feito nem ganha data por dedução.
 import { describe, expect, it } from "vitest";
-import { checkSteps, maintenanceSteps } from "./processSteps";
+import { checkSteps, maintenanceSteps, purchaseSteps } from "./processSteps";
 import { dublinWallTimeToDate } from "./time";
 
 const DAY = "2026-12-28";
@@ -108,4 +108,26 @@ describe("maintenanceSteps", () => {
   it("history not loaded, reopened: the first opening date is not shown as the new one", () => {
     expect(m({ status: "reopened" }, null).steps[0]).toMatchObject({ state: "current", at: null, by: null });
   });
+});
+
+describe("purchaseSteps", () => {
+  const created_at = "2026-12-20T10:00:00Z", placed_at = "2026-12-21T10:00:00Z";
+  const p = (over: Partial<Parameters<typeof purchaseSteps>[0]>) => purchaseSteps({ status: "created", created_at, delivered_at: null, delivered_by: null, placed_at: null, ...over });
+  it("awaiting: two done, one current, one upcoming; Awaiting has no date because none is stored", () => {
+    const s = p({ status: "awaiting", placed_at });
+    expect(s.map((x) => x.key)).toEqual(["created", "placed", "awaiting", "delivered"]);
+    expect(s.map((x) => x.state)).toEqual(["done", "done", "current", "upcoming"]);
+    expect(s.map((x) => x.at)).toEqual([created_at, placed_at, null, null]);
+  });
+  it("back to Created: Placed is upcoming again", () => {
+    expect(p({}).map((x) => [x.state, x.at])).toEqual([["current", created_at], ["upcoming", null], ["upcoming", null], ["upcoming", null]]);
+  });
+  it("back to Placed: Placed is current with its date", () => expect(p({ status: "placed", placed_at })[1]).toMatchObject({ state: "current", at: placed_at }));
+  it("delivered: the last step has the real time and who received it", () => {
+    const s = p({ status: "delivered", placed_at, delivered_at: "2026-12-27T10:30:00Z", delivered_by: "sam" });
+    expect(s.map((x) => x.state)).toEqual(["done", "done", "done", "done"]);
+    expect(s[2].at).toBeNull();
+    expect(s[3]).toMatchObject({ at: "2026-12-27T10:30:00Z", by: "sam" });
+  });
+  it("an old order without the placed time shows no date", () => expect(p({ status: "awaiting" })[1]).toMatchObject({ state: "done", at: null }));
 });

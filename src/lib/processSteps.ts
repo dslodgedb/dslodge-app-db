@@ -54,3 +54,18 @@ export function maintenanceSteps(ticket: TicketSteps, events: TicketEvent[] | nu
     ],
   };
 }
+
+type OrderSteps = { status: "created" | "placed" | "awaiting" | "delivered"; created_at: string; delivered_at: string | null; delivered_by: string | null; placed_at?: string | null };
+
+/** Pedido de compra. "Awaiting Delivery" não tem data porque o sistema não a guarda. */
+export function purchaseSteps(o: OrderSteps): RawStep[] {
+  const keys = ["created", "placed", "awaiting", "delivered"] as const;
+  const present = keys.indexOf(o.status);
+  const when = { created: o.created_at, placed: o.placed_at ?? null, awaiting: null, delivered: o.delivered_at };
+  return keys.map((key, i) => ({
+    key,
+    state: i < present || o.status === "delivered" ? "done" : i === present ? "current" : "upcoming",
+    at: i <= present ? when[key] : null,
+    by: key === "delivered" && i <= present ? o.delivered_by : null,
+  }));
+}

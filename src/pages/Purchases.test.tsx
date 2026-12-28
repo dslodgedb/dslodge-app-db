@@ -55,7 +55,7 @@ describe("Purchases — regras", () => {
 describe("Purchases — pedido", () => {
   it("mostra foto e link do Tesco; 'Buy more' +5 e o preço vão para o banco e o total soma", async () => {
     wrap();
-    const milk = await screen.findByRole("article", { name: "Milk" });
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
     expect(within(milk).getByRole("link", { name: /Tesco/ }).getAttribute("href")).toContain("tesco.ie");
     expect(milk.querySelector("img")?.getAttribute("src")).toBe("/products/milk.jpg");
     fireEvent.click(within(milk).getByRole("button", { name: "Buy more" }));
@@ -74,7 +74,7 @@ describe("Purchases — pedido", () => {
 
   it("status do pedido: Created → Placed → Awaiting Delivery pelo Admin", async () => {
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     expect(screen.getAllByText("Created").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Mark as placed" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_shop_order_status", { p_order: "o1", p_status: "placed" }));
@@ -97,7 +97,7 @@ describe("Purchases — R20: cancelar, histórico e exportar", () => {
   it("o Admin cancela o pedido com motivo; ele sai da lista de abertos e fica no filtro Cancelled com o motivo", async () => {
     tables.shop_orders = [open(), open({ id: "o2", delivery_date: "2026-12-04", status: "created" })];
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
     const dlg = await screen.findByRole("dialog");
     fireEvent.change(within(dlg).getByLabelText(/^Reason/), { target: { value: " Wrong week " } });
@@ -108,7 +108,7 @@ describe("Purchases — R20: cancelar, histórico e exportar", () => {
   it("pedido cancelado fica fora de 'All' e aparece em 'Cancelled' com o motivo e o botão Restore", async () => {
     tables.shop_orders = [open({ cancelled_at: "2026-11-25T09:00:00Z", cancel_reason: "Wrong week" }), open({ id: "o2", delivery_date: "2026-12-04", status: "created" })];
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     const pool = screen.getByRole("listbox", { name: "Order" });
     expect(within(pool).getAllByRole("option")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Cancelled" }));
@@ -122,7 +122,7 @@ describe("Purchases — R20: cancelar, histórico e exportar", () => {
   it("pedido Delivered não oferece Cancel order", async () => {
     tables.shop_orders = [open({ status: "delivered", delivered_at: "2026-11-27T10:30:00Z", delivered_by: "s1", delivery_id: "d9" })];
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
     expect(screen.getByText("Delivery linked")).toBeTruthy();
   });
@@ -138,7 +138,7 @@ describe("Purchases — R20: cancelar, histórico e exportar", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     const open_ = vi.spyOn(window, "open").mockReturnValue(null);
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     fireEvent.click(screen.getByRole("button", { name: "Export Excel" }));
     await waitFor(() => expect(writeBuffer).toHaveBeenCalled());
     expect(addRow).toHaveBeenCalledTimes(2);
@@ -161,7 +161,7 @@ describe("Purchases — códigos e lista de pedidos (R21)", () => {
   it("cada pedido da lista mostra o código e a data de entrega", async () => {
     tables.shop_orders = three();
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     const pool = screen.getByRole("listbox", { name: "Order" });
     const first = within(pool).getAllByRole("option")[0];
     expect(within(first).getByText("TSC-202612190250")).toBeTruthy();
@@ -171,7 +171,7 @@ describe("Purchases — códigos e lista de pedidos (R21)", () => {
   it("a lista começa em 'Open' (sem entregues) e 'All' mostra todos", async () => {
     tables.shop_orders = three();
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     const pool = screen.getByRole("listbox", { name: "Order" });
     expect(screen.getByRole("button", { name: "Open" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(pool).getAllByRole("option")).toHaveLength(2);
@@ -182,7 +182,7 @@ describe("Purchases — códigos e lista de pedidos (R21)", () => {
   it("buscar pelo código (também sem o hífen) reduz a lista", async () => {
     tables.shop_orders = three();
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     const pool = screen.getByRole("listbox", { name: "Order" });
     fireEvent.change(screen.getByRole("searchbox", { name: "Search by order code" }), { target: { value: "tsc2026121010" } });
@@ -200,8 +200,98 @@ describe("Purchases — códigos e lista de pedidos (R21)", () => {
   it("só há pedidos entregues: a lista abre em 'All' e o pedido selecionado aparece nela", async () => {
     tables.shop_orders = [ord({ status: "delivered", delivered_at: "2026-12-27T10:00:00Z" })];
     wrap();
-    await screen.findByRole("article", { name: "Milk" });
+    await screen.findByRole("row", { name: /^Milk/ });
     const pool = screen.getByRole("listbox", { name: "Order" });
     expect(within(pool).getAllByRole("option")).toHaveLength(1);
+  });
+});
+
+describe("Purchases — régua e tabela (Etapa 3)", () => {
+  const ord = (extra: Record<string, unknown> = {}) => ({ id: "o1", order_code: "TSC-202612190250", delivery_date: "2026-12-27", notes: null, status: "awaiting", created_at: "2026-12-19T02:50:00Z", placed_at: "2026-12-19T11:00:00Z", delivered_at: null, delivered_by: null, cancelled_at: null, cancel_reason: null, delivery_id: null, ...extra });
+  const base = tables.shop_order_lines;
+  const line = (id: string, item_id: string, extra: Record<string, unknown> = {}) => ({ id, item_id, standard_qty: 18, action: "standard", delta: 0, final_qty: 18, unit_price: null, ...extra });
+  afterEach(() => { tables.shop_order_lines = base; rpc.mockClear(); });
+  const steps = () => within(screen.getByRole("list", { name: "Order steps" })).getAllByRole("listitem");
+  const table = () => screen.getByRole("table", { name: "Products in this order" });
+  const lineCalls = () => rpc.mock.calls.filter((c) => c[0] === "set_shop_line");
+
+  it("the ruler shows the present step in words; it cannot be clicked", async () => {
+    tables.shop_orders = [ord()];
+    wrap();
+    await screen.findByRole("row", { name: /^Milk/ });
+    expect(steps().map((s) => s.textContent)).toEqual(["CreatedDone19/12/2026 02:50", "PlacedDone19/12/2026 11:00", "Awaiting DeliveryNow", "DeliveredNot yet"]);
+    expect(within(screen.getByRole("list", { name: "Order steps" })).queryAllByRole("button")).toHaveLength(0);
+  });
+  it("cancelled: notice with date and reason above the ruler; ruler keeps where it stopped", async () => {
+    tables.shop_orders = [ord({ cancelled_at: "2026-12-20T09:00:00Z", cancel_reason: "Wrong week" })];
+    wrap();
+    const notice = await screen.findByText("Cancelled on 20/12/2026 09:00: Wrong week");
+    expect(notice.compareDocumentPosition(screen.getByRole("list", { name: "Order steps" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(steps()[2].textContent).toContain("Stopped here");
+    expect(steps()[3].textContent).not.toContain("Done");
+  });
+  it("the table has one row per product, grouped by category, with all the controls of today", async () => {
+    tables.shop_orders = [ord()];
+    wrap();
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
+    expect(within(table()).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Product", "Standard", "What to buy", "Final qty", "Unit price (€)", "Subtotal"]);
+    const groups = [...table().querySelectorAll("tbody")];
+    expect(groups.map((g) => g.querySelector("tr")?.textContent)).toEqual(["Dairy & Chilled", "Drinks & Groceries"]);
+    expect(groups[0].contains(milk)).toBe(true);
+    expect(groups.map((g) => g.querySelectorAll("tr").length)).toEqual([2, 2]);
+    expect(within(milk).getAllByRole("button").map((b) => b.textContent)).toEqual(["Buy standard", "Buy more", "Buy less", "Don't buy"]);
+    expect(within(milk).getByLabelText("Unit price (€)")).toBeTruthy();
+    expect(within(milk).getByRole("link", { name: /Tesco/ })).toBeTruthy();
+  });
+  it("Tab out of the quantity saves once", async () => {
+    tables.shop_orders = [ord()];
+    tables.shop_order_lines = [line("l1", "i1", { action: "more", delta: 2, final_qty: 20 })];
+    wrap();
+    const qty = await screen.findByLabelText("How many");
+    fireEvent.focus(qty);
+    fireEvent.change(qty, { target: { value: "5" } });
+    fireEvent.blur(qty);
+    await waitFor(() => expect(lineCalls()).toEqual([["set_shop_line", { p_line: "l1", p_action: "more", p_delta: 5, p_unit_price: null }]]));
+    fireEvent.focus(qty);
+    fireEvent.blur(qty);
+    expect(lineCalls()).toHaveLength(1);
+  });
+  it("Buy more shows the 1 it saved, and passing by with Tab does not change it", async () => {
+    tables.shop_orders = [ord()];
+    wrap();
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
+    fireEvent.click(within(milk).getByRole("button", { name: "Buy more" }));
+    const qty = within(milk).getByLabelText("How many") as HTMLInputElement;
+    expect(qty.value).toBe("1");
+    fireEvent.blur(qty);
+    expect(lineCalls()).toHaveLength(1);
+  });
+  it("an invalid price is marked and not saved", async () => {
+    tables.shop_orders = [ord()];
+    wrap();
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
+    const price = within(milk).getByLabelText("Unit price (€)");
+    fireEvent.change(price, { target: { value: "1.2.3" } });
+    fireEvent.blur(price);
+    expect(price.getAttribute("aria-invalid")).toBe("true");
+    expect(within(milk).getByText("Not saved: use a price like 1.20")).toBeTruthy();
+    expect(lineCalls()).toHaveLength(0);
+  });
+  it("the total under the table equals the summary", async () => {
+    tables.shop_orders = [ord()];
+    tables.shop_order_lines = [line("l1", "i1", { unit_price: "1.29" }), line("l2", "i2", { standard_qty: 1, final_qty: 1, unit_price: "0.75" })];
+    wrap();
+    await screen.findByRole("row", { name: /^Milk/ });
+    const foot = table().querySelector("tfoot")!.textContent;
+    expect(foot).toMatch(/23[.,]97/);
+    expect(document.querySelector(".shop-summary")!.textContent).toMatch(/23[.,]97/);
+  });
+  it.each([["delivered", ord({ status: "delivered", delivered_at: "2026-12-27T10:30:00Z" })], ["cancelled", ord({ cancelled_at: "2026-12-20T09:00:00Z" })]])("%s order: the table is read only", async (_n, o) => {
+    tables.shop_orders = [o];
+    wrap();
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
+    expect(within(milk).queryAllByRole("button")).toHaveLength(0);
+    expect(within(milk).queryByRole("textbox")).toBeNull();
+    expect(milk.textContent).toContain("Buy standard");
   });
 });

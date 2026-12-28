@@ -1219,7 +1219,6 @@ const enIE = {
     badPrice: "Not saved: use a price like 1.20",
     markAwaiting: "Mark as Awaiting Delivery",
     backToPlaced: "Back to Placed",
-    deliveredInfo: "Received by {who} on {time}",
     unlinkedTitle: "Tesco deliveries to link",
     unlinkedHint: "Received by the team. Choose the order each delivery belongs to.",
     linkTo: "Link to order",
