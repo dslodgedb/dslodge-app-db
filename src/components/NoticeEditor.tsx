@@ -5,7 +5,10 @@ import { applyStyle, COLORS, MARKS, noticeClass, parseNotice, serializeNotice, s
 
 /** Aviso formatado (só leitura). */
 export function NoticeText({ body }: { body: string }) {
-  return <>{parseNotice(body).map((r, i) => { const c = noticeClass(r.style); return c ? <span key={i} className={c}>{r.text}</span> : r.text; })}</>;
+  return <NoticeRuns runs={parseNotice(body)} />;
+}
+export function NoticeRuns({ runs }: { runs: NoticeRun[] }) {
+  return <>{runs.map((r, i) => { const c = noticeClass(r.style); return c ? <span key={i} className={c}>{r.text}</span> : r.text; })}</>;
 }
 
 const tokens = (s: NoticeStyle) => JSON.stringify(s);
@@ -53,7 +56,7 @@ function select(root: HTMLElement, from: number, to: number) {
 }
 
 /** Editor do aviso: o que se vê é como vai aparecer. Colar traz só o texto. */
-export function NoticeEditor({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+export function NoticeEditor({ value, onChange, label, focus = true }: { value: string; onChange: (v: string) => void; label: string; focus?: boolean }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const sel = useRef<[number, number]>([0, 0]);
@@ -120,11 +123,12 @@ export function NoticeEditor({ value, onChange, label }: { value: string; onChan
     const end = runsNow().reduce((n, r) => n + r.text.length, 0);
     sel.current = [end, end];
     refresh();
+    const onSelect = () => { if (sync()) refresh(); };
+    document.addEventListener("selectionchange", onSelect);
+    if (!focus) return () => document.removeEventListener("selectionchange", onSelect);
     // A janela abre depois deste efeito e escolhe quem recebe o foco: sem isto seria o botão de fechar.
     el.setAttribute("autofocus", "");
     const frame = requestAnimationFrame(() => { el.focus(); select(el, end, end); });
-    const onSelect = () => { if (sync()) refresh(); };
-    document.addEventListener("selectionchange", onSelect);
     return () => { cancelAnimationFrame(frame); document.removeEventListener("selectionchange", onSelect); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

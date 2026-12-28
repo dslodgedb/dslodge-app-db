@@ -1,13 +1,14 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardCheck, Eye, NotebookPen, Search, Users } from "lucide-react";
-import { useI18n } from "@/i18n";
+import { BedDouble, ClipboardCheck, Eye, NotebookPen, Search, Users, Wrench } from "lucide-react";
+import { useI18n, type MessageKey } from "@/i18n";
 
 /** Saudação conforme a hora (manhã até 12h, tarde até 18h, depois noite). */
 export function greetingKey(hour: number): "today.greetMorning" | "today.greetAfternoon" | "today.greetEvening" {
   return hour < 12 ? "today.greetMorning" : hour < 18 ? "today.greetAfternoon" : "today.greetEvening";
 }
 
-/** Abertura da Home: saudação, busca rápida (abre a busca de telas) e atalhos das ações mais usadas. */
+/** Abertura da Home: saudação e busca rápida (abre a busca de telas). */
 export function HomeQuickBar({ name, hour }: { name: string; hour: number }) {
   const { t } = useI18n();
   const first = name.split(" ")[0] || name;
@@ -19,12 +20,33 @@ export function HomeQuickBar({ name, hour }: { name: string; hour: number }) {
         <span>{t("today.quickSearch")}</span>
         <kbd>Ctrl K</kbd>
       </button>
-      <nav className="quickbar-actions" aria-label={t("today.quickActions")}>
-        <Link to="/handover" className="pill-action"><NotebookPen size={15} aria-hidden="true" />{t("today.quickHandover")}</Link>
-        <Link to="/sheet" className="pill-action"><ClipboardCheck size={15} aria-hidden="true" />{t("today.quickSheet")}</Link>
-        <Link to="/sheet?view=seen" className="pill-action"><Eye size={15} aria-hidden="true" />{t("today.quickSeen")}</Link>
-        <Link to="/residents" className="pill-action"><Users size={15} aria-hidden="true" />{t("today.quickAdmit")}</Link>
-      </nav>
     </div>
+  );
+}
+
+const ACTIONS: { to: string; label: MessageKey; icon: typeof Eye }[] = [
+  { to: "/handover", label: "home.quickNewHandover", icon: NotebookPen },
+  { to: "/sheet", label: "today.quickSheet", icon: ClipboardCheck },
+  { to: "/sheet?view=seen", label: "today.quickSeen", icon: Eye },
+  { to: "/residents", label: "today.quickAdmit", icon: Users },
+  { to: "/beds", label: "home.quickBedMap", icon: BedDouble },
+  { to: "/maintenance", label: "home.quickMaintenance", icon: Wrench },
+];
+const ALWAYS = 3;
+
+/** Atalhos do plantão. No celular ficam os três primeiros e o botão More. */
+export function QuickActions() {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="home-quick">
+      <h2>{t("today.quickActions")}</h2>
+      <nav className={`quickbar-actions${open ? " is-open" : ""}`} aria-label={t("today.quickActions")}>
+        {ACTIONS.map(({ to, label, icon: Icon }, i) => (
+          <Link key={to} to={to} className={`pill-action${i >= ALWAYS ? " is-extra" : ""}`}><Icon size={15} aria-hidden="true" />{t(label)}</Link>
+        ))}
+        <button type="button" className="pill-action pill-more" aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? "home.quickLess" : "home.quickMore")}</button>
+      </nav>
+    </section>
   );
 }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ChevronRight, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { errorKey } from "@/lib/errors";
@@ -6,72 +7,116 @@ import { supabase } from "@/lib/supabase";
 import { formatDateTime, dublinWallTimeToDate } from "@/lib/time";
 import { Dialog, DialogCancel } from "./Dialog";
 import { Notice } from "./Notice";
-import { NoticeEditor, NoticeText } from "./NoticeEditor";
-import { plainNotice } from "@/lib/noticeText";
+import { NoticeCarousel } from "./NoticeCarousel";
+import { Skeleton } from "./Skeleton";
+import { useRefresh } from "@/lib/useRefresh";
+import { NoticeEditor, NoticeRuns, NoticeText } from "./NoticeEditor";
+import { joinNotice, noticeClass, plainNotice, serializeNotice, splitNotice, TITLE_MAX } from "@/lib/noticeText";
+import { useServerNow } from "@/lib/useRulerTicks";
 
 const MAX = 1000; // limite do banco, contando a formatação
 
 type Row = { id: string; body: string; lodge_id: string | null; created_at: string; expires_at: string | null };
 
-/** Quadro de avisos no topo da Home. Só o Admin publica; todos veem e o autor aparece sempre como "Management" (quem fez fica no Audit). */
-export function NoticeBoard() {
+type CardData = Pick<Row, "body" | "lodge_id" | "expires_at"> & { created_at?: string };
+
+/** Um aviso: selo New nas primeiras 24 horas, título, texto, quem assina, casa e datas. Com `onOpen`, o texto para em 5 linhas e oferece abrir inteiro. */
+function NoticeCard({ row, onOpen, actions }: { row: CardData; onOpen?: () => void; actions?: ReactNode }) {
   const { t, locale } = useI18n();
-  const { isManagement, lodges } = useAuth();
+  const { lodges } = useAuth();
+  const now = useServerNow();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const { title, text } = useMemo(() => splitNotice(row.body), [row.body]);
+  const clamp = !!onOpen;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !clamp) return;
+    const measure = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [row.body, clamp]);
+  const isNew = !row.created_at || now.getTime() - new Date(row.created_at).getTime() < 24 * 3_600_000;
+  return (
+    <article className="notice-card">
+      <div className="notice-main">
+        {isNew && <span className="notice-new-tag">{t("notices.isNew")}</span>}
+        {title.length > 0 && <h3><NoticeRuns runs={title} /></h3>}
+        <p ref={ref} className={`notice-body${clamp ? " is-clamped" : ""}`}><NoticeRuns runs={text} /></p>
+        {long && <button type="button" className="notice-link" onClick={onOpen}>{t("notices.readFull")}</button>}
+        <div className="notice-meta">
+          <span>{t("notices.author")}</span>
+          <span>{row.lodge_id ? lodges.find((l) => l.id === row.lodge_id)?.short_name ?? "" : t("notices.bothHouses")}</span>
+          {row.created_at && <span>{formatDateTime(row.created_at, locale)}</span>}
+          {row.expires_at && <span>{t("notices.until", { date: formatDateTime(row.expires_at, locale).slice(0, 10) })}</span>}
+        </div>
+      </div>
+      {actions && <div className="notice-actions">{actions}</div>}
+    </article>
+  );
+}
+
+/**
+ * Notice Board da Home: um aviso por vez. Só o Admin publica; o autor aparece sempre como "Management" (quem fez fica no Audit).
+ * `lodgeId` + `readOnly` servem à prévia de uma casa: só os avisos que ela vê, sem edição.
+ */
+export function NoticeBoard({ lodgeId, readOnly = false }: { lodgeId?: string; readOnly?: boolean }) {
+  const { t } = useI18n();
+  const { isManagement } = useAuth();
+  const canEdit = isManagement && !readOnly;
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [removing, setRemoving] = useState<Row | null>(null);
+  const [reading, setReading] = useState<Row | null>(null);
+  const [all, setAll] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const { data } = await supabase.from("notices").select("id, body, lodge_id, created_at, expires_at").order("created_at", { ascending: false });
+  const load = useCallback(() => {
+    void (async () => {
+      const { data, error } = await supabase.from("notices").select("id, body, lodge_id, created_at, expires_at").order("created_at", { ascending: false });
+      if (error) throw error;
       setRows((data ?? []) as Row[]);
-    } catch {
-      setRows([]);
-    }
+      setFailed(false);
+    })().catch(() => setFailed(true));
   }, []);
-  useEffect(() => {
-    void load();
-    const id = window.setInterval(() => void load(), 120_000);
-    const onFocus = () => void load();
-    window.addEventListener("focus", onFocus);
-    return () => { window.clearInterval(id); window.removeEventListener("focus", onFocus); };
-  }, [load]);
+  useRefresh(load);
 
-  if (rows === null) return null;
-  if (rows.length === 0 && !isManagement) return null;
-  const house = (id: string | null) => (id ? lodges.find((l) => l.id === id)?.short_name ?? "" : t("notices.bothHouses"));
+  const shown = useMemo(() => rows?.filter((n) => !lodgeId || n.lodge_id === null || n.lodge_id === lodgeId) ?? null, [rows, lodgeId]);
+  const actions = (n: Row) => canEdit && (
+    <>
+      <button type="button" className="small" onClick={() => setEditing(n)}><Pencil size={15} aria-hidden="true" />{t("notices.edit")}</button>
+      <button type="button" className="small" onClick={() => setRemoving(n)}><Trash2 size={15} aria-hidden="true" />{t("notices.remove")}</button>
+    </>
+  );
 
   return (
     <aside className="notice-board" aria-label={t("notices.title")}>
       <header className="notice-head">
-        <span className="notice-title"><i aria-hidden="true" />{t("notices.title")}</span>
-        {isManagement && <button type="button" className="notice-new" onClick={() => setEditing("new")}>{t("notices.new")}</button>}
+        <h2 className="notice-title"><Megaphone size={22} aria-hidden="true" />{t("notices.title")}</h2>
+        <span className="notice-head-actions">
+          {shown && shown.length > 1 && <button type="button" className="notice-all-btn" onClick={() => setAll(true)}>{t("notices.viewAll")}<ChevronRight size={16} aria-hidden="true" /></button>}
+          {canEdit && <button type="button" className="notice-new primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden="true" />{t("notices.new")}</button>}
+        </span>
       </header>
-      {rows.length === 0 ? (
-        <p className="notice-empty">{t("notices.empty")}</p>
-      ) : (
-        <ul className="notice-list">
-          {rows.map((n) => (
-            <li key={n.id} className="notice-item">
-              <p className="notice-body"><NoticeText body={n.body} /></p>
-              <div className="notice-meta">
-                <span className="notice-by">{t("notices.author")}</span>
-                <span>{formatDateTime(n.created_at, locale)}</span>
-                {(n.lodge_id !== null || isManagement) && <span className="notice-house">{house(n.lodge_id)}</span>}
-                {n.expires_at && <span>{t("notices.until", { date: formatDateTime(n.expires_at, locale).slice(0, 10) })}</span>}
-                {isManagement && (
-                  <span className="notice-actions">
-                    <button type="button" onClick={() => setEditing(n)}>{t("notices.edit")}</button>
-                    <button type="button" onClick={() => setRemoving(n)}>{t("notices.remove")}</button>
-                  </span>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+      {failed && (
+        <p className="notice-failed" role="status">{t(shown ? "notices.refreshFailed" : "notices.loadFailed")} <button type="button" className="notice-link" onClick={load}>{t("app.retry")}</button></p>
       )}
-      {editing && <NoticeDialog row={editing === "new" ? null : editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); void load(); }} />}
-      {removing && <RemoveDialog row={removing} onClose={() => setRemoving(null)} onDone={() => { setRemoving(null); void load(); }} />}
+      {shown === null ? !failed && <Skeleton rows={2} label={t("app.loading")} />
+        : shown.length === 0 ? <p className="notice-empty">{t("notices.empty")}</p>
+        : <NoticeCarousel items={shown} label={t("notices.title")} render={(n) => <NoticeCard row={n} onOpen={() => setReading(n)} actions={actions(n)} />} />}
+      {all && shown && (
+        <Dialog wide title={t("notices.title")} onClose={() => setAll(false)}>
+          <ul className="notice-all">
+            {shown.map((n) => <li key={n.id}><NoticeCard row={n} actions={actions(n)} /></li>)}
+          </ul>
+        </Dialog>
+      )}
+      {reading && <Dialog title={t("notices.text")} onClose={() => setReading(null)}><NoticeCard row={reading} /></Dialog>}
+      {editing && <NoticeDialog row={editing === "new" ? null : editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); load(); }} />}
+      {removing && <RemoveDialog row={removing} onClose={() => setRemoving(null)} onDone={() => { setRemoving(null); load(); }} />}
     </aside>
   );
 }
@@ -79,7 +124,15 @@ export function NoticeBoard() {
 function NoticeDialog({ row, onClose, onDone }: { row: Row | null; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
   const { lodges } = useAuth();
-  const [body, setBody] = useState(row?.body ?? "");
+  // Ao editar, o título volta ao seu campo; primeira linha com formatação fica no texto, para não perder o estilo.
+  const [start] = useState(() => {
+    const { title: line, text } = splitNotice(row?.body ?? "");
+    return line.length && line.every((r) => !noticeClass(r.style)) ? { title: line.map((r) => r.text).join(""), text: serializeNotice(text) } : { title: "", text: row?.body ?? "" };
+  });
+  const [title, setTitle] = useState(start.title);
+  const [text, setText] = useState(start.text);
+  const body = joinNotice(title, text);
+  const left = MAX - body.trim().length;
   const [lodge, setLodge] = useState(row?.lodge_id ?? "");
   const [until, setUntil] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,30 +151,43 @@ function NoticeDialog({ row, onClose, onDone }: { row: Row | null; onClose: () =
   }
   return (
     <Dialog
+      wide
       title={row ? t("notices.editTitle") : t("notices.new")}
       onClose={onClose}
-      footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="submit" form="notice-form" className="primary" disabled={busy || !plainNotice(body).trim() || body.trim().length > MAX}>{row ? t("app.save") : t("notices.post")}</button></>}
+      footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="submit" form="notice-form" className="primary" disabled={busy || !plainNotice(text).trim() || left < 0}>{row ? t("app.save") : t("notices.post")}</button></>}
     >
-      <form id="notice-form" className="form" onSubmit={submit}>
-        <div className="notice-field">
-          <span aria-hidden="true">{t("notices.text")}</span>
-          <NoticeEditor value={body} onChange={setBody} label={t("notices.text")} />
-          <small className="hint">{t("notices.formatHint")}{body.length > MAX * 0.8 && ` ${t("notices.count", { n: body.length, max: MAX })}`}</small>
-        </div>
-        {!row && (
-          <>
-            <label>{t("notices.for")}
-              <select value={lodge} onChange={(e) => setLodge(e.target.value)}>
-                <option value="">{t("notices.bothHouses")}</option>
-                {lodges.map((l) => <option key={l.id} value={l.id}>{l.short_name}</option>)}
-              </select>
-            </label>
-            <label>{t("notices.showUntil")} <small>({t("app.optional")})</small><input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-          </>
-        )}
-        <p className="hint">{t("notices.hint")}</p>
-        <Notice kind="error">{error}</Notice>
-      </form>
+      <div className="notice-compose">
+        <form id="notice-form" className="form" onSubmit={submit}>
+          <label>{t("notices.titleField")} <small>({t("app.optional")})</small>
+            <input type="text" ref={(el) => { if (el && !row) el.setAttribute("autofocus", ""); }} value={title} maxLength={TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <div className="notice-field">
+            <span aria-hidden="true">{t("notices.text")}</span>
+            <NoticeEditor value={text} onChange={setText} label={t("notices.text")} focus={!!row} />
+            <small className="hint">{t("notices.formatHint")}</small>
+            <small className={left < 0 ? "warn-text" : "hint"}>{t(left < 0 ? "notices.over" : "notices.left", { n: Math.abs(left), max: MAX })}</small>
+          </div>
+          {!row && (
+            <div className="notice-pair">
+              <label>{t("notices.for")}
+                <select value={lodge} onChange={(e) => setLodge(e.target.value)}>
+                  <option value="">{t("notices.bothHouses")}</option>
+                  {lodges.map((l) => <option key={l.id} value={l.id}>{l.short_name}</option>)}
+                </select>
+              </label>
+              <label>{t("notices.showUntil")} <small>({t("app.optional")})</small><input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+            </div>
+          )}
+          <p className="hint">{t("notices.hint")}</p>
+          <Notice kind="error">{error}</Notice>
+        </form>
+        <section className="notice-live" aria-label={t("notices.preview")}>
+          <h3>{t("notices.preview")}</h3>
+          {plainNotice(body).trim()
+            ? <NoticeCard row={{ body, lodge_id: lodge || null, created_at: row?.created_at, expires_at: row ? row.expires_at : until ? dublinWallTimeToDate(until, "23:59").toISOString() : null }} />
+            : <p className="hint">{t("notices.previewEmpty")}</p>}
+        </section>
+      </div>
     </Dialog>
   );
 }
