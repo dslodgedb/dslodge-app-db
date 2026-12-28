@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "@/i18n";
-import { insertMention, mentionTrigger, placeLabel, type MentionTarget, type PickedMention } from "@/lib/mentions";
+import { hasMention, insertMention, mentionTrigger, placeLabel, type MentionTarget, type PickedMention } from "@/lib/mentions";
 import { normalizeReportCode, REPORT_CODE_RE } from "@/lib/reportCode";
 import { supabase } from "@/lib/supabase";
 import { civilDay, formatCivilDate } from "@/lib/time";
@@ -15,7 +15,7 @@ const MAX = 6;
 const squash = (s: string) => s.toLowerCase().replace(/\s/g, "");
 
 /** Texto do Handover com sugestões: @ pessoa, # quarto ou cama da casa, ! report. Sem sugestões, continua um campo comum. */
-export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, beds, staff, label, placeholder, describedBy, rows = 3, autoFocus, excludeEntry }: {
+export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, beds: allBeds, staff, label, placeholder, describedBy, rows = 3, autoFocus, excludeEntry }: {
   value: string;
   onChange: (value: string) => void;
   picked: PickedMention[];
@@ -34,6 +34,8 @@ export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, be
   const { t, locale } = useI18n();
   const ref = useRef<HTMLTextAreaElement>(null);
   const listId = useId();
+  // Ao trocar de casa, as camas da anterior ficam na memória até as novas chegarem.
+  const beds = useMemo(() => allBeds.filter((b) => b.lodge_id === lodgeId), [allBeds, lodgeId]);
   // Antes de a tela ser pintada: com a troca um quadro depois, quem digita rápido teria letras fora de ordem.
   const caretTo = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -90,7 +92,10 @@ export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, be
     onChange(next.text);
     const { hint: _hint, ...mention } = o;
     const same = JSON.stringify(mention.target);
-    if (!picked.some((p) => JSON.stringify(p.target) === same)) onPicked([...picked, mention]);
+    // Outra pessoa com o mesmo nome: a escolhida antes só fica se ainda estiver escrita.
+    const rest = value.slice(0, trigger.start) + value.slice(ref.current?.selectionStart ?? value.length);
+    const kept = picked.filter((p) => JSON.stringify(p.target) !== same && (p.kind !== o.kind || p.label !== o.label || hasMention(rest, p.kind, p.label)));
+    onPicked([...kept, mention]);
     setTrigger(null);
     caretTo.current = next.caret;
   }
@@ -152,7 +157,7 @@ export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, be
   );
 }
 
-/** Reports para o "!": os dos últimos dias (lidos no primeiro uso) e, com o código inteiro digitado, qualquer um que a conta possa ver. */
+/** Reports para o "!": os dos últimos dias (lidos a cada vez que o menu abre) e, com o código inteiro digitado, qualquer um que a conta possa ver. */
 function useReports(lodgeId: string, query: string | null, exclude?: string) {
   const [recent, setRecent] = useState<{ lodgeId: string; list: Report[] | null }>({ lodgeId: "", list: null });
   const [found, setFound] = useState<Record<string, Report | null>>({});
@@ -160,12 +165,12 @@ function useReports(lodgeId: string, query: string | null, exclude?: string) {
   const ready = recent.lodgeId === lodgeId && recent.list !== null;
 
   useEffect(() => {
-    if (!open || ready) return;
+    if (!open) return;
     let live = true;
-    const done = (list: Report[] | null) => { if (live) setRecent({ lodgeId, list }); };
+    const done = (list: Report[] | null) => { if (live) setRecent((r) => ({ lodgeId, list: list ?? (r.lodgeId === lodgeId ? r.list : null) })); }; // falhou: fica a última lista
     Promise.resolve(supabase.rpc("recent_reports", { p_lodge: lodgeId })).then(({ data, error }) => done(error ? null : ((data ?? []) as Report[])), () => done(null));
     return () => { live = false; };
-  }, [open, ready, lodgeId]);
+  }, [open, lodgeId]);
 
   const list = ready ? recent.list! : [];
   const code = normalizeReportCode(query ?? "");

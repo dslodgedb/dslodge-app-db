@@ -11,17 +11,18 @@ const rpcResult: Record<string, unknown> = {};
 const rpc = vi.fn(async (name: string, _args?: unknown) => ({ data: rpcResult[name] ?? null, error: null }));
 
 const queryCalls: { method: string; args: unknown[] }[] = [];
-function query(result: unknown) {
+function query(result: unknown, error: unknown = null) {
   const q: Record<string, unknown> = {};
   for (const m of ["select", "eq", "neq", "or", "in", "order", "limit", "is", "lte", "gt", "gte", "lt"]) q[m] = (...args: unknown[]) => { queryCalls.push({ method: m, args }); return q; };
-  q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null });
+  q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error });
   return q;
 }
 const tables: Record<string, unknown[]> = {};
+let failing: string | null = null;
 
 vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
-  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: (t: string) => query(tables[t] ?? []) },
+  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: (t: string) => query(t === failing ? null : tables[t] ?? [], t === failing ? { message: "offline" } : null) },
 }));
 vi.mock("@/auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -50,6 +51,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   management = false;
+  failing = null;
   station = false;
   post = { id: "p", function: "office", lodge_id: "a", started_at: "2026-11-20T07:00:00Z" };
   for (const k of Object.keys(rpcResult)) delete rpcResult[k];
@@ -220,6 +222,41 @@ describe("Handover", () => {
     type(within(screen.getByRole("dialog")).getByRole("combobox"), "Warning: Seán Byrne. Loud noise");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent("correct_handover_note").p_mentions).toEqual([{ resident_id: "res1" }]));
+  });
+
+  it("mentions that did not load are left as they are when the note is edited", async () => {
+    tables.handover_entries = [noteRow];
+    failing = "handover_mentions";
+    wrap(<Handover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Amend" }));
+    const dialog = screen.getByRole("dialog");
+    const box = within(dialog).getByRole("combobox");
+    type(box, "Lamp in #4B");
+    fireEvent.click(within(dialog).getByText("#4B"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByRole("alert")).toBeTruthy(); // vínculo novo sem saber os antigos: não grava pela metade
+    expect(rpc.mock.calls.some((c) => c[0] === "correct_handover_note")).toBe(false);
+    type(box, "Lamp fixed");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("correct_handover_note")).toMatchObject({ p_body: "Lamp fixed", p_mentions: null }));
+  });
+
+  it("a ! link to an older report shows it whatever the tab, and keeps the note being written", async () => {
+    tables.handover_entries = [noteRow, { ...noteRow, id: "m1", kind: "maintenance", body: "Tap drips" }];
+    tables.handover_mentions = [{ ...M, ref_entry_id: "m1", label: "AMS261120007" }];
+    rpcResult.report_by_code = { entry_id: "m1", lodge_id: "a", operational_day: "2026-11-20" };
+    wrap(<Handover />);
+    const today = (screen.getByLabelText("Date") as HTMLInputElement).value;
+    type(await screen.findByPlaceholderText(/Write an entry/), "Half written");
+    fireEvent.click(await screen.findByRole("tab", { name: "Notes" }));
+    expect(screen.queryByText("Tap drips")).toBeNull();
+    fireEvent.click(await screen.findByRole("link", { name: "Report AMS261120007" }));
+    expect(await screen.findByText("Tap drips")).toBeTruthy();
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-11-20");
+    expect(screen.queryByRole("button", { name: "Save Entry" })).toBeNull(); // só se escreve no dia de hoje
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: today } });
+    expect((await screen.findByPlaceholderText(/Write an entry/) as HTMLTextAreaElement).value).toBe("Half written");
+    expect(screen.getByRole("button", { name: "Save Entry" })).toBeTruthy();
   });
 
   it("Beta: conta da casa — o Author começa com quem está no Roster e vai junto da anotação; dá para trocar", async () => {

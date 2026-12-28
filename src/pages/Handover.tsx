@@ -100,6 +100,7 @@ export function Handover() {
   const [filter, setFilter] = useState<Filter>("all");
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [mentions, setMentions] = useState<Mention[]>([]);
+  const [mentionsError, setMentionsError] = useState<string | null>(null);
   const [roundSlots, setRoundSlots] = useState<string[]>([]);
   const [dialog, setDialog] = useState<"maintenance" | "warning" | null>(null);
   const [editing, setEditing] = useState<{ entry: Entry; mode: "edit" | "void" } | null>(null);
@@ -163,13 +164,13 @@ export function Handover() {
     // Rondas do dia operacional atual (podem ter sido feitas antes da meia-noite, fora da lista do dia civil).
     const { data: rounds } = await supabase.from("handover_entries").select("round_slot, kind, operational_day").eq("lodge_id", lodgeId).eq("kind", "round").eq("operational_day", opToday);
     if (isLatest()) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
-    const [{ data: m }, { data: et }, { data: co }] = list.length
+    const [{ data: m, error: mErr }, { data: et }, { data: co }] = list.length
       ? await Promise.all([
           supabase.from("handover_mentions").select("entry_id, resident_id, staff_id, room_id, bed_id, ref_entry_id, label").in("entry_id", ids).order("id"),
           supabase.from("handover_entry_tags").select("entry_id, tag_id").in("entry_id", ids),
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
-      : [{ data: [] }, { data: [] }, { data: [] }];
+      : [{ data: [], error: null }, { data: [] }, { data: [] }];
     const [{ data: cd }, { data: att }, { data: wl }] = await Promise.all([
       ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [] }),
       supabase.rpc("attention_items", { p_lodge: lodgeId }),
@@ -190,6 +191,7 @@ export function Handover() {
     setAttention(am);
     setEntries(list);
     setMentions((m ?? []) as Mention[]);
+    setMentionsError(mErr ? errorKey(mErr) : null);
     setEntryTags((et ?? []) as { entry_id: string; tag_id: string }[]);
     setCoAuthors((co ?? []) as { entry_id: string; staff_id: string; position: number }[]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,6 +210,7 @@ export function Handover() {
     const r = data as { entry_id: string; lodge_id: string; operational_day: string } | null;
     if (!r) return setLookupError(t("report.lookupNotFound"));
     setFilters({});
+    setFilter("all"); // o report pode ser de outro tipo que a aba escolhida
     setLodgeId(r.lodge_id);
     // O Handover é por data civil: usa a hora real do report (um report de madrugada tem outro dia que o operacional).
     const { data: ent } = await supabase.from("handover_entries").select("occurred_at").eq("id", r.entry_id).limit(1);
@@ -308,8 +311,9 @@ export function Handover() {
       {canWrite && day === today && <ShiftBar lodgeId={lodgeId} onChange={onShiftChange} />}
       {canWrite && day === today && <ShiftBar fn="float" lodgeId={lodgeId} onChange={onFloatChange} />}
 
-      {canWrite && day === today && (
-        <Composer
+      {/* Em outro dia fica escondido, não desmontado: abrir um report antigo não perde o que estava sendo escrito. */}
+      {canWrite && (
+        <div hidden={day !== today}><Composer
           lodgeId={lodgeId}
           shiftStaff={shiftStaff}
           residents={beds}
@@ -319,7 +323,7 @@ export function Handover() {
           }}
           onMaintenance={() => setDialog("maintenance")}
           onWarning={() => setDialog("warning")}
-        />
+        /></div>
       )}
 
       <div className="toolbar">
@@ -469,6 +473,7 @@ export function Handover() {
           mode={editing.mode}
           beds={beds}
           mentions={editing.mode === "edit" ? storedMentions(editing.entry.body, mentions.filter((m) => m.entry_id === editing.entry.id), mentionName) : []}
+          mentionsError={mentionsError}
           onClose={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
@@ -743,19 +748,23 @@ function Composer({
   );
 }
 
-function EditEntry({ entry, mode, mentions, beds, onClose, onDone }: { entry: Entry; mode: "edit" | "void"; mentions: Stored[]; beds: ReturnType<typeof useOccupancy>["beds"]; onClose: () => void; onDone: () => void }) {
+function EditEntry({ entry, mode, mentions, mentionsError, beds, onClose, onDone }: { entry: Entry; mode: "edit" | "void"; mentions: Stored[]; mentionsError: string | null; beds: ReturnType<typeof useOccupancy>["beds"]; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
   const staffList = useStaffList();
   const [text, setText] = useState(mode === "edit" ? entry.body : "");
   // Lidas uma vez: uma releitura da tela não muda o que está sendo editado.
   const [stored] = useState(mentions);
+  const [unread] = useState(mentionsError); // os vínculos gravados não carregaram
   const [picked, setPicked] = useState<PickedMention[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
+    const kept = keptTargets([...stored, ...picked], text);
+    // Sem saber os gravados, null deixa todos como estão; juntar um novo apagaria os antigos.
+    if (unread && kept.length) return setError(t(unread as Parameters<typeof t>[0]));
     const { error: err } =
       mode === "edit"
-        ? await supabase.rpc("correct_handover_note", { p_id: entry.id, p_body: text, p_mentions: keptTargets([...stored, ...picked], text) })
+        ? await supabase.rpc("correct_handover_note", { p_id: entry.id, p_body: text, p_mentions: unread ? null : kept })
         : await supabase.rpc("void_handover_note", { p_id: entry.id, p_reason: text });
     if (err) return setError(t(errorKey(err)));
     onDone();

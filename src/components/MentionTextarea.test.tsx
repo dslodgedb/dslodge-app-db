@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Caixa de texto do Handover: menu de sugestões de pessoas (@), lugares (#) e reports (!).
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +23,7 @@ const bed = (label: string, room: string, name?: string, kind = "room") => ({
 const BEDS = [bed("1A", "1", "Rowan"), bed("1B", "1"), bed("4A", "4", "Robin"), bed("10A", "10"), bed("Apt1A", "1", undefined, "apartment")];
 const STAFF = [{ id: "s1", full_name: "Rosa", display_name: null, role: "porter" }];
 
+let beds = BEDS;
 let picked: PickedMention[] = [];
 let setHouse: (id: string) => void = () => {};
 function Host({ exclude }: { exclude?: string }) {
@@ -31,7 +32,7 @@ function Host({ exclude }: { exclude?: string }) {
   const [house, setH] = useState("a");
   picked = list;
   setHouse = setH;
-  return <I18nProvider><MentionTextarea value={value} onChange={setValue} picked={list} onPicked={setList} lodgeId={house} beds={BEDS} staff={STAFF as never} label="Entry" excludeEntry={exclude} /></I18nProvider>;
+  return <I18nProvider><MentionTextarea value={value} onChange={setValue} picked={list} onPicked={setList} lodgeId={house} beds={beds} staff={STAFF as never} label="Entry" excludeEntry={exclude} /></I18nProvider>;
 }
 const box = () => screen.getByLabelText("Entry") as HTMLTextAreaElement;
 const type = (value: string) => fireEvent.change(box(), { target: { value } });
@@ -44,6 +45,7 @@ beforeEach(() => {
   ];
   reportsError = null;
   byCode = null;
+  beds = BEDS;
 });
 afterEach(() => { cleanup(); rpc.mockClear(); });
 
@@ -123,7 +125,6 @@ describe("MentionTextarea", () => {
     expect(picked).toEqual([{ kind: "!", label: "AMS261227002", target: { ref_entry_id: "e2" } }]);
     type("see !AMS261227002 and !002");
     expect(options()).toHaveLength(1);
-    expect(rpc).toHaveBeenCalledTimes(1);
   });
   it("the entry being edited is not offered", async () => {
     render(<Host exclude="e1" />);
@@ -169,5 +170,40 @@ describe("MentionTextarea", () => {
     box().setSelectionRange(2, 2);
     fireEvent.select(box());
     expect(options()).toEqual([]);
+  });
+  it("asks again each time the ! menu opens, so reports of the same shift appear", async () => {
+    render(<Host />);
+    type("!AMS");
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    type("");
+    reports = [{ id: "e3", report_code: "AMS261228003", body: "New one", occurred_at: "2026-12-28T11:00:00Z" }, ...(reports as unknown[])];
+    type("!AMS");
+    expect(options()).toHaveLength(2); // a lista anterior continua enquanto a nova não chega
+    await waitFor(() => expect(options()).toHaveLength(3));
+    type("");
+    reportsError = { message: "offline" };
+    type("!AMS");
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+    expect(options()).toHaveLength(3); // falhou: fica a última lista
+  });
+  it("beds of the previous house, still on screen, are not offered", async () => {
+    render(<Host />);
+    act(() => setHouse("c"));
+    type("#1A");
+    expect(options()).toEqual([]);
+    type("@Ro");
+    expect(options()).toEqual(["@Rosaporter"]);
+  });
+  it("choosing again another person with the same name replaces the one no longer written", () => {
+    beds = [bed("1A", "1", "Rowan"), { ...bed("4A", "4", "Rowan"), resident_id: "other" } as BedOccupancy];
+    render(<Host />);
+    type("@Ro");
+    fireEvent.click(screen.getAllByRole("option")[0]);
+    type("@Ro");
+    fireEvent.click(screen.getAllByRole("option")[1]);
+    expect(picked.map((p) => p.target)).toEqual([{ resident_id: "other" }]);
+    type("@Rowan Demo and @Ro");
+    fireEvent.click(screen.getAllByRole("option")[0]);
+    expect(picked).toHaveLength(2); // os dois estão escritos
   });
 });
