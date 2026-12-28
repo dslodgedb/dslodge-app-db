@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,9 @@ const row = (i: number, over: Record<string, unknown> = {}) => ({
 let sheet: ReturnType<typeof row>[] = [];
 let canWrite = true;
 const rpcResults: Record<string, unknown> = {};
+let gate: { name: string; until: Promise<void> } | null = null;
 const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
+  if (gate?.name === name) await gate.until;
   if (name === "check_slots") return { data: ["12:00", "18:00", "22:00"], error: null };
   if (name === "room_check_sheet") return { data: sheet, error: null };
   if (name === "mark_resident") {
@@ -25,10 +27,12 @@ const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
 
 const RUN = { id: "run-1", slot: "12:00", status: "pending", sheet_number: "AM-20261119-1200", checked_at: "2026-11-19T12:00:00Z", performed_by: "me", entered_by: "me", performed_reported_by_entrant: false };
 
-function query(result: unknown) {
+let runs: (typeof RUN)[] = [RUN];
+let runsError: unknown = null;
+function query(result: unknown, error: unknown = null) {
   const q: Record<string, unknown> = {};
   for (const m of ["select", "eq", "neq", "order", "is", "lte", "gt"]) q[m] = () => q;
-  q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null });
+  q.then = (resolve: (v: unknown) => void) => resolve({ data: error ? null : result, error });
   return q;
 }
 
@@ -36,7 +40,7 @@ vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
   supabase: {
     rpc: (name: string, args?: Record<string, unknown>) => rpc(name, args),
-    from: (table: string) => query(table === "room_check_runs" ? [RUN] : table === "staff" ? [{ id: "me", full_name: "Me", display_name: null, role: "porter" }] : []),
+    from: (table: string) => table === "room_check_runs" ? query(runs, runsError) : query(table === "staff" ? [{ id: "me", full_name: "Me", display_name: null, role: "porter" }] : []),
   },
 }));
 
@@ -61,6 +65,9 @@ beforeAll(() => {
 beforeEach(() => {
   sheet = [row(1), row(2, { stay_id: null, resident_id: null, first_name: null }), row(3)];
   canWrite = true;
+  runs = [RUN];
+  runsError = null;
+  gate = null;
   delete rpcResults.mark_resident;
 });
 
@@ -166,5 +173,106 @@ describe("Seen dentro do Check-In List (R20)", () => {
     await renderAt("/sheet?view=seen");
     await screen.findByRole("tab", { name: "Seen Day" });
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Check-In List"]);
+  });
+});
+
+describe("Check-In List: régua de passos", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T18:51:00Z") }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const step = (slot: string) => screen.getByRole("tab", { name: new RegExp(`Check-In ${slot}`) });
+  const run = (slot: string, over: Partial<typeof RUN> = {}) => ({ ...RUN, id: `run-${slot}`, slot, sheet_number: `AM-20261228-${slot.replace(":", "")}`, ...over });
+
+  it("each step shows who submitted and the real time", async () => {
+    runs = [run("12:00", { status: "launched", checked_at: "2026-12-28T12:04:00Z" }), run("18:00", { checked_at: "2026-12-28T18:02:00Z" })];
+    await renderSheet();
+    await waitFor(() => expect(step("12:00").textContent).toContain("12:04 · Me"));
+    expect(step("12:00").textContent).toContain("Entered");
+    expect(step("18:00").textContent).toContain("To enter");
+    expect(step("18:00").textContent).not.toContain("18:02");
+    expect(step("22:00").textContent).toContain("Next");
+  });
+  it("a sheet never opened is late, in words", async () => {
+    runs = [run("12:00", { status: "launched" })];
+    await renderSheet();
+    expect(step("18:00").textContent).toContain("Late");
+  });
+  it("choosing 18:00 opens that sheet, and a refresh keeps it chosen, with the marks", async () => {
+    runs = [run("12:00", { status: "launched" }), run("18:00")];
+    await renderSheet();
+    fireEvent.click(step("18:00"));
+    expect(await screen.findByText("Sheet no. AM-20261228-1800")).toBeTruthy();
+    const sheets = () => rpc.mock.calls.filter((c) => c[0] === "room_check_sheet").length;
+    await waitFor(() => expect(sheets()).toBe(2));
+    runs = [run("12:00", { status: "launched" }), run("18:00"), run("22:00", { status: "launched" })];
+    fireEvent.focus(window);
+    await waitFor(() => expect(step("22:00").textContent).toContain("Entered"));
+    expect(step("18:00").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Sheet no. AM-20261228-1800")).toBeTruthy();
+    expect(sheets()).toBe(2);
+  });
+  it("a failed refresh keeps the sheet on screen and says so", async () => {
+    await renderSheet();
+    runsError = { message: "network" };
+    fireEvent.focus(window);
+    expect(await screen.findByText("The checks could not be loaded. Trying again soon.")).toBeTruthy();
+    expect(screen.getByText("Resident1 X")).toBeTruthy();
+    runsError = null;
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByText("The checks could not be loaded. Trying again soon.")).toBeNull());
+  });
+  it("a first load that fails does not offer to start a sheet", async () => {
+    runsError = { message: "network" };
+    render(<I18nProvider><MemoryRouter><DailySheet /></MemoryRouter></I18nProvider>);
+    expect(await screen.findByText("The checks could not be loaded. Trying again soon.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start entering" })).toBeNull();
+  });
+  it("No Shows is a separate link, not a step", async () => {
+    await renderSheet();
+    expect(screen.getByRole("link", { name: "No Shows at 06:30" }).getAttribute("href")).toBe("/no-shows");
+    expect(screen.getAllByRole("tab", { name: /^Check-In \d/ })).toHaveLength(3);
+  });
+  const hold = (name: string) => { let open = () => {}; gate = { name, until: new Promise<void>((r) => { open = r; }) }; return () => { gate = null; open(); }; };
+
+  it("correcting the real time rereads who is on the sheet", async () => {
+    runs = [run("12:00")];
+    await renderSheet();
+    sheet = [...sheet, row(4)];
+    runs = [run("12:00", { checked_at: "2026-12-28T12:30:00Z" })];
+    fireEvent.change(document.querySelector('input[type="datetime-local"]')!, { target: { value: "2026-12-28T12:30" } });
+    expect(await screen.findByText("Resident4 X")).toBeTruthy();
+  });
+  it("the card follows the clock: Start appears when the time comes", async () => {
+    vi.setSystemTime(new Date("2026-12-28T20:50:00Z"));
+    runs = [run("12:00", { status: "launched" }), run("18:00", { status: "launched" })];
+    const every = vi.spyOn(window, "setInterval");
+    await renderSheet();
+    fireEvent.click(step("22:00"));
+    expect(await screen.findByText("This Check-In's time has not come yet.")).toBeTruthy();
+    vi.setSystemTime(new Date("2026-12-28T21:01:00Z"));
+    act(() => { for (const [f, ms] of every.mock.calls) if (ms === 60_000) (f as () => void)(); });
+    every.mockRestore();
+    expect(screen.getByRole("button", { name: "Start entering" })).toBeTruthy();
+  });
+  it("changing sheet never shows the marks of the other one while it loads", async () => {
+    runs = [run("12:00", { status: "launched" }), run("18:00")];
+    await renderSheet();
+    const open = hold("room_check_sheet");
+    fireEvent.click(step("18:00"));
+    expect(await screen.findByText("Sheet no. AM-20261228-1800")).toBeTruthy();
+    expect(screen.queryByText("Resident1 X")).toBeNull();
+    open();
+    expect(await screen.findByText("Resident1 X")).toBeTruthy();
+  });
+  it("changing day while a sheet is being opened keeps the new day", async () => {
+    runs = [];
+    render(<I18nProvider><MemoryRouter><DailySheet /></MemoryRouter></I18nProvider>);
+    const start = await screen.findByRole("button", { name: "Start entering" });
+    const open = hold("open_room_check");
+    fireEvent.click(start);
+    fireEvent.change(screen.getByLabelText("Operational day"), { target: { value: "2026-12-27" } });
+    await act(async () => { open(); await new Promise((r) => setTimeout(r, 20)); });
+    const days = rpc.mock.calls.filter((c) => c[0] === "check_slots").map((c) => c[1]?.p_day);
+    expect(days.at(-1)).toBe("2026-12-27");
+    expect(days.lastIndexOf("2026-12-28")).toBeLessThan(days.indexOf("2026-12-27"));
   });
 });

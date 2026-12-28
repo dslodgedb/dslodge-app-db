@@ -13,16 +13,20 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { Tabs } from "@/components/Tabs";
+import { ItemPicture, OrderTable } from "@/components/purchases/OrderTable";
+import { StepRuler } from "@/components/StepRuler";
+import { finalQty, orderTotal, type LineAction } from "@/lib/orderLines";
+import { purchaseSteps } from "@/lib/processSteps";
 import { downloadOrderXlsx, orderRows } from "@/lib/purchaseExport";
 import { useToast } from "@/components/Toast";
 
 export type ShopItem = { id: string; sort_order: number; category: string; name: string; default_qty: number; default_action: "buy" | "dont_buy"; tesco_url: string | null; image_path: string | null; version: number };
 export type OrderStatus = "created" | "placed" | "awaiting" | "delivered";
-export type ShopOrder = { id: string; order_code: string; delivery_date: string; notes: string | null; status: OrderStatus; created_at: string; delivered_at: string | null; delivered_by: string | null; cancelled_at: string | null; cancel_reason: string | null; delivery_id: string | null };
+export type ShopOrder = { id: string; order_code: string; delivery_date: string; notes: string | null; status: OrderStatus; created_at: string; placed_at?: string | null; delivered_at: string | null; delivered_by: string | null; cancelled_at: string | null; cancel_reason: string | null; delivery_id: string | null };
 export const STATUS_LABEL: Record<OrderStatus, MessageKey> = { created: "purchases.sCreated", placed: "purchases.sPlaced", awaiting: "purchases.sAwaiting", delivered: "purchases.sDelivered" };
 type Unlinked = { id: string; product: string; supplier: string; received_at: string; received_by: string };
 export type ShopLine = { id: string; item_id: string; standard_qty: number; action: LineAction; delta: number; final_qty: number; unit_price: string | null };
-export type LineAction = "standard" | "more" | "less" | "dont";
+export { finalQty, parsePrice } from "@/lib/orderLines";
 
 export type PoolFilter = "open" | "all" | OrderStatus | "cancelled";
 /** Quais pedidos cada filtro da lista mostra. Cancelados só aparecem em "Cancelled". */
@@ -39,31 +43,6 @@ export function matchesCode(o: Pick<ShopOrder, "order_code">, q: string): boolea
   const n = norm(q);
   return n === "" || norm(o.order_code).includes(n);
 }
-
-/** Quantidade final do pedido (mesma regra do banco). */
-export function finalQty(standard: number, action: LineAction, delta: number): number {
-  switch (action) {
-    case "standard": return standard;
-    case "more": return standard + Math.max(0, delta);
-    case "less": return Math.max(0, standard - Math.max(0, delta));
-    case "dont": return 0;
-  }
-}
-
-/** Preço digitado: vazio = sem preço; aceita vírgula. Inválido = undefined. */
-export function parsePrice(text: string): number | null | undefined {
-  const s = text.trim().replace(",", ".");
-  if (s === "") return null;
-  if (!/^\d{1,5}(\.\d{1,2})?$/.test(s)) return undefined;
-  return Number(s);
-}
-
-const ACTIONS: { value: LineAction; label: "purchases.buyStandard" | "purchases.buyMore" | "purchases.buyLess" | "purchases.dontBuy" }[] = [
-  { value: "standard", label: "purchases.buyStandard" },
-  { value: "more", label: "purchases.buyMore" },
-  { value: "less", label: "purchases.buyLess" },
-  { value: "dont", label: "purchases.dontBuy" },
-];
 
 /** Purchases (escopo Beta 4.1): a planilha do Tesco como lista fixa, um pedido por entrega para as duas casas. */
 export function Purchases() {
@@ -92,7 +71,7 @@ export function Purchases() {
   const loadBase = useCallback(async () => {
     const [{ data: it }, { data: or }] = await Promise.all([
       supabase.from("shop_items").select("id, sort_order, category, name, default_qty, default_action, tesco_url, image_path, version").eq("active", true).order("sort_order"),
-      supabase.from("shop_orders").select("id, order_code, delivery_date, notes, status, created_at, delivered_at, delivered_by, cancelled_at, cancel_reason, delivery_id").order("created_at", { ascending: false }).limit(200),
+      supabase.from("shop_orders").select("id, order_code, delivery_date, notes, status, created_at, placed_at, delivered_at, delivered_by, cancelled_at, cancel_reason, delivery_id").order("created_at", { ascending: false }).limit(200),
     ]);
     const { data: sup } = await supabase.from("suppliers").select("id").eq("links_order", true);
     const ids = ((sup ?? []) as { id: string }[]).map((s) => s.id);
@@ -123,7 +102,6 @@ export function Purchases() {
   useEffect(() => void loadLines(), [loadLines]);
 
   const order = orders.find((o) => o.id === orderId);
-  const byItem = useMemo(() => new Map((lines ?? []).map((l) => [l.item_id, l])), [lines]);
   const categories = useMemo(() => [...new Set((items ?? []).map((i) => i.category))], [items]);
 
   async function saveLine(line: ShopLine, patch: Partial<Pick<ShopLine, "action" | "delta" | "unit_price">>) {
@@ -189,7 +167,7 @@ export function Purchases() {
     });
   }
 
-  const total = (lines ?? []).reduce((sum, l) => sum + (l.unit_price !== null && l.unit_price !== "" ? l.final_qty * Number(l.unit_price) : 0), 0);
+  const total = orderTotal(lines ?? []);
   const missingPrice = (lines ?? []).filter((l) => l.final_qty > 0 && (l.unit_price === null || l.unit_price === "")).length;
   const toBuy = (lines ?? []).filter((l) => l.final_qty > 0).length;
 
@@ -260,12 +238,35 @@ export function Purchases() {
             </ul>
           </div>
           {order && (
-            <div className="toolbar">
-              <h2 className="section-title order-title"><span className="mono">{order.order_code}</span></h2>
-              <label className="inline">
-                {t("purchases.delivery")}
-                <input type="date" value={order.delivery_date} onChange={(e) => e.target.value && void saveOrder({ delivery: e.target.value })} />
-              </label>
+            <div className="card order-card">
+              <div className="order-head">
+                <h2 className="section-title order-title"><span className="mono">{order.order_code}</span></h2>
+                <label className="inline">
+                  {t("purchases.delivery")}
+                  <input type="date" value={order.delivery_date} onChange={(e) => e.target.value && void saveOrder({ delivery: e.target.value })} />
+                </label>
+                <div className="order-moves">
+                  {order.cancelled_at ? (
+                    <button type="button" className="primary" onClick={() => void restore()}>{t("purchases.restoreOrder")}</button>
+                  ) : (
+                    <>
+                      {order.status === "created" && <button className="primary" onClick={() => void setStatus("placed")}>{t("purchases.markPlaced")}</button>}
+                      {order.status === "placed" && <button className="primary" onClick={() => void setStatus("awaiting")}>{t("purchases.markAwaiting")}</button>}
+                      {(order.status === "placed" || order.status === "awaiting") && <button onClick={() => void setStatus(order.status === "awaiting" ? "placed" : "created")}>{order.status === "awaiting" ? t("purchases.backToPlaced") : t("purchases.reopen")}</button>}
+                      {order.status !== "delivered" && <button type="button" onClick={() => setCancelling(true)}>{t("purchases.cancelOrder")}</button>}
+                    </>
+                  )}
+                </div>
+              </div>
+              {order.cancelled_at && <p className="order-cancelled">{t("purchases.cancelledInfo", { time: formatDateTime(order.cancelled_at, locale), reason: order.cancel_reason ?? "—" })}</p>}
+              <StepRuler
+                label={t("purchases.steps")}
+                steps={purchaseSteps(order).map((s) => ({
+                  key: s.key, state: s.state, label: t(STATUS_LABEL[s.key as OrderStatus]),
+                  stateLabel: t(s.state === "done" ? "maintenance.stepDone" : s.state === "upcoming" ? "maintenance.stepUpcoming" : order.cancelled_at ? "purchases.stepStopped" : "maintenance.stepCurrent"),
+                  hint: s.at ? [formatDateTime(s.at, locale), s.by && staffName(staffList.find((x) => x.id === s.by))].filter(Boolean).join(" · ") : undefined,
+                }))}
+              />
             </div>
           )}
 
@@ -285,34 +286,15 @@ export function Purchases() {
             <div><span className="big-number">{toBuy}</span><span className="muted"> {t("purchases.itemsToBuy")}</span></div>
             <div><span className="big-number mono">{formatEUR(total, locale)}</span><span className="muted"> {t("purchases.estimatedTotal")}</span></div>
             {missingPrice > 0 && <span className="muted small-text">{t("purchases.missingPrice", { n: missingPrice })}</span>}
-            {order && <span className={`tag status-${order.cancelled_at ? "cancelled" : order.status}`}>{order.cancelled_at ? t("purchases.sCancelled") : t(STATUS_LABEL[order.status])}</span>}
-            {order && !order.cancelled_at && order.status === "created" && <button className="primary" onClick={() => void setStatus("placed")}>{t("purchases.markPlaced")}</button>}
-            {order && !order.cancelled_at && order.status === "placed" && <button className="primary" onClick={() => void setStatus("awaiting")}>{t("purchases.markAwaiting")}</button>}
-            {order && !order.cancelled_at && (order.status === "placed" || order.status === "awaiting") && <button onClick={() => void setStatus(order.status === "awaiting" ? "placed" : "created")}>{order.status === "awaiting" ? t("purchases.backToPlaced") : t("purchases.reopen")}</button>}
-            {order && !order.cancelled_at && order.status !== "delivered" && <button type="button" onClick={() => setCancelling(true)}>{t("purchases.cancelOrder")}</button>}
-            {order?.cancelled_at && <button type="button" className="primary" onClick={() => void restore()}>{t("purchases.restoreOrder")}</button>}
-            {order?.cancelled_at && <span className="muted small-text">{t("purchases.cancelledInfo", { time: formatDateTime(order.cancelled_at, locale), reason: order.cancel_reason ?? "—" })}</span>}
             {order?.delivery_id && <span className="tag status-delivered">{t("purchases.deliveryLinked")}</span>}
             {order && <button type="button" onClick={() => void exportXlsx()}><Download size={14} aria-hidden="true" /> {t("purchases.exportExcel")}</button>}
             {order && <button type="button" onClick={() => window.open(`/purchases/print?order=${order.id}`, "_blank")}><FileText size={14} aria-hidden="true" /> {t("purchases.exportPdf")}</button>}
-            {order?.status === "delivered" && <span className="muted small-text">{t("purchases.deliveredInfo", { who: staffName(staffList.find((s) => s.id === order.delivered_by)), time: order.delivered_at ? formatDateTime(order.delivered_at, locale) : "—" })}</span>}
           </div>
 
           {lines === null ? (
             <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
           ) : (
-            categories.map((cat) => (
-              <section key={cat}>
-                <h2 className="section-title">{cat}</h2>
-                <div className="shop-lines">
-                  {items.filter((i) => i.category === cat).map((i) => {
-                    const l = byItem.get(i.id);
-                    if (!l) return null;
-                    return <OrderLine key={l.id} item={i} line={l} onSave={(p) => void saveLine(l, p)} />;
-                  })}
-                </div>
-              </section>
-            ))
+            <OrderTable items={items} lines={lines} readOnly={!order || !!order.cancelled_at || order.status === "delivered"} onSave={(l, p) => void saveLine(l, p)} />
           )}
 
           {order && <OrderNotes key={order.id} initial={order.notes ?? ""} onSave={(notes) => void saveOrder({ notes })} />}
@@ -354,50 +336,6 @@ export function Purchases() {
         />
       )}
     </section>
-  );
-}
-
-function ItemPicture({ item }: { item: ShopItem }) {
-  return item.image_path ? <img className="shop-img" src={item.image_path} alt="" width={64} height={64} loading="lazy" /> : <span className="shop-img shop-img-empty" aria-hidden="true" />;
-}
-
-function OrderLine({ item, line, onSave }: { item: ShopItem; line: ShopLine; onSave: (p: Partial<Pick<ShopLine, "action" | "delta" | "unit_price">>) => void }) {
-  const { t, locale } = useI18n();
-  const [delta, setDelta] = useState(String(line.delta || ""));
-  const [price, setPrice] = useState(line.unit_price === null ? "" : String(line.unit_price));
-  const parsed = parsePrice(price);
-  const subtotal = typeof parsed === "number" ? parsed * line.final_qty : null;
-  return (
-    <article className={`shop-line${line.final_qty === 0 ? " is-skipped" : ""}`} aria-label={item.name}>
-      <ItemPicture item={item} />
-      <div className="shop-main">
-        <strong>{item.name}</strong>
-        <span className="muted small-text">
-          {t("purchases.standardQty", { n: line.standard_qty })}
-          {item.tesco_url && <> · <a href={item.tesco_url} target="_blank" rel="noreferrer noopener">Tesco.ie <ExternalLink size={12} aria-hidden="true" /></a></>}
-        </span>
-      </div>
-      <div className="shop-actions" role="group" aria-label={t("purchases.action")}>
-        {ACTIONS.map((a) => (
-          <button key={a.value} type="button" className={`chip${line.action === a.value ? " is-on" : ""}`} aria-pressed={line.action === a.value} onClick={() => onSave({ action: a.value, delta: a.value === "more" || a.value === "less" ? Number(delta) || 1 : 0 })}>
-            {t(a.label)}
-          </button>
-        ))}
-        {(line.action === "more" || line.action === "less") && (
-          <input className="shop-delta" inputMode="numeric" aria-label={t("purchases.howMany")} value={delta}
-            onChange={(e) => setDelta(e.target.value.replace(/\D/g, "").slice(0, 3))}
-            onBlur={() => Number(delta) !== line.delta && onSave({ delta: Number(delta) || 0 })} />
-        )}
-      </div>
-      <div className="shop-qty"><span className="muted small-text">{t("purchases.finalQty")}</span><strong className="mono">{line.final_qty}</strong></div>
-      <label className="shop-price">
-        <span className="muted small-text">{t("purchases.unitPrice")}</span>
-        <input inputMode="decimal" placeholder="—" value={price} aria-invalid={parsed === undefined}
-          onChange={(e) => setPrice(e.target.value)}
-          onBlur={() => parsed !== undefined && String(parsed ?? "") !== String(line.unit_price === null ? "" : Number(line.unit_price)) && onSave({ unit_price: parsed === null ? null : String(parsed) })} />
-      </label>
-      <div className="shop-qty"><span className="muted small-text">{t("purchases.subtotal")}</span><span className="mono">{subtotal === null ? "—" : formatEUR(subtotal, locale)}</span></div>
-    </article>
   );
 }
 
