@@ -116,4 +116,13 @@ describe("Home da casa", () => {
     expect(await screen.findByRole("region", { name: "Dashboard" })).toBeTruthy();
     expect(window.localStorage.getItem("home.fold.house")).toBe("1");
   });
+  it("depois das 07:00, se a releitura falha, a presença de ontem não aparece como de hoje", async () => {
+    setNow("2026-12-28T06:59:30Z");
+    show();
+    await screen.findByText("29 of 32 seen");
+    db.fail = ["home_dashboard"];
+    await act(async () => { vi.advanceTimersByTime(60_000); });
+    await waitFor(() => expect(screen.queryByText("29 of 32 seen")).toBeNull());
+    expect(screen.getAllByText(/house numbers could not be loaded/).length).toBeGreaterThan(0);
+  });
 });

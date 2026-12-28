@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -95,5 +95,32 @@ describe("Home do Admin", () => {
     expect(await screen.findByText("4 of 7 complete")).toBeTruthy();
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(screen.queryByText("View as house")).toBeNull();
+  });
+  it("depois das 07:00, se a releitura falha, os cartões das casas não mostram números de ontem", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"], now: new Date("2026-12-28T06:59:30Z") });
+    try {
+      show();
+      await screen.findByRole("article", { name: "Connolly" });
+      db.fail = ["home_dashboard"];
+      await act(async () => { vi.advanceTimersByTime(60_000); });
+      await waitFor(() => expect(screen.queryByRole("article", { name: "Connolly" })).toBeNull());
+    } finally { vi.useRealTimers(); }
+  });
+  it.each([["Float", { function: "float", lodge_id: null, started_at: "2026-12-27T08:00:00Z" }], ["sem posto", null]])("equipe %s: alertas e avisos das duas casas, e escolhe a casa dos blocos", async (_n, post) => {
+    auth = { ...auth, isManagement: false, post, staff: { full_name: "Porter B", display_name: null, role: "porter", home_lodge_id: null } };
+    show();
+    await screen.findByText("4 of 7 complete");
+    expect(db.calls.filter((c) => c.name === "attention_items").map((c) => c.args.p_lodge).sort()).toEqual(["a", "c"]);
+    expect((await screen.findByRole("link", { name: /maintenance request/ })).textContent).toContain("Amiens");
+    expect(screen.queryByRole("tab", { name: "Management" })).toBeNull();
+    fireEvent.click(tab("Connolly"));
+    await waitFor(() => expect(db.calls.filter((c) => c.name === "shift_tasks").at(-1)!.args.p_lodge).toBe("c"));
+  });
+  it("equipe no Office: só a casa do posto, sem escolha", async () => {
+    auth = { ...auth, isManagement: false, post: { function: "office", lodge_id: "c", started_at: "2026-12-27T08:00:00Z" }, staff: { full_name: "Porter B", display_name: null, role: "porter", home_lodge_id: null } };
+    show();
+    await screen.findByText("4 of 7 complete");
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(new Set(db.calls.filter((c) => c.name === "attention_items").map((c) => c.args.p_lodge))).toEqual(new Set(["c"]));
   });
 });

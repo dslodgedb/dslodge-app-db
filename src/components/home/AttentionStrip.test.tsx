@@ -68,4 +68,16 @@ describe("AttentionStrip", () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByText("Nothing needs attention")).toBeNull();
   });
+  it("todo urgente fica à vista, das duas casas; só o resto fica em Show all", async () => {
+    counts.a = { ...ZERO, checks: 1, rounds: 1, maintenance: 2 };
+    att.a = { fridge_alerts: [fridge(1)] };
+    counts.c = { ...ZERO, rounds: 3 };
+    show();
+    await screen.findByRole("button", { name: "Show all (5)" });
+    const lines = screen.getAllByRole("listitem").map((l) => l.textContent);
+    expect(lines).toHaveLength(4);
+    // mesmo tipo junto: Welfare Checks de Amiens e de Connolly em seguida
+    expect(lines[2]).toMatch(/Amiens.*Welfare/);
+    expect(lines[3]).toMatch(/Connolly.*Welfare/);
+  });
 });

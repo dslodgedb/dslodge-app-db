@@ -121,7 +121,8 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
     return { kind, ...presetRange(kind as "14", today) };
   });
   const [collapsed, setCollapsed] = useState<string[]>(() => readJson<string[]>(COLLAPSE_KEY, []));
-  const [data, setData] = useState<Dashboard | null>(null);
+  const [loaded, setLoaded] = useState<{ day: string; data: Dashboard } | null>(null);
+  const data = loaded?.day === today ? loaded.data : null; // números de ontem não valem como os de hoje
   const [failed, setFailed] = useState(false);
   const change = (p: Period) => { setPeriod(p); writeJson(PERIOD_KEY, p); };
   const toggle = useCallback((id: string) => setCollapsed((c) => { const n = c.includes(id) ? c.filter((x) => x !== id) : [...c, id]; writeJson(COLLAPSE_KEY, n); return n; }), []);
@@ -133,12 +134,12 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
     const load = () => void (async () => {
       const { data: d, error } = await supabase.rpc("home_dashboard", { p_from: range.from, p_to: range.to });
       if (error || !d) throw error ?? new Error("no_data");
-      if (alive) { setData(d as Dashboard); setFailed(false); }
+      if (alive) { setLoaded({ day: today, data: d as Dashboard }); setFailed(false); }
     })().catch(() => { if (alive) setFailed(true); });
     load();
     const id = window.setInterval(load, 120_000);
     return () => { alive = false; window.clearInterval(id); };
-  }, [range.from, range.to]);
+  }, [range.from, range.to, today]);
 
   const failure = failed && <p className="warn-text small-text" role="status">{t("home.statsFailed")}</p>;
   if (!data) return failed ? <div className="card">{failure}</div> : <div className="card"><Skeleton rows={4} label={t("app.loading")} /></div>;

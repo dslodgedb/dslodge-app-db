@@ -11,7 +11,7 @@ import { useRefresh } from "./useRefresh";
 export function useHouseStats(lodgeId: string): { stats: LodgeStats | null; maintenance: number | null; failed: boolean } {
   const day = operationalDay(useServerNow());
   const latest = useLatestRequest();
-  const [state, setState] = useState<{ lodgeId: string; stats: LodgeStats; maintenance: number } | null>(null);
+  const [state, setState] = useState<{ lodgeId: string; day: string; stats: LodgeStats; maintenance: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     const isLatest = latest();
@@ -19,11 +19,12 @@ export function useHouseStats(lodgeId: string): { stats: LodgeStats | null; main
       const [dash, counts] = await Promise.all([supabase.rpc("home_dashboard", { p_from: day, p_to: day }), supabase.rpc("pending_counts", { p_lodge: lodgeId })]);
       const stats = ((dash.data as Dashboard | null)?.lodges ?? []).find((l) => l.lodge_id === lodgeId);
       if (dash.error || counts.error || !stats || !counts.data) throw dash.error ?? counts.error ?? new Error("no_data");
-      if (isLatest()) { setState({ lodgeId, stats, maintenance: (counts.data as PendingCounts).maintenance }); setFailed(false); }
+      if (isLatest()) { setState({ lodgeId, day, stats, maintenance: (counts.data as PendingCounts).maintenance }); setFailed(false); }
     })().catch(() => { if (isLatest()) setFailed(true); });
   }, [lodgeId, day, latest]);
   useRefresh(load);
-  const mine = state?.lodgeId === lodgeId ? state : null;
+  // Números de ontem não valem como os de hoje.
+  const mine = state?.lodgeId === lodgeId && state.day === day ? state : null;
   return { stats: mine?.stats ?? null, maintenance: mine?.maintenance ?? null, failed };
 }
 

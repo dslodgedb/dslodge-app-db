@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n";
 import { useAttention } from "@/lib/useAttention";
 import { ReportCodeLink } from "../ReportCodeLink";
 
-const FIRST = 3;
+const FIRST = 3; // os urgentes aparecem sempre, mesmo que passem disto
 
 /** Faixa curta no alto da Home. Só diz que está tudo certo quando todas as casas foram verificadas. */
 export function AttentionStrip({ lodgeIds, showHouse, quietText }: { lodgeIds: string[]; showHouse: boolean; quietText?: string }) {
@@ -14,6 +14,7 @@ export function AttentionStrip({ lodgeIds, showHouse, quietText }: { lodgeIds: s
   const { lodges } = useAuth();
   const { items, failed, loading } = useAttention(lodgeIds, showHouse);
   const [all, setAll] = useState(false);
+  const shown = Math.max(FIRST, items.filter((i) => i.urgent).length);
   const name = (id: string) => lodges.find((l) => l.id === id)?.short_name ?? "";
   if (loading) return null;
   if (items.length === 0 && failed.length === 0) {
@@ -23,7 +24,7 @@ export function AttentionStrip({ lodgeIds, showHouse, quietText }: { lodgeIds: s
     <section className="attention-strip" aria-label={t("report.attention")}>
       {items.length > 0 && (
         <ul>
-          {(all ? items : items.slice(0, FIRST)).map((i) => (
+          {(all ? items : items.slice(0, shown)).map((i) => (
             <li key={i.key} className={i.urgent ? "is-urgent" : undefined}>
               <Link to={i.to}>
                 <AlertTriangle size={16} aria-hidden="true" />
@@ -36,7 +37,7 @@ export function AttentionStrip({ lodgeIds, showHouse, quietText }: { lodgeIds: s
           ))}
         </ul>
       )}
-      {items.length > FIRST && (
+      {items.length > shown && (
         <button type="button" className="small" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t("home.showFewer") : t("home.showAll", { n: items.length })}</button>
       )}
       {failed.map((id) => <p key={id} className="attention-failed" role="status">{t("home.houseFailed", { house: name(id) })}</p>)}

@@ -20,8 +20,9 @@ import { useOccupancy } from "@/lib/useOccupancy";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { useRulerTicks } from "@/lib/useRulerTicks";
 
-/** Home do plantão de uma casa. Em `preview` (Admin) mostra o mesmo, sem edição e sem os gráficos, que somam as duas casas. */
-export function HouseHome({ lodgeId, preview = false }: { lodgeId: string; preview?: boolean }) {
+/** Home do plantão de uma casa. Em `preview` (Admin) mostra o mesmo, sem edição e sem os gráficos, que somam as duas casas.
+ * `alertIds`: quem cobre as duas casas (Float, sem posto) recebe alertas e avisos das duas, com os blocos da casa escolhida. */
+export function HouseHome({ lodgeId, preview = false, alertIds = [lodgeId] }: { lodgeId: string; preview?: boolean; alertIds?: string[] }) {
   const { t, locale } = useI18n();
   const { lodges, post, isStation } = useAuth();
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export function HouseHome({ lodgeId, preview = false }: { lodgeId: string; previ
   const ruler = useRulerTicks([lodgeId]);
   const { stats, maintenance, failed } = useHouseStats(lodgeId);
   const { day, now } = ruler;
+  const both = alertIds.length > 1;
   const lodge = lodges.find((l) => l.id === lodgeId)?.short_name ?? "";
   const due = ruler.rows?.[0].ticks.filter((x) => x.kind === "check" && x.state === "late") ?? null;
   const rostered = onDutyFor(posts, lodgeId);
@@ -55,15 +57,15 @@ export function HouseHome({ lodgeId, preview = false }: { lodgeId: string; previ
         </aside>
       </div>
       <div className="home-blocks">
-        <AttentionStrip lodgeIds={[lodgeId]} showHouse={false} />
-        <NoticeBoard lodgeId={lodgeId} readOnly={preview} />
+        <AttentionStrip lodgeIds={alertIds} showHouse={both} />
+        <NoticeBoard lodgeId={both ? undefined : lodgeId} readOnly={preview} />
         <QuickActions />
         <WelfareCard ruler={ruler} />
         <div className="home-pair">
           <ShiftTasksCard lodgeId={lodgeId} now={now} />
           <PresenceCard stats={stats} failed={failed} />
         </div>
-        <PresenceAlertCard lodgeId={lodgeId} />
+        <PresenceAlertCard lodgeIds={alertIds} />
         <Fold id="house" title={t("home.houseSummary")}
           summary={stats ? t("home.summaryLine", { ...houseNumbers(stats), away: stats.absences_now, maintenance: maintenance ?? 0 }) : failed ? t("home.statsFailed") : t("app.loading")}>
           {preview ? stats && <HouseCard stats={stats} name={lodge} /> : <HomeDashboard />}

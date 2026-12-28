@@ -21,6 +21,7 @@ const COUNTS: { key: keyof PendingCounts; label: MessageKey; to: string; urgent:
   { key: "absences", label: "pending.absences", to: "/absences", urgent: false },
   { key: "maintenance", label: "pending.maintenance", to: "/maintenance", urgent: false },
 ];
+const ORDER: string[] = ["warning", "fridge", ...COUNTS.map((c) => c.key), TASKS.key];
 
 async function loadHouse(id: string): Promise<Loaded> {
   const [counts, items] = await Promise.all([supabase.rpc("pending_counts", { p_lodge: id }), supabase.rpc("attention_items", { p_lodge: id })]);
@@ -51,11 +52,11 @@ export function useAttention(lodgeIds: string[], withTasks = false): { items: At
   useRefresh(load);
 
   if (state?.key !== key) return { items: [], failed: [], loading: true };
-  const items: AttentionItem[] = [];
+  const found: { kind: string; item: AttentionItem }[] = [];
   for (const id of lodgeIds) {
     const h = state.byHouse[id];
     if (!h) continue;
-    const add = (kind: string, text: string, to: string, urgent: boolean, code: string | null = null) => items.push({ key: `${id}-${kind}`, lodgeId: id, text, to, code, urgent });
+    const add = (kind: string, text: string, to: string, urgent: boolean, code: string | null = null) => found.push({ kind, item: { key: `${id}-${kind}`, lodgeId: id, text, to, code, urgent } });
     const group = (kind: string, label: string, to: string, list: { detail: string; code: string }[]) => {
       if (list.length === 1) add(kind, `${label}: ${list[0].detail}`, to, true, list[0].code);
       else if (list.length > 1) add(kind, `${label}: ${list.length}`, to, true);
@@ -64,7 +65,7 @@ export function useAttention(lodgeIds: string[], withTasks = false): { items: At
     group("fridge", t("report.fridgeOut"), "/fridge", (h.items.fridge_alerts ?? []).map((f) => ({ detail: `${f.fridge_name} ${f.temperature}°C`, code: f.report_code })));
     for (const c of withTasks ? [...COUNTS, TASKS] : COUNTS) if (h.counts[c.key] > 0) add(c.key, t(c.label, { n: h.counts[c.key] }), c.to, c.urgent);
   }
-  // Urgentes primeiro; dentro do mesmo tipo, as casas na ordem recebida.
-  items.sort((a, b) => Number(b.urgent) - Number(a.urgent));
+  // Por tipo, dos urgentes para os demais; dentro do mesmo tipo, as casas na ordem recebida.
+  const items = found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).map((f) => f.item);
   return { items, failed: state.failed, loading: false };
 }

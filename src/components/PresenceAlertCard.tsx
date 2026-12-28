@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useActiveLodge } from "@/lib/activeLodge";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { isAfterPresenceAlert } from "@/lib/presence";
+import { operationalDay } from "@/lib/time";
 import { residentName } from "@/lib/types";
+import { useLatestRequest } from "@/lib/useLatestRequest";
+import { useRefresh } from "@/lib/useRefresh";
+import { useServerNow } from "@/lib/useRulerTicks";
 
 type Alert = {
   complete: boolean;
@@ -14,26 +18,38 @@ type Alert = {
 };
 
 /** Aviso das 18h30 (s.5): quem ainda não tem evidência no dia. Não registra nada. */
-export function PresenceAlertCard({ lodgeId }: { lodgeId?: string } = {}) {
+export function PresenceAlertCard({ lodgeIds: only }: { lodgeIds?: string[] } = {}) {
   const { t } = useI18n();
-  const { lodges, post, isManagement, serverOffsetMs } = useAuth();
-  const now = new Date(Date.now() + serverOffsetMs);
+  const { lodges, post, isManagement } = useAuth();
+  const now = useServerNow();
   const visible = isAfterPresenceAlert(now);
   const { activeId } = useActiveLodge();
   // Só a gestão vê as duas casas; equipe e contas de casa veem apenas a sua (posto de escritório ou casa ativa).
   const ownId = post?.function === "office" && post.lodge_id ? post.lodge_id : activeId || lodges[0]?.id;
-  const lodgeIds = lodgeId ? [lodgeId] : isManagement ? lodges.map((l) => l.id) : ownId ? [ownId] : [];
-  const [alerts, setAlerts] = useState<Record<string, Alert>>({});
+  const lodgeIds = only ?? (isManagement ? lodges.map((l) => l.id) : ownId ? [ownId] : []);
+  const key = `${operationalDay(now)}|${lodgeIds.join(",")}`;
+  const latest = useLatestRequest();
+  const [state, setState] = useState<{ key: string; alerts: Record<string, Alert>; failed: string[] } | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!visible) return;
-    for (const id of lodgeIds) {
-      void supabase.rpc("presence_alert", { p_lodge: id }).then(({ data }) => {
-        if (data) setAlerts((a) => ({ ...a, [id]: data as Alert }));
+    const isLatest = latest();
+    const ids = key.split("|")[1].split(",").filter(Boolean);
+    void Promise.allSettled(ids.map(async (id) => {
+      const { data, error } = await supabase.rpc("presence_alert", { p_lodge: id });
+      if (error || !data) throw error ?? new Error("no_data");
+      return data as Alert;
+    })).then((results) => {
+      if (!isLatest()) return;
+      setState((before) => {
+        const alerts = before?.key === key ? { ...before.alerts } : {};
+        results.forEach((r, i) => { if (r.status === "fulfilled") alerts[ids[i]] = r.value; });
+        return { key, alerts, failed: ids.filter((_, i) => results[i].status === "rejected") };
       });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, lodgeIds.join(",")]);
+    });
+  }, [visible, key, latest]);
+  useRefresh(load);
+  const mine = state?.key === key ? state : null;
 
   if (!visible) return null;
 
@@ -43,7 +59,7 @@ export function PresenceAlertCard({ lodgeId }: { lodgeId?: string } = {}) {
       <p className="hint">{t("noShows.alertHint")} <Link to="/sheet?view=seen">{t("noShows.openSeen")} →</Link></p>
       <div className="alert-columns">
       {lodgeIds.map((id) => {
-        const a = alerts[id];
+        const a = mine?.alerts[id];
         const lodge = lodges.find((l) => l.id === id);
         if (!a) return null;
         return (
@@ -66,6 +82,7 @@ export function PresenceAlertCard({ lodgeId }: { lodgeId?: string } = {}) {
         );
       })}
       </div>
+      {mine?.failed.map((id) => <p key={id} className="warn-text small-text" role="status">{t("home.houseFailed", { house: lodges.find((l) => l.id === id)?.short_name ?? "" })}</p>)}
     </article>
   );
 }

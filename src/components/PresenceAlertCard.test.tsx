@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -73,5 +73,20 @@ describe("Aviso das 18h30", () => {
     activeId = "c";
     renderCard("2026-11-20T18:45:00Z");
     await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+  });
+  const only = { lodges: BOTH.slice(0, 1), post: { function: "office", lodge_id: "a" }, isManagement: false };
+  it("relê os dados: quem foi visto depois sai da lista", async () => {
+    authState = only;
+    renderCard("2026-11-20T18:45:00Z");
+    await screen.findByText("Ana X");
+    rpc.mockResolvedValueOnce({ data: { complete: true, pending_slots: [], without_evidence: [] }, error: null });
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(screen.queryByText("Ana X")).toBeNull());
+  });
+  it("falha diz qual casa não pôde ser verificada, em vez de lista vazia", async () => {
+    authState = only;
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "network" } } as never);
+    renderCard("2026-11-20T18:45:00Z");
+    expect(await screen.findByText(/Amiens could not be checked/)).toBeTruthy();
   });
 });
