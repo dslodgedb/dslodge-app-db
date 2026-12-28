@@ -17,3 +17,40 @@ export function checkSteps(slots: string[], runs: CheckRun[], day: string, now: 
     return { key: slot, state: run ? "current" : due(slot) ? "late" : slot === next ? "next" : "upcoming", at: null, by: null };
   });
 }
+
+type TicketSteps = { status: string; created_at: string; created_by: string; resolved_at: string | null };
+type TicketEvent = { kind: string; to_value: string | null; staff_id: string | null; at: string };
+export type TicketFlag = "on_hold" | "reopened" | null;
+
+/**
+ * Pedido de manutenção: Open, In progress, Resolved. Ao sair de Resolved começa outra volta e as datas da anterior não valem.
+ * On hold não é etapa: fica na última em que estava. `events` nulo = histórico não carregado.
+ */
+export function maintenanceSteps(ticket: TicketSteps, events: TicketEvent[] | null): { steps: RawStep[]; flag: TicketFlag } {
+  const { status } = ticket;
+  const moves = (events ?? []).filter((e) => e.kind === "status").sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const restarts = (e: TicketEvent, i: number) => e.to_value === "reopened" || (moves[i - 1]?.to_value === "resolved" && e.to_value !== "resolved");
+  const start = moves.reduce((last, e, i) => (restarts(e, i) ? i : last), -1);
+  const round = moves.slice(Math.max(0, start));
+
+  const known = status === "on_hold" ? round.filter((e) => e.to_value !== "on_hold").at(-1)?.to_value ?? "open" : status;
+  const present = known === "in_progress" ? 1 : known === "resolved" ? 2 : 0;
+  // De volta a Open, o trabalho anterior não conta mais como a etapa em curso.
+  const lastOpen = round.reduce((last, e, i) => (e.to_value === "open" || e.to_value === "reopened" ? i : last), -1);
+  const work = round.slice(lastOpen + 1).find((e) => e.to_value === "in_progress");
+  const end = round.filter((e) => e.to_value === "resolved").at(-1);
+
+  const again = start >= 0 && (moves[start].to_value === "reopened" || moves[start].to_value === "open") ? moves[start] : null;
+  const opened = again ? { at: again.at, by: again.staff_id } : status === "reopened" ? { at: null, by: null } : { at: ticket.created_at, by: ticket.created_by };
+  const flag: TicketFlag = status === "on_hold" ? "on_hold" : status === "reopened" || (start >= 0 && status !== "resolved") ? "reopened" : null;
+  const lost = events === null && status === "on_hold"; // sem histórico não dá para saber em que etapa parou
+
+  return {
+    flag,
+    steps: [
+      { key: "open", state: present === 0 && !lost ? "current" : "done", ...opened },
+      { key: "in_progress", state: lost ? "unknown" : present === 1 ? "current" : present === 0 ? "upcoming" : work ? "done" : "unknown", at: present > 0 ? work?.at ?? null : null, by: present > 0 ? work?.staff_id ?? null : null },
+      { key: "resolved", state: present === 2 ? "done" : "upcoming", at: present === 2 ? end?.at ?? ticket.resolved_at : null, by: present === 2 ? end?.staff_id ?? null : null },
+    ],
+  };
+}

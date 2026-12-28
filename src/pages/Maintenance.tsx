@@ -17,6 +17,8 @@ import { useLodgeState } from "@/lib/activeLodge";
 import { MaintenanceDialog, PRIORITY_LABEL, type Priority } from "@/components/MaintenanceDialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
+import { StepRuler } from "@/components/StepRuler";
+import { maintenanceSteps } from "@/lib/processSteps";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 
@@ -161,7 +163,8 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
   const { t, locale } = useI18n();
   const { isManagement, post } = useAuth();
   const staffList = useStaffList();
-  const [events, setEvents] = useState<Event[]>([]);
+  const [events, setEvents] = useState<Event[] | null>(null);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [status, setStatus] = useState<TicketStatus>(ticket.status);
   const [deadline, setDeadline] = useState<Date | null>(new Date(ticket.deadline_at));
   const [note, setNote] = useState("");
@@ -174,7 +177,7 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
       .select("id, kind, from_value, to_value, note, staff_id, at")
       .eq("ticket_id", ticket.id)
       .order("at", { ascending: false })
-      .then(({ data }) => setEvents((data ?? []) as Event[]));
+      .then(({ data, error: err }) => (err ? setHistoryFailed(true) : setEvents((data ?? []) as Event[])));
   }, [ticket.id]);
 
   async function save(nextStatus: TicketStatus | null, nextDeadline: Date | null) {
@@ -193,6 +196,12 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
     if (e.kind === "status" && e.to_value) return `${t("maintenance.ev_status")}: ${t(STATUS_LABEL[e.to_value as TicketStatus])}`;
     if (e.kind === "deadline" && e.to_value) return `${t("maintenance.ev_deadline")}: ${formatDateTime(e.to_value, locale)}`;
     return t(`maintenance.ev_${e.kind}` as MessageKey);
+  };
+
+  const { steps, flag } = maintenanceSteps(ticket, events);
+  const stepState = {
+    done: t("maintenance.stepDone"), current: t("maintenance.stepCurrent"), upcoming: t("maintenance.stepUpcoming"),
+    unknown: t(events ? "maintenance.notRecorded" : historyFailed ? "maintenance.notLoaded" : "app.loading"),
   };
 
   return (
@@ -217,6 +226,14 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
         </>
       }
     >
+      {flag && <p className="step-flag"><span className="tag" role="status">{t(STATUS_LABEL[flag])}</span></p>}
+      <StepRuler
+        label={t("maintenance.steps")}
+        steps={steps.map((s) => ({
+          key: s.key, state: s.state, label: t(STATUS_LABEL[s.key as TicketStatus]), stateLabel: stepState[s.state as keyof typeof stepState],
+          hint: s.at ? [formatDateTime(s.at, locale), s.by && nameOf(s.by)].filter(Boolean).join(" · ") : undefined,
+        }))}
+      />
       <p>{ticket.description}</p>
       <p className="muted small-text">
         {t(PRIORITY_LABEL[ticket.priority])} · {t("maintenance.deadline")}: {formatDateTime(ticket.deadline_at, locale)}
@@ -247,8 +264,9 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
       <Notice kind="error">{error}</Notice>
 
       <h2 className="section-title">{t("maintenance.history")}</h2>
+      {historyFailed && <p className="warn-text small-text" role="alert">{t("maintenance.historyFailed")}</p>}
       <ol className="timeline compact">
-        {events.map((e) => (
+        {(events ?? []).map((e) => (
           <li key={e.id} className="timeline-item">
             <span className="timeline-time">{formatDateTime(e.at, locale)}</span>
             <div className="timeline-body">

@@ -611,3 +611,4 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .step-ruler .step-dot { position:relative;z-index:1;background:var(--surface) }
 .step-ruler .step + .step::before { content:"";position:absolute;top:calc(.5rem + 13px);right:calc(50% + 20px);width:calc(100% - 36px);height:2px;border-radius:1px;background:var(--line-strong) }
 :root[data-theme] .step-ruler .step[aria-selected="true"] { background:var(--surface-2)!important;color:var(--ink);box-shadow:inset 0 -2px 0 var(--hc)!important }
+.step-flag { margin:0 0 .5rem }
