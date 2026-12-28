@@ -303,7 +303,7 @@ export function Tasks() {
           ) : (
             <ul className="task-list">
               {templates.map((tpl) => (
-                <li key={tpl.id} className={`task-item${tpl.active ? "" : " is-done"}`}>
+                <li key={tpl.id} className={`task-item no-check${tpl.active ? "" : " is-done"}`}>
                   <div className="task-main">
                     <span className="task-title">{pickTitle(tpl.title, locale)}</span>
                     <span className="task-meta">
