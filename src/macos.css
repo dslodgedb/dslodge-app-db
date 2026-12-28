@@ -403,7 +403,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 
 /* Residents: totais, filtros, lista e perfil em abas */
 .res-totals { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem }
-:root[data-theme] .res-total { display:grid;grid-template-columns:auto 1fr;column-gap:.75rem;align-items:center;justify-items:start;min-height:72px;padding:.75rem 1rem;text-align:left;text-decoration:none;color:var(--ink);background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important;box-shadow:none!important;transform:none!important;white-space:normal;line-height:1.35 }
+:root[data-theme] .res-total { display:grid;align-content:center;grid-template-columns:auto 1fr;column-gap:.75rem;align-items:center;justify-items:start;min-height:72px;padding:.75rem 1rem;text-align:left;text-decoration:none;color:var(--ink);background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--r-card)!important;box-shadow:none!important;transform:none!important;white-space:normal;line-height:1.35 }
 :root[data-theme] .res-total:not(:disabled):not(.is-on):hover { border-color:var(--ink-3)!important }
 :root[data-theme] .res-total.is-on { border-color:var(--hc)!important;box-shadow:inset 0 0 0 1px var(--hc)!important }
 .res-total-icon { grid-row:1 / 3;display:inline-flex;color:var(--ink-3) }
@@ -473,6 +473,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
   :root[data-theme] :is(.row-menu > button,.row-menu-item,.res-readmit-cell button,.profile-toggle,.profile-more) { min-height:44px }
   .row-menu > button { min-width:44px }
   :is(.res-table,.profile-stays) tbody tr td { height:auto;background:transparent!important;border:0 }
+  :root[data-theme] .table:is(.res-table,.profile-stays) tbody tr:is(:hover,:active) td { background:transparent!important }
   .dialog-footer .primary { white-space:nowrap }
   .res-table .clickable { position:relative }
   .res-table .res-menu-cell { position:absolute;top:.25rem;right:.25rem;margin:0;width:auto }
