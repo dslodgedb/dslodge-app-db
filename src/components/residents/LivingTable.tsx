@@ -1,0 +1,77 @@
+import { Link } from "react-router-dom";
+import { useI18n } from "@/i18n";
+import type { OccupiedBed, StayWarnings, WarningMap } from "@/lib/residentsList";
+import { roomLabel } from "@/lib/rooms";
+import { formatNamedDate } from "@/lib/time";
+import { residentName } from "@/lib/types";
+import { useToast } from "@/components/Toast";
+import { RowMenu } from "./RowMenu";
+
+/** Quantidade por escrito: a cor só reforça. Um Final Warning vem da decisão formal, nunca da contagem. */
+function WarningCell({ b, w }: { b: OccupiedBed; w: WarningMap | undefined }) {
+  const { t } = useI18n();
+  if (w === undefined) return <span className="muted">…</span>;
+  if (w === null) return <span className="muted">{t("residents.unavailable")}</span>;
+  const s: StayWarnings | undefined = b.stay_id ? w.get(b.stay_id) : undefined;
+  if (!s) return <span className="muted">—</span>;
+  const label = s.final ? t("residents.finalWarnings", { n: s.total }) : s.total === 1 ? t("residents.oneWarning") : t("residents.manyWarnings", { n: s.total });
+  return (
+    <Link className={`tag res-warn${s.final ? " tag-danger" : " tag-warn"}`} to={`/residents/${b.resident_id}?tab=warnings`} onClick={(e) => e.stopPropagation()}
+      aria-label={t("residents.openWarnings", { label, name: residentName(b) })}>{label}</Link>
+  );
+}
+
+export function LivingTable({ rows, warnings, houseName, onOpen }: {
+  rows: OccupiedBed[];
+  /** undefined enquanto carrega; null se falhou. */
+  warnings: WarningMap | undefined;
+  /** Só quando a lista mistura casas. */
+  houseName?: (id: string) => string;
+  onOpen: (residentId: string, query?: string) => void;
+}) {
+  const { t } = useI18n();
+  const toast = useToast();
+  async function copy(passId: string) {
+    try { await navigator.clipboard.writeText(passId); toast.success(t("residents.passIdCopied")); } catch { toast.error(t("residents.copyFailed")); }
+  }
+  return (
+    <table className="table table-cards res-table">
+      <thead>
+        <tr>
+          <th>{t("residents.bed")}</th>
+          <th>{t("residents.name")}</th>
+          <th>{t("residents.passId")}</th>
+          <th>{t("residents.dateOfBirth")}</th>
+          {houseName && <th>{t("residents.lodge")}</th>}
+          <th>{t("residents.residentSince")}</th>
+          <th>{t("residents.warningsCol")}</th>
+          <th><span className="sr-only">{t("app.actions")}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((b, i) => (
+          <tr key={b.bed_id} className={`clickable${i > 0 && rows[i - 1].room_id !== b.room_id ? " new-room" : ""}`} onClick={() => onOpen(b.resident_id)}>
+            <td className="room-cell"><span title={roomLabel(t, b.room_kind, b.room_code)}>{b.bed_label}</span></td>
+            <td className="cell-main">
+              <Link to={`/residents/${b.resident_id}`} data-resident={b.resident_id} onClick={(e) => { if (e.metaKey || e.ctrlKey) { e.stopPropagation(); return; } e.preventDefault(); }}>{residentName(b)}</Link>
+              {b.stay_status === "out_pending" && <span className="tag">{t("residents.stayOutPending")}</span>}
+            </td>
+            <td className="mono">{b.pass_id || "—"}</td>
+            <td>{formatNamedDate(b.date_of_birth) || "—"}</td>
+            {houseName && <td>{houseName(b.lodge_id)}</td>}
+            <td data-label={t("residents.residentSince")}>{formatNamedDate(b.resident_since ?? b.admitted_at)}</td>
+            <td className="res-warn-cell"><WarningCell b={b} w={warnings} /></td>
+            <td className="res-menu-cell">
+              <RowMenu label={t("residents.moreFor", { name: residentName(b) })} items={[
+                { key: "view", label: t("residents.viewProfile"), onSelect: () => onOpen(b.resident_id) },
+                ...(b.pass_id ? [{ key: "copy", label: t("residents.copyPassId"), onSelect: () => void copy(b.pass_id!) }] : []),
+                { key: "warn", label: t("warnings.record"), onSelect: () => onOpen(b.resident_id, "?tab=warnings") },
+              ]} />
+            </td>
+          </tr>
+        ))}
+        {rows.length === 0 && <tr><td colSpan={houseName ? 8 : 7} className="muted">{t("residents.empty")}</td></tr>}
+      </tbody>
+    </table>
+  );
+}
