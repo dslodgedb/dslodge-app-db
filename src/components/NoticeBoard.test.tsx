@@ -4,11 +4,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 let management = false;
 let notices: unknown[] = [];
+let broken = false;
 const rpc = vi.fn(async (_n: string, _a?: unknown) => ({ data: "new-id", error: null }));
 function query(result: unknown) {
   const q: Record<string, unknown> = {};
   for (const m of ["select", "order", "limit", "eq"]) q[m] = () => q;
-  q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null });
+  q.then = (resolve: (v: unknown) => void) => resolve(broken ? { data: null, error: { message: "network" } } : { data: result, error: null });
   return q;
 }
 vi.mock("@/lib/supabase", () => ({ supabaseConfigured: true, supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => query(notices) } }));
@@ -29,13 +30,14 @@ beforeAll(() => {
 });
 beforeEach(() => {
   management = false;
+  broken = false;
   notices = [
     { id: "n1", body: "Fire drill on Friday at 11:00.", lodge_id: null, created_at: "2026-11-30T15:20:00Z", expires_at: null },
     { id: "n2", body: "Boiler service at Amiens on Monday.", lodge_id: "a", created_at: "2026-11-29T10:00:00Z", expires_at: null },
   ];
 });
 afterEach(() => { cleanup(); rpc.mockClear(); });
-const show = () => render(<I18nProvider><NoticeBoard /></I18nProvider>);
+const show = (p: { lodgeId?: string; readOnly?: boolean } = {}) => render(<I18nProvider><NoticeBoard {...p} /></I18nProvider>);
 
 const type = (d: HTMLElement, text: string) => { const el = within(d).getByRole("textbox", { name: "Notice" }); el.textContent = text; fireEvent.input(el); return el; };
 const pick = (el: HTMLElement, from: number, to: number) => {
@@ -97,14 +99,63 @@ describe("Notice Board", () => {
   it("a equipe vê os avisos assinados por 'Management' e não tem botões de edição", async () => {
     show();
     expect(await screen.findByText("Fire drill on Friday at 11:00.")).toBeTruthy();
-    expect(screen.getAllByText(/Management/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Management/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: "New Notice" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   });
-  it("sem avisos, a equipe não vê o quadro", async () => {
+  it("conta da casa sem avisos vê No active notices", async () => {
     notices = [];
-    const { container } = show();
-    await waitFor(() => expect(container.querySelector(".notice-board")).toBeNull());
+    show();
+    expect(await screen.findByText("No active notices")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Notice Board" })).toBeTruthy();
+  });
+  it("falha ao carregar diz que não carregou e oferece tentar de novo", async () => {
+    broken = true;
+    show();
+    expect(await screen.findByText(/could not be loaded/)).toBeTruthy();
+    expect(screen.queryByText("No active notices")).toBeNull();
+    broken = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Fire drill on Friday at 11:00.")).toBeTruthy();
+  });
+  it("falha ao atualizar mantém os avisos já mostrados", async () => {
+    show();
+    await screen.findByText("Fire drill on Friday at 11:00.");
+    broken = true;
+    fireEvent(window, new Event("focus"));
+    expect(await screen.findByText(/could not be refreshed/)).toBeTruthy();
+    expect(screen.getByText("Fire drill on Friday at 11:00.")).toBeTruthy();
+  });
+  it("View all notices abre a lista completa; o Admin ainda tem Edit e Remove", async () => {
+    management = true;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "View all notices" }));
+    const d = screen.getByRole("dialog");
+    expect(within(d).getByText("Boiler service at Amiens on Monday.")).toBeTruthy();
+    expect(within(d).getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+    expect(within(d).getAllByRole("button", { name: "Remove" })).toHaveLength(2);
+  });
+  it("seta do teclado no editor não troca o aviso", async () => {
+    management = true;
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "New Notice" }));
+    fireEvent.keyDown(within(screen.getByRole("dialog")).getByRole("textbox"), { key: "ArrowRight" });
+    expect(screen.getByText("Fire drill on Friday at 11:00.")).toBeTruthy();
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+  });
+  it("texto longo tem Read full notice, que abre o texto inteiro", async () => {
+    const h = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(300);
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Read full notice" }));
+    expect(within(screen.getByRole("dialog")).getByText("Fire drill on Friday at 11:00.")).toBeTruthy();
+    h.mockRestore();
+  });
+  it("na prévia de uma casa: só os avisos dela e os comuns, sem botões de edição", async () => {
+    management = true;
+    show({ lodgeId: "c", readOnly: true });
+    expect(await screen.findByText("Fire drill on Friday at 11:00.")).toBeTruthy();
+    expect(screen.queryByText("1 of 2")).toBeNull();
+    expect(screen.queryByRole("button", { name: /New Notice|Edit|Remove/ })).toBeNull();
   });
   it("o Admin publica um aviso para as duas casas", async () => {
     management = true;
