@@ -16,7 +16,7 @@ import { dayTone } from "@/lib/handoverDay";
 import { residentName, staffName } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
-import { useStaffList } from "@/lib/useStaffList";
+import { useStaffList, useStaffNames } from "@/lib/useStaffList";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { DateTimeField } from "@/components/DateTimeField";
 import { DateTimeInput } from "@/components/DateTimeInput";
@@ -50,7 +50,7 @@ export type Entry = {
   void_reason: string | null;
   version: number;
 };
-type Mention = MentionRow & { entry_id: string };
+type Mention = MentionRow & { entry_id: string; residents?: { first_name: string; last_name: string } | null };
 type Filter = "all" | "note" | "round" | "maintenance" | "warning" | "laundry";
 
 /** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
@@ -92,6 +92,7 @@ export function Handover() {
   const { canWriteLodge, isManagement, serverOffsetMs } = useAuth();
   const toast = useToast();
   const staffList = useStaffList();
+  const staffNames = useStaffNames();
   const [lodgeId, setLodgeId] = useLodgeState();
   const { beds } = useOccupancy(lodgeId);
   // R20: o Handover vai de 00:00 a 23:59 (data civil de Dublin). Rondas e Check-Ins continuam no dia operacional.
@@ -166,7 +167,7 @@ export function Handover() {
     if (isLatest()) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
     const [{ data: m, error: mErr }, { data: et }, { data: co }] = list.length
       ? await Promise.all([
-          supabase.from("handover_mentions").select("entry_id, resident_id, staff_id, room_id, bed_id, ref_entry_id, label").in("entry_id", ids).order("id"),
+          supabase.from("handover_mentions").select("entry_id, resident_id, staff_id, room_id, bed_id, ref_entry_id, label, residents(first_name, last_name)").in("entry_id", ids).order("id"),
           supabase.from("handover_entry_tags").select("entry_id, tag_id").in("entry_id", ids),
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
@@ -190,7 +191,7 @@ export function Handover() {
     for (const w of a.unconfirmed_warnings ?? []) am.set(w.entry_id, { kind: "warning" });
     setAttention(am);
     setEntries(list);
-    setMentions((m ?? []) as Mention[]);
+    setMentions((m ?? []) as unknown as Mention[]);
     setMentionsError(mErr ? errorKey(mErr) : null);
     setEntryTags((et ?? []) as { entry_id: string; tag_id: string }[]);
     setCoAuthors((co ?? []) as { entry_id: string; staff_id: string; position: number }[]);
@@ -251,10 +252,14 @@ export function Handover() {
     void supabase.rpc("round_slots").then(({ data }) => setRoundSlots(((data ?? []) as string[]).slice().sort((a, b) => Number(a < "07:00") - Number(b < "07:00") || a.localeCompare(b))));
   }, []);
 
-  const residentNames = useMemo(() => new Map(beds.filter((b) => b.resident_id).map((b) => [b.resident_id!, residentName(b)])), [beds]);
-  const nameOf = (id: string) => staffName(staffList.find((s) => s.id === id)) || "—";
+  // Quem já saiu não está nas camas: o nome vem junto com a menção.
+  const residentNames = useMemo(() => new Map([
+    ...mentions.filter((m) => m.resident_id && m.residents).map((m) => [m.resident_id!, residentName(m.residents!)] as const),
+    ...beds.filter((b) => b.resident_id).map((b) => [b.resident_id!, residentName(b)] as const),
+  ]), [beds, mentions]);
+  const nameOf = (id: string) => staffNames.get(id) || "—";
 
-  const mentionName = (id: string) => residentNames.get(id) ?? (staffName(staffList.find((s) => s.id === id)) || "…");
+  const mentionName = (id: string) => residentNames.get(id) ?? (staffNames.get(id) || "…");
 
   const visible = useMemo(() => {
     const list = (entries ?? []).filter((e) => (filter === "all" || e.kind === filter || (filter === "warning" && warnLinks.has(e.id))));
