@@ -42,21 +42,23 @@ export function NoticeCarousel<T extends { id: string }>({ items, render, label 
   };
 
   return (
-    <div className="notice-carousel" role="group" aria-label={label} tabIndex={n > 1 ? 0 : undefined} onKeyDown={onKeyDown}>
+    <div className={`notice-carousel${n > 1 ? " has-many" : ""}`} role="group" aria-label={label} tabIndex={n > 1 ? 0 : undefined} onKeyDown={onKeyDown}>
       <div className="notice-slide" key={items[at].id} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => { start.current = null; }}>{render(items[at])}</div>
       {n > 1 && (
-        <div className="notice-nav">
-          <button type="button" className="notice-arrow" aria-label={t("notices.previous")} onClick={() => go(at - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
-          <span className="notice-counter" aria-live="polite">{t("notices.position", { n: at + 1, total: n })}</span>
-          {n <= MAX_DOTS && (
-            <span className="notice-dots">
-              {items.map((x, i) => (
-                <button key={x.id} type="button" className="notice-dot" aria-label={t("notices.goTo", { n: i + 1, total: n })} aria-current={i === at || undefined} onClick={() => go(i)} />
-              ))}
-            </span>
-          )}
-          <button type="button" className="notice-arrow" aria-label={t("notices.next")} onClick={() => go(at + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
-        </div>
+        <>
+          <button type="button" className="notice-arrow is-prev" aria-label={t("notices.previous")} onClick={() => go(at - 1)}><ChevronLeft size={20} aria-hidden="true" /></button>
+          <button type="button" className="notice-arrow is-next" aria-label={t("notices.next")} onClick={() => go(at + 1)}><ChevronRight size={20} aria-hidden="true" /></button>
+          <div className="notice-nav">
+            {n <= MAX_DOTS && (
+              <span className="notice-dots">
+                {items.map((x, i) => (
+                  <button key={x.id} type="button" className="notice-dot" aria-label={t("notices.goTo", { n: i + 1, total: n })} aria-current={i === at || undefined} onClick={() => go(i)} />
+                ))}
+              </span>
+            )}
+            <span className="notice-counter" aria-live="polite">{t("notices.position", { n: at + 1, total: n })}</span>
+          </div>
+        </>
       )}
     </div>
   );

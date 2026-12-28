@@ -123,4 +123,20 @@ describe("Home do Admin", () => {
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(new Set(db.calls.filter((c) => c.name === "attention_items").map((c) => c.args.p_lodge))).toEqual(new Set(["c"]));
   });
+  it("o Notice Board vem logo abaixo da busca, um só, em toda Home", async () => {
+    const check = (container: HTMLElement) => {
+      expect(container.querySelectorAll(".notice-board")).toHaveLength(1);
+      expect(container.querySelector(".quickbar")!.nextElementSibling).toBe(container.querySelector(".notice-board"));
+    };
+    let { container } = show();
+    check(container);
+    fireEvent.click(tab("Amiens"));
+    check(container);
+    cleanup();
+    resetDb([A]);
+    auth = { ...auth, lodges: [A], isManagement: false, isStation: true, staff: { full_name: "Amiens Reception", display_name: null, role: "station", home_lodge_id: "a" } };
+    ({ container } = show());
+    check(container);
+    await screen.findByText("4 of 7 complete");
+  });
 });

@@ -31,6 +31,7 @@ export function ManagementHome() {
   const choose = (v: string) => { setHouse(v !== ALL); if (v !== ALL) setActiveId(v); };
   return (
     <>
+      {value === ALL ? <NoticeBoard key="board" /> : <NoticeBoard key="board" lodgeId={value} readOnly />}
       <Tabs label={t("home.view")} value={value} onChange={choose} items={[{ value: ALL, label: t("home.management") }, ...lodges.map((l) => ({ value: l.id, label: l.short_name }))]} />
       {value === ALL ? <Overview onOpen={choose} /> : (
         <>
@@ -66,7 +67,6 @@ function Overview({ onOpen }: { onOpen: (lodgeId: string) => void }) {
         <HomeDashboard part="houses" onOpenHouse={onOpen} />
         <ShiftRuler lodgeIds={ids} />
         <PresenceAlertCard />
-        <NoticeBoard />
         <QuickActions />
         <section className="card home-card">
           <h2>{t("home.staffing")}</h2>

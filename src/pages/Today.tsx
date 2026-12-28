@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { HomeQuickBar } from "@/components/HomeQuickBar";
+import { NoticeBoard } from "@/components/NoticeBoard";
 import { Tabs } from "@/components/Tabs";
 import { useI18n } from "@/i18n";
 import { useActiveLodge } from "@/lib/activeLodge";
@@ -23,6 +24,7 @@ export function Today() {
   return (
     <section className="page today">
       <HomeQuickBar name={staffName(staff)} hour={dublinParts(now).hour} />
+      {!isManagement && own && <NoticeBoard lodgeId={roaming ? undefined : own} />}
       {roaming && <Tabs label={t("home.view")} value={own} onChange={setChosen} items={lodges.map((l) => ({ value: l.id, label: l.short_name }))} />}
       {isManagement ? <ManagementHome /> : own && <HouseHome key={own} lodgeId={own} alertIds={roaming ? lodges.map((l) => l.id) : undefined} />}
     </section>

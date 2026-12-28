@@ -105,3 +105,21 @@ export function spliceText(runs: NoticeRun[], from: number, to: number, insert: 
 
 /** Classes de um trecho (cores definidas no CSS, para os dois temas). */
 export const noticeClass = (s: NoticeStyle) => [s.b && "nt-b", s.big && "nt-big", s.color && `nt-${s.color}`, s.mark && `nt-mark-${s.mark}`].filter(Boolean).join(" ");
+
+export const TITLE_MAX = 80;
+/** A primeira linha de um aviso com mais de uma linha é o título (até 80 letras). Fica no mesmo texto, sem campo novo no banco. */
+export function splitNotice(body: string): { title: NoticeRun[]; text: NoticeRun[] } {
+  const runs = parseNotice(body);
+  const title: NoticeRun[] = [];
+  for (let i = 0; i < runs.length; i++) {
+    const cut = runs[i].text.indexOf("\n");
+    if (cut < 0) { title.push(runs[i]); continue; }
+    if (cut > 0) title.push({ ...runs[i], text: runs[i].text.slice(0, cut) });
+    const text = merge([{ ...runs[i], text: runs[i].text.slice(cut + 1) }, ...runs.slice(i + 1)]);
+    const line = title.map((r) => r.text).join("");
+    if (line.trim() && line.length <= TITLE_MAX && text.some((r) => r.text.trim())) return { title, text };
+    break;
+  }
+  return { title: [], text: runs };
+}
+export const joinNotice = (title: string, body: string) => (title.trim() ? serializeNotice([{ text: `${title.trim()}\n`, style: {} }, ...parseNotice(body)]) : body);

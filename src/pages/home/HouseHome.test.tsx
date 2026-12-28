@@ -28,7 +28,7 @@ describe("Home da casa", () => {
   it("os blocos vêm na ordem combinada", async () => {
     const { container } = show();
     await screen.findByText("4 of 7 complete");
-    expect([...container.querySelectorAll(".home-blocks h2")].map((h) => h.textContent)).toEqual(["Notice Board", "Quick actions", "Welfare checks", "Shift tasks", "Presence", "House summary"]);
+    expect([...container.querySelectorAll(".home-blocks h2")].map((h) => h.textContent)).toEqual(["Quick actions", "Welfare checks", "Shift tasks", "Presence", "House summary"]);
   });
   it("pergunta só pela própria casa", async () => {
     show();

@@ -11,7 +11,6 @@ import { WelfareCard } from "@/components/home/WelfareCard";
 import { BedBoard } from "@/components/BedBoard";
 import { HomeDashboard } from "@/components/HomeDashboard";
 import { QuickActions } from "@/components/HomeQuickBar";
-import { NoticeBoard } from "@/components/NoticeBoard";
 import { PresenceAlertCard } from "@/components/PresenceAlertCard";
 import { formatCivilDate, formatClock, formatTime, shiftOf } from "@/lib/time";
 import { staffName } from "@/lib/types";
@@ -58,7 +57,6 @@ export function HouseHome({ lodgeId, preview = false, alertIds = [lodgeId] }: { 
       </div>
       <div className="home-blocks">
         <AttentionStrip lodgeIds={alertIds} showHouse={both} />
-        <NoticeBoard lodgeId={both ? undefined : lodgeId} readOnly={preview} />
         <QuickActions />
         <WelfareCard ruler={ruler} />
         <div className="home-pair">
