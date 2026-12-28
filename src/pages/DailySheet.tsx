@@ -5,9 +5,12 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { errorKey } from "@/lib/errors";
+import { checkSteps } from "@/lib/processSteps";
+import { useRefresh } from "@/lib/useRefresh";
+import { useServerNow } from "@/lib/useRulerTicks";
 import { keyToResult, nextResidentIndex, sheetProgress, slotInstant, type CheckResult, type SheetRow } from "@/lib/presence";
 import { roomLabel } from "@/lib/rooms";
-import { formatCivilDate, formatDateTime, operationalDay } from "@/lib/time";
+import { formatCivilDate, formatDateTime, formatTime, operationalDay } from "@/lib/time";
 import { residentName, staffName } from "@/lib/types";
 import { useStaffList } from "@/lib/useStaffList";
 import { AnticipateDialog } from "@/components/AnticipateDialog";
@@ -18,7 +21,7 @@ import { Seen } from "./Seen";
 import { useLodgeState } from "@/lib/activeLodge";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
-import { Tabs, type TabStatus } from "@/components/Tabs";
+import { StepRuler, type StepState } from "@/components/StepRuler";
 import { useToast } from "@/components/Toast";
 
 export type Run = {
@@ -37,6 +40,24 @@ const RUN_COLUMNS = "id, slot, status, sheet_number, checked_at, performed_by, e
 
 const RESULT_LABEL: Record<CheckResult, MessageKey> = { seen: "sheet.seen", not_seen: "sheet.notSeen", absent: "sheet.absent" };
 
+const STEP_LABEL: Record<StepState, MessageKey> = {
+  done: "sheet.launched", current: "sheet.pending", late: "sheet.late", next: "home.nextStep", upcoming: "today.stateUpcoming", unknown: "sheet.notOpened",
+};
+
+/** Régua dos Check-Ins. Tem relógio próprio: a folha não é redesenhada a cada minuto enquanto alguém digita. */
+function CheckRuler({ slots, runs, day, value, onChange, nameOf }: { slots: string[]; runs: Run[]; day: string; value: string | null; onChange: (slot: string) => void; nameOf: (id: string | null) => string }) {
+  const { t, locale } = useI18n();
+  const now = useServerNow();
+  const steps = checkSteps(slots, runs, day, now).map((s) => ({
+    key: s.key, state: s.state, label: t("sheet.check", { slot: s.key }), stateLabel: t(STEP_LABEL[s.state]),
+    hint: s.at ? `${formatTime(s.at, locale)} · ${nameOf(s.by)}` : undefined,
+  }));
+  return <StepRuler label={t("sheet.title")} steps={steps} value={value ?? undefined} onChange={onChange} />;
+}
+
+/** Mantém o objeto anterior quando nada mudou, para a releitura periódica não redesenhar a tela. */
+const keepIfSame = <T,>(next: T) => (prev: T): T => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
+
 /** Folha do dia (s.5): repete a folha de papel; uma célula por check; lançar exige todos marcados. */
 function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const { t, locale } = useI18n();
@@ -46,7 +67,8 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const [day, setDay] = useState(() => operationalDay(new Date(Date.now() + serverOffsetMs)));
   const [slots, setSlots] = useState<string[]>([]);
   const [slot, setSlot] = useState<string | null>(null);
-  const [runs, setRuns] = useState<Run[]>([]);
+  const [runs, setRuns] = useState<Run[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [rows, setRows] = useState<SheetRow[]>([]);
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +79,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const tableRef = useRef<HTMLDivElement>(null);
 
   const canWrite = canWriteLodge(lodgeId);
-  const run = runs.find((r) => r.slot === slot) ?? null;
+  const run = runs?.find((r) => r.slot === slot) ?? null;
   const progress = useMemo(() => sheetProgress(rows), [rows]);
   const now = new Date(Date.now() + serverOffsetMs);
   const slotDue = slot ? slotInstant(day, slot).getTime() <= now.getTime() + 60 * 60_000 : false;
@@ -66,14 +88,16 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const beginSheet = useLatestRequest();
   const loadRuns = useCallback(async () => {
     const isLatest = beginRuns();
-    const [{ data: slotData }, { data: runData }] = await Promise.all([
+    const [{ data: slotData, error: slotError }, { data: runData, error: runError }] = await Promise.all([
       supabase.rpc("check_slots", { p_lodge: lodgeId, p_day: day }),
       supabase.from("room_check_runs").select(RUN_COLUMNS).eq("lodge_id", lodgeId).eq("operational_day", day),
     ]);
     if (!isLatest()) return;
+    setLoadFailed(!!(slotError || runError));
+    if (slotError || runError) return;
     const list = (slotData ?? []) as string[];
-    setSlots(list);
-    setRuns((runData ?? []) as Run[]);
+    setSlots(keepIfSame(list));
+    setRuns(keepIfSame<Run[] | null>((runData ?? []) as Run[]));
     setSlot((current) => (current && list.includes(current) ? current : (list.find((s) => slotInstant(day, s).getTime() <= Date.now() + serverOffsetMs) ?? list[0] ?? null)));
   }, [lodgeId, day, serverOffsetMs, beginRuns]);
 
@@ -90,15 +114,18 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   }, [t, beginSheet]);
 
   useEffect(() => {
+    setRuns(null);
     setRows([]);
     setError(null);
-    void loadRuns();
   }, [loadRuns]);
+  useRefresh(loadRuns);
 
+  // Só relê a folha quando troca de folha ou de estado: a releitura dos horários não mexe nas marcações.
+  const runId = run?.id, runStatus = run?.status;
   useEffect(() => {
-    if (run) void loadSheet(run.id);
+    if (runId) void loadSheet(runId);
     else setRows([]);
-  }, [run, loadSheet]);
+  }, [runId, runStatus, loadSheet]);
 
   async function start() {
     if (!slot) return;
@@ -179,28 +206,22 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
           {t("sheet.day")}
           <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
         </label>
-        <Tabs
-          label={t("sheet.title")}
-          value={slot ?? ""}
-          onChange={setSlot}
-          items={slots.map((s) => {
-            const r = runs.find((x) => x.slot === s);
-            return {
-              value: s,
-              label: t("sheet.check", { slot: s }),
-              status: (r ? (r.status === "launched" ? "done" : "progress") : "idle") as TabStatus,
-              statusLabel: r ? (r.status === "launched" ? t("sheet.launched") : t("sheet.pending")) : t("sheet.notOpened"),
-            };
-          })}
-        />
         <Link className="button-link" to={`/sheet/print?lodge=${lodgeId}&day=${day}`} target="_blank">
           {t("sheet.print")}
         </Link>
+        <Link className="button-link" to="/no-shows">{t("sheet.toNoShows")}</Link>
       </div>
+
+      {loadFailed && <p className="warn-text small-text" role="status">{t("home.rulerFailed")}</p>}
+      {runs ? (
+        <div className="card ruler-card">
+          <CheckRuler slots={slots} runs={runs} day={day} value={slot} onChange={setSlot} nameOf={nameOf} />
+        </div>
+      ) : !loadFailed && <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>}
 
       <Notice kind="error">{error}</Notice>
 
-      {!run && slot && (
+      {runs && !run && slot && (
         <div className="card empty-state">
           <span className="eyebrow">{lodge?.name} · {formatCivilDate(day, locale)}</span>
           <h2 className="display-sm">{t("sheet.check", { slot })} · {t("sheet.notOpened")}</h2>
