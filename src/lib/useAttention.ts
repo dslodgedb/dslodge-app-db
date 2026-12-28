@@ -12,6 +12,8 @@ type Items = {
 };
 type Loaded = { counts: PendingCounts; items: Items };
 
+/** Tarefas: só na visão do Admin; na casa elas têm cartão próprio. */
+const TASKS = { key: "tasks", label: "pending.tasks", to: "/tasks", urgent: false } as const;
 const COUNTS: { key: keyof PendingCounts; label: MessageKey; to: string; urgent: boolean }[] = [
   { key: "checks", label: "pending.checks", to: "/sheet", urgent: true },
   { key: "rounds", label: "pending.rounds", to: "/handover", urgent: true },
@@ -27,7 +29,7 @@ async function loadHouse(id: string): Promise<Loaded> {
 }
 
 /** O que precisa de atenção, uma linha por tipo e casa. Uma casa que falhou aparece em `failed` e mantém o que já se sabia dela. */
-export function useAttention(lodgeIds: string[]): { items: AttentionItem[]; failed: string[]; loading: boolean } {
+export function useAttention(lodgeIds: string[], withTasks = false): { items: AttentionItem[]; failed: string[]; loading: boolean } {
   const { t } = useI18n();
   const key = lodgeIds.join(",");
   const latest = useLatestRequest();
@@ -60,7 +62,7 @@ export function useAttention(lodgeIds: string[]): { items: AttentionItem[]; fail
     };
     group("warning", t("report.unconfirmed"), "/warnings", (h.items.unconfirmed_warnings ?? []).map((w) => ({ detail: w.resident_name, code: w.report_code })));
     group("fridge", t("report.fridgeOut"), "/fridge", (h.items.fridge_alerts ?? []).map((f) => ({ detail: `${f.fridge_name} ${f.temperature}°C`, code: f.report_code })));
-    for (const c of COUNTS) if (h.counts[c.key] > 0) add(c.key, t(c.label, { n: h.counts[c.key] }), c.to, c.urgent);
+    for (const c of withTasks ? [...COUNTS, TASKS] : COUNTS) if (h.counts[c.key] > 0) add(c.key, t(c.label, { n: h.counts[c.key] }), c.to, c.urgent);
   }
   // Urgentes primeiro; dentro do mesmo tipo, as casas na ordem recebida.
   items.sort((a, b) => Number(b.urgent) - Number(a.urgent));

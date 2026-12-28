@@ -12,7 +12,7 @@ const FIRST = 3;
 export function AttentionStrip({ lodgeIds, showHouse, quietText }: { lodgeIds: string[]; showHouse: boolean; quietText?: string }) {
   const { t } = useI18n();
   const { lodges } = useAuth();
-  const { items, failed, loading } = useAttention(lodgeIds);
+  const { items, failed, loading } = useAttention(lodgeIds, showHouse);
   const [all, setAll] = useState(false);
   const name = (id: string) => lodges.find((l) => l.id === id)?.short_name ?? "";
   if (loading) return null;

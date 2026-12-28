@@ -14,7 +14,7 @@ type Alert = {
 };
 
 /** Aviso das 18h30 (s.5): quem ainda não tem evidência no dia. Não registra nada. */
-export function PresenceAlertCard() {
+export function PresenceAlertCard({ lodgeId }: { lodgeId?: string } = {}) {
   const { t } = useI18n();
   const { lodges, post, isManagement, serverOffsetMs } = useAuth();
   const now = new Date(Date.now() + serverOffsetMs);
@@ -22,7 +22,7 @@ export function PresenceAlertCard() {
   const { activeId } = useActiveLodge();
   // Só a gestão vê as duas casas; equipe e contas de casa veem apenas a sua (posto de escritório ou casa ativa).
   const ownId = post?.function === "office" && post.lodge_id ? post.lodge_id : activeId || lodges[0]?.id;
-  const lodgeIds = isManagement ? lodges.map((l) => l.id) : ownId ? [ownId] : [];
+  const lodgeIds = lodgeId ? [lodgeId] : isManagement ? lodges.map((l) => l.id) : ownId ? [ownId] : [];
   const [alerts, setAlerts] = useState<Record<string, Alert>>({});
 
   useEffect(() => {
