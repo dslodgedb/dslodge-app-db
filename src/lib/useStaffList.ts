@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import type { StaffRole } from "@/lib/types";
+import { staffName, type StaffRole } from "@/lib/types";
 
 export type StaffOption = { id: string; full_name: string; display_name: string | null; role: StaffRole };
 
@@ -17,4 +17,16 @@ export function useStaffList() {
       .then(({ data }) => setStaff((data ?? []) as StaffOption[]));
   }, []);
   return staff;
+}
+
+/** Nome de quem assinou um registro, inclusive quem já saiu da equipe. Só para mostrar: nunca oferecer estas pessoas em listas. */
+export function useStaffNames(): Map<string, string> {
+  const [names, setNames] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    void supabase
+      .from("staff")
+      .select("id, full_name, display_name")
+      .then(({ data }) => setNames(new Map(((data ?? []) as Pick<StaffOption, "id" | "full_name" | "display_name">[]).map((s) => [s.id, staffName(s)]))));
+  }, []);
+  return names;
 }
