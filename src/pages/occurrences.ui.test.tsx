@@ -445,6 +445,7 @@ describe("Daily Tasks (de volta na revisão 25/11)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage recurring" }));
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("Old round")).toBeTruthy();
+    expect(within(dialog).getByText("Old round").closest("li")?.classList.contains("no-check")).toBe(true);
     fireEvent.click(within(dialog).getByRole("button", { name: "Switch on" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_task_template_active", { p_id: "t9", p_active: true }));
   });

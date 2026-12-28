@@ -373,3 +373,30 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme="dark"] .rota-shift.fn-manager .rota-fn { color:#fda4af }
 :root[data-theme="dark"] :is(button.chip.is-on,button.chip[aria-pressed="true"]):not(.tag-incident):not(.tag-emergency) { color:#1d1d1f!important }
 :root[data-theme="dark"] .avatar { color:color-mix(in srgb,var(--hc-vivid,var(--hc)) 55%,#fff)!important }
+
+/* marcas visíveis: resultado escolhido na Check-In List, botão Seen e lista de Manage recurring */
+:root[data-theme] .result-buttons button.small.selected.result-seen { background:#16723a!important;color:#fff!important }
+:root[data-theme] .result-buttons button.small.selected.result-not_seen { background:#c0261c!important;color:#fff!important }
+:root[data-theme] .result-buttons button.small.selected.result-absent { background:#9a5800!important;color:#fff!important }
+:root[data-theme] .seen-btn:not(:disabled) { color:var(--ink) }
+:root[data-theme] .task-item.no-check { grid-template-columns:minmax(0,1fr) auto }
+@media (max-width:719px) {
+  :root[data-theme] .task-item.no-check { grid-template-columns:1fr }
+  :root[data-theme] .task-item.no-check > .task-actions { grid-column:1 }
+}
+
+/* celular estreito (360–399px): a barra do topo do Admin e a Home não passam da largura da tela */
+@media (max-width:719px) {
+  :root[data-theme] :is(.bento,.alert-columns,.pending-list) { grid-template-columns:minmax(0,1fr) }
+  :root[data-theme] .dash { grid-template-columns:minmax(0,1fr) }
+  :root[data-theme] .dash-houses { grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)) }
+  :root[data-theme] .dash-charts { grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)) }
+  :root[data-theme] .alert-columns > * { min-width:0 }
+  :root[data-theme] .pending-list a { min-width:0;max-width:100% }
+  :root[data-theme] .pending-list .pending-label { white-space:normal;overflow-wrap:anywhere }
+}
+@media (max-width:399px) {
+  :root[data-theme] .topbar { padding-inline:.75rem }
+  :root[data-theme] :is(.topbar,.topbar-right) { gap:.375rem }
+  :root[data-theme] .topbar .house-toggle-opt { padding-inline:.5rem }
+}
