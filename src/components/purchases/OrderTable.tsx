@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { formatEUR } from "@/lib/management";
@@ -58,6 +58,8 @@ function OrderRow({ item, line, readOnly, onSave }: { item: ShopItem; line: Shop
   const { t, locale } = useI18n();
   const [delta, setDelta] = useState(String(line.delta || ""));
   const [price, setPrice] = useState(line.unit_price === null ? "" : String(line.unit_price));
+  const [badPrice, setBadPrice] = useState(false);
+  const id = useId();
   const parsed = parsePrice(price);
   const subtotal = typeof parsed === "number" ? parsed * line.final_qty : null;
   const changes = line.action === "more" || line.action === "less";
@@ -70,11 +72,11 @@ function OrderRow({ item, line, readOnly, onSave }: { item: ShopItem; line: Shop
 
   return (
     <tr className={line.final_qty === 0 ? "is-skipped" : undefined}>
-      <td>
+      <td role="rowheader">
         <div className="order-product">
           <ItemPicture item={item} />
           <div>
-            <strong>{item.name}</strong>
+            <strong id={id}>{item.name}</strong>
             {item.tesco_url && <a className="small-text" href={item.tesco_url} target="_blank" rel="noreferrer noopener">Tesco.ie <ExternalLink size={12} aria-hidden="true" /></a>}
           </div>
         </div>
@@ -84,14 +86,14 @@ function OrderRow({ item, line, readOnly, onSave }: { item: ShopItem; line: Shop
         {readOnly ? (
           <span>{t(ACTIONS.find((a) => a.value === line.action)!.label)}{changes && ` · ${line.delta}`}</span>
         ) : (
-          <div className="shop-actions" role="group" aria-label={t("purchases.action")}>
+          <div className="shop-actions" role="group" aria-labelledby={id}>
             {ACTIONS.map((a) => (
               <button key={a.value} type="button" className={`chip${line.action === a.value ? " is-on" : ""}`} aria-pressed={line.action === a.value} onClick={() => pick(a.value)}>
                 {t(a.label)}
               </button>
             ))}
             {changes && (
-              <input className="shop-delta" inputMode="numeric" aria-label={t("purchases.howMany")} value={delta}
+              <input className="shop-delta" inputMode="numeric" aria-label={t("purchases.howMany")} aria-describedby={id} value={delta}
                 onChange={(e) => setDelta(e.target.value.replace(/\D/g, "").slice(0, 3))}
                 onBlur={() => Number(delta) !== line.delta && onSave({ delta: Number(delta) || 0 })} />
             )}
@@ -102,10 +104,10 @@ function OrderRow({ item, line, readOnly, onSave }: { item: ShopItem; line: Shop
       <td data-label={t("purchases.unitPrice")}>
         {readOnly ? <span className="mono">{line.unit_price === null || line.unit_price === "" ? "—" : formatEUR(Number(line.unit_price), locale)}</span> : (
           <div>
-            <input className="order-price" inputMode="decimal" placeholder="—" aria-label={t("purchases.unitPrice")} value={price} aria-invalid={parsed === undefined}
-              onChange={(e) => setPrice(e.target.value)}
-              onBlur={() => parsed !== undefined && String(parsed ?? "") !== String(line.unit_price === null ? "" : Number(line.unit_price)) && onSave({ unit_price: parsed === null ? null : String(parsed) })} />
-            {parsed === undefined && <small className="order-price-error" role="alert">{t("purchases.badPrice")}</small>}
+            <input className="order-price" inputMode="decimal" placeholder="—" aria-label={t("purchases.unitPrice")} value={price} aria-invalid={badPrice} aria-describedby={badPrice ? `${id} ${id}-price` : id}
+              onChange={(e) => { setPrice(e.target.value); if (parsePrice(e.target.value) !== undefined) setBadPrice(false); }}
+              onBlur={() => { setBadPrice(parsed === undefined); if (parsed !== undefined && String(parsed ?? "") !== String(line.unit_price === null ? "" : Number(line.unit_price))) onSave({ unit_price: parsed === null ? null : String(parsed) }); }} />
+            {badPrice && <small id={`${id}-price`} className="order-price-error" role="alert">{t("purchases.badPrice")}</small>}
           </div>
         )}
       </td>

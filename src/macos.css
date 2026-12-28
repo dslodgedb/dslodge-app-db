@@ -662,3 +662,4 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
   .order-table tbody tr:not(.order-cat) > td:nth-child(3) { min-width:14.75rem }
   .order-price { width:4.75rem }
 }
+@media (max-width:719px) { .unlinked-box .supplier-main { display:grid } }

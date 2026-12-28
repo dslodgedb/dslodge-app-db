@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,7 +12,9 @@ const row = (i: number, over: Record<string, unknown> = {}) => ({
 let sheet: ReturnType<typeof row>[] = [];
 let canWrite = true;
 const rpcResults: Record<string, unknown> = {};
+let gate: { name: string; until: Promise<void> } | null = null;
 const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => {
+  if (gate?.name === name) await gate.until;
   if (name === "check_slots") return { data: ["12:00", "18:00", "22:00"], error: null };
   if (name === "room_check_sheet") return { data: sheet, error: null };
   if (name === "mark_resident") {
@@ -65,6 +67,7 @@ beforeEach(() => {
   canWrite = true;
   runs = [RUN];
   runsError = null;
+  gate = null;
   delete rpcResults.mark_resident;
 });
 
@@ -227,5 +230,49 @@ describe("Check-In List: régua de passos", () => {
     await renderSheet();
     expect(screen.getByRole("link", { name: "No Shows at 06:30" }).getAttribute("href")).toBe("/no-shows");
     expect(screen.getAllByRole("tab", { name: /^Check-In \d/ })).toHaveLength(3);
+  });
+  const hold = (name: string) => { let open = () => {}; gate = { name, until: new Promise<void>((r) => { open = r; }) }; return () => { gate = null; open(); }; };
+
+  it("correcting the real time rereads who is on the sheet", async () => {
+    runs = [run("12:00")];
+    await renderSheet();
+    sheet = [...sheet, row(4)];
+    runs = [run("12:00", { checked_at: "2026-12-28T12:30:00Z" })];
+    fireEvent.change(document.querySelector('input[type="datetime-local"]')!, { target: { value: "2026-12-28T12:30" } });
+    expect(await screen.findByText("Resident4 X")).toBeTruthy();
+  });
+  it("the card follows the clock: Start appears when the time comes", async () => {
+    vi.setSystemTime(new Date("2026-12-28T20:50:00Z"));
+    runs = [run("12:00", { status: "launched" }), run("18:00", { status: "launched" })];
+    const every = vi.spyOn(window, "setInterval");
+    await renderSheet();
+    fireEvent.click(step("22:00"));
+    expect(await screen.findByText("This Check-In's time has not come yet.")).toBeTruthy();
+    vi.setSystemTime(new Date("2026-12-28T21:01:00Z"));
+    act(() => { for (const [f, ms] of every.mock.calls) if (ms === 60_000) (f as () => void)(); });
+    every.mockRestore();
+    expect(screen.getByRole("button", { name: "Start entering" })).toBeTruthy();
+  });
+  it("changing sheet never shows the marks of the other one while it loads", async () => {
+    runs = [run("12:00", { status: "launched" }), run("18:00")];
+    await renderSheet();
+    const open = hold("room_check_sheet");
+    fireEvent.click(step("18:00"));
+    expect(await screen.findByText("Sheet no. AM-20261228-1800")).toBeTruthy();
+    expect(screen.queryByText("Resident1 X")).toBeNull();
+    open();
+    expect(await screen.findByText("Resident1 X")).toBeTruthy();
+  });
+  it("changing day while a sheet is being opened keeps the new day", async () => {
+    runs = [];
+    render(<I18nProvider><MemoryRouter><DailySheet /></MemoryRouter></I18nProvider>);
+    const start = await screen.findByRole("button", { name: "Start entering" });
+    const open = hold("open_room_check");
+    fireEvent.click(start);
+    fireEvent.change(screen.getByLabelText("Operational day"), { target: { value: "2026-12-27" } });
+    await act(async () => { open(); await new Promise((r) => setTimeout(r, 20)); });
+    const days = rpc.mock.calls.filter((c) => c[0] === "check_slots").map((c) => c[1]?.p_day);
+    expect(days.at(-1)).toBe("2026-12-27");
+    expect(days.lastIndexOf("2026-12-28")).toBeLessThan(days.indexOf("2026-12-27"));
   });
 });

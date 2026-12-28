@@ -286,6 +286,27 @@ describe("Purchases — régua e tabela (Etapa 3)", () => {
     expect(foot).toMatch(/23[.,]97/);
     expect(document.querySelector(".shop-summary")!.textContent).toMatch(/23[.,]97/);
   });
+  it("typing a valid price never says it was not saved", async () => {
+    tables.shop_orders = [ord()];
+    wrap();
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
+    const price = within(milk).getByLabelText("Unit price (€)");
+    fireEvent.change(price, { target: { value: "1." } });
+    expect(within(milk).queryByRole("alert")).toBeNull();
+    fireEvent.blur(price);
+    expect(within(milk).getByRole("alert")).toBeTruthy();
+    fireEvent.change(price, { target: { value: "1.20" } });
+    expect(within(milk).queryByRole("alert")).toBeNull();
+  });
+  it("each control says which product it belongs to", async () => {
+    tables.shop_orders = [ord()];
+    wrap();
+    const milk = await screen.findByRole("row", { name: /^Milk/ });
+    expect(within(milk).getByRole("rowheader").textContent).toContain("Milk");
+    expect(within(milk).getByRole("group", { name: "Milk" })).toBeTruthy();
+    const id = within(milk).getByLabelText("Unit price (€)").getAttribute("aria-describedby")!;
+    expect(document.getElementById(id.split(" ")[0])?.textContent).toBe("Milk");
+  });
   it.each([["delivered", ord({ status: "delivered", delivered_at: "2026-12-27T10:30:00Z" })], ["cancelled", ord({ cancelled_at: "2026-12-20T09:00:00Z" })]])("%s order: the table is read only", async (_n, o) => {
     tables.shop_orders = [o];
     wrap();

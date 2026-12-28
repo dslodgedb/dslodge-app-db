@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
@@ -55,6 +55,12 @@ function CheckRuler({ slots, runs, day, value, onChange, nameOf }: { slots: stri
   return <StepRuler label={t("sheet.title")} steps={steps} value={value ?? undefined} onChange={onChange} />;
 }
 
+/** A folha pode ser aberta a partir de 1 hora antes. Acompanha o relógio, como a régua. */
+function WhenDue({ day, slot, early, children }: { day: string; slot: string; early: ReactNode; children: ReactNode }) {
+  const now = useServerNow();
+  return <>{slotInstant(day, slot).getTime() <= now.getTime() + 60 * 60_000 ? children : early}</>;
+}
+
 /** Mantém o objeto anterior quando nada mudou, para a releitura periódica não redesenhar a tela. */
 const keepIfSame = <T,>(next: T) => (prev: T): T => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 
@@ -81,8 +87,6 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const canWrite = canWriteLodge(lodgeId);
   const run = runs?.find((r) => r.slot === slot) ?? null;
   const progress = useMemo(() => sheetProgress(rows), [rows]);
-  const now = new Date(Date.now() + serverOffsetMs);
-  const slotDue = slot ? slotInstant(day, slot).getTime() <= now.getTime() + 60 * 60_000 : false;
 
   const beginRuns = useLatestRequest();
   const beginSheet = useLatestRequest();
@@ -120,12 +124,17 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   }, [loadRuns]);
   useRefresh(loadRuns);
 
-  // Só relê a folha quando troca de folha ou de estado: a releitura dos horários não mexe nas marcações.
-  const runId = run?.id, runStatus = run?.status;
+  // Depois de gravar, relê a casa e o dia que estão na tela agora, não os de quando o botão foi tocado.
+  const reload = useRef(loadRuns);
+  reload.current = loadRuns;
+
+  // Relê a folha quando troca de folha, de estado ou de hora real (a hora decide quem está nela); a releitura periódica não mexe nas marcações.
+  const runId = run?.id, runStatus = run?.status, runAt = run?.checked_at;
+  useEffect(() => setRows([]), [runId]);
   useEffect(() => {
     if (runId) void loadSheet(runId);
-    else setRows([]);
-  }, [runId, runStatus, loadSheet]);
+    else beginSheet(); // descarta a resposta de uma folha que já saiu da tela
+  }, [runId, runStatus, runAt, loadSheet, beginSheet]);
 
   async function start() {
     if (!slot) return;
@@ -133,7 +142,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
     const { error: e } = await supabase.rpc("open_room_check", { p_lodge: lodgeId, p_day: day, p_slot: slot });
     setBusy(false);
     if (e) return setError(t(errorKey(e)));
-    await loadRuns();
+    await reload.current();
   }
 
   async function mark(index: number, result: CheckResult | "clear") {
@@ -176,7 +185,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
     if (e) return setError(t(errorKey(e)));
     if ((data as { status: string }).status === "already_launched") toast.info(t("sheet.alreadyLaunched"));
     else toast.success(t("sheet.launchedOk"));
-    await loadRuns();
+    await reload.current();
   }
 
   async function updateDetails(checkedAt: Date | null, performedBy: string | null) {
@@ -187,7 +196,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
       p_performed_by: performedBy,
     });
     if (e) return setError(t(errorKey(e)));
-    await loadRuns();
+    await reload.current();
   }
 
   const nameOf = (id: string | null) => staffName(staffList.find((s) => s.id === id)) || "—";
@@ -225,18 +234,18 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
         <div className="card empty-state">
           <span className="eyebrow">{lodge?.name} · {formatCivilDate(day, locale)}</span>
           <h2 className="display-sm">{t("sheet.check", { slot })} · {t("sheet.notOpened")}</h2>
-          {!slotDue ? (
-            <p>{t("sheet.notYet")}</p>
-          ) : canWrite ? (
-            <>
-              <p className="hint">{t("sheet.keyboardHint")}</p>
-              <button className="primary" disabled={busy} onClick={() => void start()}>
-                {t("sheet.start")}
-              </button>
-            </>
-          ) : (
-            <p className="muted">{t("sheet.readOnly")}</p>
-          )}
+          <WhenDue day={day} slot={slot} early={<p>{t("sheet.notYet")}</p>}>
+            {canWrite ? (
+              <>
+                <p className="hint">{t("sheet.keyboardHint")}</p>
+                <button className="primary" disabled={busy} onClick={() => void start()}>
+                  {t("sheet.start")}
+                </button>
+              </>
+            ) : (
+              <p className="muted">{t("sheet.readOnly")}</p>
+            )}
+          </WhenDue>
         </div>
       )}
 
