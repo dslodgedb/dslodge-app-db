@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useActiveLodge } from "@/lib/activeLodge";
 import { useI18n } from "@/i18n";
 import { fetchAllPages } from "@/lib/paging";
 import { supabase } from "@/lib/supabase";
 import { roomLabel } from "@/lib/rooms";
-import { formatCivilDate, formatDate } from "@/lib/time";
-import { residentName } from "@/lib/types";
-import { filterResidents, residentTotals, type WarningFilter, type WarningMap } from "@/lib/residentsList";
+import { filterResidents, plain, residentTotals, type WarningFilter, type WarningMap } from "@/lib/residentsList";
+import { peekResidentsView, saveResidentsView, takeResidentsView } from "@/lib/residentsView";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { groupByRoom, useOccupancy } from "@/lib/useOccupancy";
 import { Notice } from "@/components/Notice";
+import { FormerTable, type FormerRow } from "@/components/residents/FormerTable";
 import { LivingTable } from "@/components/residents/LivingTable";
+import { ReadmitDialog } from "@/components/residents/ReadmitDialog";
 import { ResidentTotals } from "@/components/residents/ResidentTotals";
 import { AdmitDialog } from "@/components/AdmitDialog";
 import { Skeleton } from "@/components/Skeleton";
 import { Tabs } from "@/components/Tabs";
+import { useToast } from "@/components/Toast";
 
 type Former = {
   id: string;
@@ -24,50 +26,57 @@ type Former = {
   last_name: string;
   date_of_birth: string | null;
   pass_id: string | null;
-  stays: { status: string; ended_at: string | null; lodge_id: string }[];
+  stays: { status: string; ended_at: string | null; lodge_id: string; beds: { label: string } | null }[];
 };
 
-function matches(term: string, ...values: Array<string | null | undefined>) {
-  const needle = term.trim().toLowerCase();
-  if (!needle) return true;
-  return values.some((v) => v?.toLowerCase().includes(needle));
-}
-
 export function Residents() {
-  const { t, locale } = useI18n();
-  const { lodges, canWriteLodge } = useAuth();
+  const { t } = useI18n();
+  const { lodges, canWriteLodge, staff } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const goingBack = useNavigationType() === "POP" || !!(location.state as { restore?: boolean } | null)?.restore;
+  const staffId = staff?.id ?? "";
+  // Voltando de um perfil, a lista reabre como estava; pelo menu, começa limpa.
+  const [restored] = useState(() => (goingBack ? peekResidentsView(staffId) : null));
+  useEffect(() => { takeResidentsView(staffId); }, [staffId]);
   const { beds, reload, loading, error } = useOccupancy();
   const { activeId } = useActiveLodge();
   // Abre na casa ativa (a do tema no topo); quem escolhe "All" ou outra casa mantém a escolha até trocar a casa ativa.
-  const [picked, setPicked] = useState<{ forHouse: string; id: string } | null>(null);
+  const [picked, setPicked] = useState<{ forHouse: string; id: string } | null>(restored ? { forHouse: restored.house, id: restored.lodge } : null);
   const lodgeFilter = picked && picked.forHouse === activeId ? picked.id : activeId;
   const setLodgeFilter = (id: string) => { setPicked({ forHouse: activeId, id }); setRoom(""); };
-  const [status, setStatus] = useState<"current" | "past">("current");
+  const [status, setStatus] = useState<"current" | "former">(restored?.tab ?? "current");
   const lodgeName = (id: string) => lodges.find((l) => l.id === id)?.short_name ?? "";
-  const [term, setTerm] = useState("");
-  const [former, setFormer] = useState<Former[]>([]);
+  const [term, setTerm] = useState(restored?.term ?? "");
+  const [sort, setSort] = useState<"ended" | "name">(restored?.sort ?? "ended");
+  /** undefined enquanto carrega; null se falhou. */
+  const [former, setFormer] = useState<Former[] | null | undefined>(undefined);
+  const [formerKey, setFormerKey] = useState(0);
+  const [readmitting, setReadmitting] = useState<FormerRow | null>(null);
   const [admitting, setAdmitting] = useState(false);
   // Mesma regra do Bed map e do servidor: quem escreve numa casa pode admitir nela.
   const canAdmit = lodges.some((l) => canWriteLodge(l.id));
 
   useEffect(() => {
-    if (status !== "past") return;
+    if (status !== "former") return;
     let cancelled = false;
-    void (async () => {
-      const all = await fetchAllPages<Former>(async (from, to) => {
-        const { data } = await supabase
-          .from("residents")
-          .select("id, first_name, last_name, date_of_birth, pass_id, stays(status, ended_at, lodge_id)")
-          .order("last_name")
-          .order("id")
-          .range(from, to);
-        return (data ?? []) as Former[];
-      });
-      if (!cancelled) setFormer(all.filter((r) => r.stays.length > 0 && r.stays.every((s) => s.status === "ended")));
-    })();
+    setFormer(undefined);
+    void fetchAllPages<Former>(async (from, to) => {
+      const { data, error: err } = await supabase
+        .from("residents")
+        .select("id, first_name, last_name, date_of_birth, pass_id, stays(status, ended_at, lodge_id, beds(label))")
+        .order("last_name")
+        .order("id")
+        .range(from, to);
+      if (err) throw err;
+      return (data ?? []) as unknown as Former[];
+    }).then(
+      (all) => { if (!cancelled) setFormer(all.filter((r) => r.stays.length > 0 && r.stays.every((s) => s.status === "ended"))); },
+      () => { if (!cancelled) setFormer(null); },
+    );
     return () => { cancelled = true; };
-  }, [status]);
+  }, [status, formerKey]);
 
   const [warnings, setWarnings] = useState<WarningMap | undefined>(undefined);
   const beginWarnings = useLatestRequest();
@@ -80,8 +89,8 @@ export function Residents() {
   }, [lodgeFilter, beginWarnings]);
   useEffect(() => { void loadWarnings(); }, [loadWarnings]);
 
-  const [room, setRoom] = useState("");
-  const [warningFilter, setWarningFilter] = useState<WarningFilter>("");
+  const [room, setRoom] = useState(restored?.room ?? "");
+  const [warningFilter, setWarningFilter] = useState<WarningFilter>(restored?.warnings ?? "");
   // Falhou: o filtro de Warnings desliga em vez de esconder pessoas sem saber.
   const known = warnings ?? null;
   const activeFilter = known ? warningFilter : "";
@@ -91,14 +100,29 @@ export function Residents() {
   const filtering = !!(term.trim() || room || activeFilter);
   const clear = () => { setTerm(""); setRoom(""); setWarningFilter(""); };
 
-  const past = useMemo(
-    () =>
-      former
-        .filter((r) => !lodgeFilter || r.stays.some((s) => s.lodge_id === lodgeFilter))
-        .filter((r) => matches(term, r.first_name, r.last_name, r.pass_id, `${r.first_name} ${r.last_name}`)),
-    [former, lodgeFilter, term],
-  );
+  const past = useMemo<FormerRow[]>(() => {
+    const q = plain(term);
+    const rows = (former ?? []).flatMap((r) => {
+      const last = r.stays.filter((s) => !lodgeFilter || s.lodge_id === lodgeFilter).sort((a, b) => (b.ended_at ?? "").localeCompare(a.ended_at ?? ""))[0];
+      if (!last || !(plain(`${r.first_name} ${r.last_name}`).includes(q) || plain(r.pass_id).includes(q))) return [];
+      return [{ ...r, last: { ended_at: last.ended_at, lodge_id: last.lodge_id, bed: last.beds?.label ?? "" } }];
+    });
+    // A consulta já vem por sobrenome.
+    return sort === "name" ? rows : rows.sort((a, b) => (b.last.ended_at ?? "").localeCompare(a.last.ended_at ?? ""));
+  }, [former, lodgeFilter, term, sort]);
 
+  function open(id: string, query: string) {
+    saveResidentsView(staffId, { tab: status, house: activeId, lodge: lodgeFilter, term, room, warnings: activeFilter, sort, scroll: window.scrollY, focusId: id });
+    navigate(`/residents/${id}${query}`, { state: { from: status } });
+  }
+  const ready = status === "former" ? former != null : !loading;
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!restored || !ready || placed.current) return;
+    placed.current = true;
+    document.querySelector<HTMLElement>(`[data-resident="${restored.focusId}"]`)?.focus({ preventScroll: true });
+    window.scrollTo(0, restored.scroll);
+  }, [restored, ready]);
 
   return (
     <section className="page">
@@ -116,20 +140,28 @@ export function Residents() {
       <Tabs
         label={t("residents.filterStatus")}
         value={status}
-        onChange={(v) => setStatus(v as "current" | "past")}
+        onChange={(v) => setStatus(v as "current" | "former")}
         items={[
           { value: "current", label: t("residents.statusCurrent") },
-          { value: "past", label: t("residents.statusPast") },
+          { value: "former", label: t("residents.statusPast") },
         ]}
       />
 
       <div className="toolbar res-toolbar">
-        <input type="search" placeholder={t("residents.searchPlaceholder")} aria-label={t("residents.searchPlaceholder")} value={term} onChange={(e) => setTerm(e.target.value)} />
+        <input type="search" placeholder={t(status === "former" ? "residents.searchFormer" : "residents.searchPlaceholder")} aria-label={t(status === "former" ? "residents.searchFormer" : "residents.searchPlaceholder")} value={term} onChange={(e) => setTerm(e.target.value)} />
         {lodges.length > 1 && (
           <label className="res-filter"><span>{t("residents.filterLodge")}</span>
             <select value={lodgeFilter} onChange={(e) => setLodgeFilter(e.target.value)}>
               <option value="">{t("app.all")}</option>
               {lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </label>
+        )}
+        {status === "former" && (
+          <label className="res-filter"><span>{t("residents.order")}</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as "ended" | "name")}>
+              <option value="ended">{t("residents.orderExit")}</option>
+              <option value="name">{t("residents.orderName")}</option>
             </select>
           </label>
         )}
@@ -157,43 +189,35 @@ export function Residents() {
         <Notice kind="warning">{t("residents.warningsFailed")} <button type="button" className="small" onClick={() => void loadWarnings()}>{t("app.retry")}</button></Notice>
       )}
 
-      {loading ? (
+      {status === "current" && loading ? (
         <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
       ) : status === "current" ? (
         error ? (
           <Notice kind="error">{t("residents.loadFailed")} <button type="button" className="small" onClick={() => void reload()}>{t("app.retry")}</button></Notice>
         ) : (
-          <LivingTable rows={current} warnings={warnings} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id, query = "") => navigate(`/residents/${id}${query}`)} />
+          <LivingTable rows={current} warnings={warnings} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id, query = "") => open(id, query)} />
         )
+      ) : former === undefined ? (
+        <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
+      ) : former === null ? (
+        <Notice kind="error">{t("residents.loadFailed")} <button type="button" className="small" onClick={() => setFormerKey((k) => k + 1)}>{t("app.retry")}</button></Notice>
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>{t("residents.name")}</th>
-              <th>{t("residents.dateOfBirth")}</th>
-              <th>{t("residents.passId")}</th>
-              <th>{t("residents.ended")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {past.map((r) => {
-              const last = [...r.stays].sort((a, b) => (b.ended_at ?? "").localeCompare(a.ended_at ?? ""))[0];
-              return (
-                <tr key={r.id} className="clickable" onClick={() => navigate(`/residents/${r.id}`)}>
-                  <td><Link to={`/residents/${r.id}`}>{residentName(r)}</Link></td>
-                  <td>{formatCivilDate(r.date_of_birth, locale)}</td>
-                  <td>{r.pass_id ?? ""}</td>
-                  <td>{last?.ended_at ? `${formatDate(last.ended_at, locale)} · ${lodgeName(last.lodge_id)}` : ""}</td>
-                </tr>
-              );
-            })}
-            {past.length === 0 && (
-              <tr><td colSpan={4} className="muted">{t("residents.empty")}</td></tr>
-            )}
-          </tbody>
-        </table>
+        <FormerTable rows={past} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id) => open(id, "?tab=handover")} onReadmit={canAdmit ? setReadmitting : undefined} />
       )}
 
+      {readmitting && (
+        <ReadmitDialog
+          resident={readmitting}
+          lastExit={readmitting.last.ended_at}
+          onClose={() => setReadmitting(null)}
+          onDone={() => {
+            setReadmitting(null);
+            toast.success(t("residents.readmitted"));
+            setFormerKey((k) => k + 1);
+            void reload();
+          }}
+        />
+      )}
       {admitting && (
         <AdmitDialog
           onClose={() => setAdmitting(false)}

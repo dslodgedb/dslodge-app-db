@@ -8,7 +8,7 @@ import { useToast } from "@/components/Toast";
 import { RowMenu } from "./RowMenu";
 
 /** Quantidade por escrito: a cor só reforça. Um Final Warning vem da decisão formal, nunca da contagem. */
-function WarningCell({ b, w }: { b: OccupiedBed; w: WarningMap | undefined }) {
+function WarningCell({ b, w, onOpen }: { b: OccupiedBed; w: WarningMap | undefined; onOpen: () => void }) {
   const { t } = useI18n();
   if (w === undefined) return <span className="muted">…</span>;
   if (w === null) return <span className="muted">{t("residents.unavailable")}</span>;
@@ -16,7 +16,7 @@ function WarningCell({ b, w }: { b: OccupiedBed; w: WarningMap | undefined }) {
   if (!s) return <span className="muted">—</span>;
   const label = s.final ? t("residents.finalWarnings", { n: s.total }) : s.total === 1 ? t("residents.oneWarning") : t("residents.manyWarnings", { n: s.total });
   return (
-    <Link className={`tag res-warn${s.final ? " tag-danger" : " tag-warn"}`} to={`/residents/${b.resident_id}?tab=warnings`} onClick={(e) => e.stopPropagation()}
+    <Link className={`tag res-warn${s.final ? " tag-danger" : " tag-warn"}`} to={`/residents/${b.resident_id}?tab=warnings`} onClick={(e) => { e.stopPropagation(); if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); onOpen(); } }}
       aria-label={t("residents.openWarnings", { label, name: residentName(b) })}>{label}</Link>
   );
 }
@@ -53,14 +53,14 @@ export function LivingTable({ rows, warnings, houseName, onOpen }: {
           <tr key={b.bed_id} className={`clickable${i > 0 && rows[i - 1].room_id !== b.room_id ? " new-room" : ""}`} onClick={() => onOpen(b.resident_id)}>
             <td className="room-cell"><span title={roomLabel(t, b.room_kind, b.room_code)}>{b.bed_label}</span></td>
             <td className="cell-main">
-              <Link to={`/residents/${b.resident_id}`} data-resident={b.resident_id} onClick={(e) => { if (e.metaKey || e.ctrlKey) { e.stopPropagation(); return; } e.preventDefault(); }}>{residentName(b)}</Link>
+              <Link to={`/residents/${b.resident_id}`} data-resident={b.resident_id} onClick={(e) => { if (e.metaKey || e.ctrlKey) e.stopPropagation(); else e.preventDefault(); }}>{residentName(b)}</Link>
               {b.stay_status === "out_pending" && <span className="tag">{t("residents.stayOutPending")}</span>}
             </td>
             <td className="mono">{b.pass_id || "—"}</td>
             <td>{formatNamedDate(b.date_of_birth) || "—"}</td>
             {houseName && <td>{houseName(b.lodge_id)}</td>}
             <td data-label={t("residents.residentSince")}>{formatNamedDate(b.resident_since ?? b.admitted_at)}</td>
-            <td className="res-warn-cell"><WarningCell b={b} w={warnings} /></td>
+            <td className="res-warn-cell"><WarningCell b={b} w={warnings} onOpen={() => onOpen(b.resident_id, "?tab=warnings")} /></td>
             <td className="res-menu-cell">
               <RowMenu label={t("residents.moreFor", { name: residentName(b) })} items={[
                 { key: "view", label: t("residents.viewProfile"), onSelect: () => onOpen(b.resident_id) },
