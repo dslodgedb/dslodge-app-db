@@ -11,17 +11,18 @@ const rpcResult: Record<string, unknown> = {};
 const rpc = vi.fn(async (name: string, _args?: unknown) => ({ data: rpcResult[name] ?? null, error: null }));
 
 const queryCalls: { method: string; args: unknown[] }[] = [];
-function query(result: unknown) {
+function query(result: unknown, error: unknown = null) {
   const q: Record<string, unknown> = {};
   for (const m of ["select", "eq", "neq", "or", "in", "order", "limit", "is", "lte", "gt", "gte", "lt"]) q[m] = (...args: unknown[]) => { queryCalls.push({ method: m, args }); return q; };
-  q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error: null });
+  q.then = (resolve: (v: unknown) => void) => resolve({ data: result, error });
   return q;
 }
 const tables: Record<string, unknown[]> = {};
+let failing: string | null = null;
 
 vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
-  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: (t: string) => query(tables[t] ?? []) },
+  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: (t: string) => query(t === failing ? null : tables[t] ?? [], t === failing ? { message: "offline" } : null) },
 }));
 vi.mock("@/auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -50,12 +51,13 @@ beforeAll(() => {
 
 beforeEach(() => {
   management = false;
+  failing = null;
   station = false;
   post = { id: "p", function: "office", lodge_id: "a", started_at: "2026-11-20T07:00:00Z" };
   for (const k of Object.keys(rpcResult)) delete rpcResult[k];
   for (const k of Object.keys(tables)) delete tables[k];
   tables.bed_occupancy = [
-    { lodge_id: "a", lodge_code: "AMIENS", room_id: "r4", room_kind: "room", room_code: "4", room_sort: 4, bed_id: "b1", bed_number: 2, bed_status: "in_use", stay_id: "s1", stay_status: "active", admitted_at: null, resident_id: "res1", first_name: "Seán", last_name: "Byrne", date_of_birth: null, pass_id: null },
+    { lodge_id: "a", lodge_code: "AMIENS", room_id: "r4", room_kind: "room", room_code: "4", room_sort: 4, bed_id: "b1", bed_number: 2, bed_label: "4B", bed_status: "in_use", stay_id: "s1", stay_status: "active", admitted_at: null, resident_id: "res1", first_name: "Seán", last_name: "Byrne", date_of_birth: null, pass_id: null },
   ];
   tables.staff = [{ id: "me", full_name: "Me", display_name: null, role: "porter" }];
   rpcResult.param_value = ["other_occurrence", "system_failure", "forgot", "info_received_later"];
@@ -167,6 +169,94 @@ describe("Handover", () => {
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith("add_handover_note", expect.objectContaining({ p_lodge: "a", p_mentions: [{ resident_id: "res1" }], p_late_reason: null })),
     );
+  });
+
+  const type = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } });
+  const choose = async (box: HTMLElement, value: string, option: string) => { type(box, value); fireEvent.click(await screen.findByText(option)); };
+  const sent = (name: string) => rpc.mock.calls.filter((c) => c[0] === name).at(-1)?.[1] as { p_mentions: unknown };
+  const REPORTS = [{ id: "e2", report_code: "AMS261120002", kind: "note", body: "Lamp", occurred_at: "2026-11-20T09:00:00Z", created_at: "2026-11-20T09:00:00Z" }];
+
+  it("post sends resident, bed and report ids", async () => {
+    rpcResult.recent_reports = REPORTS;
+    wrap(<Handover />);
+    const box = await screen.findByPlaceholderText(/Write an entry/);
+    await choose(box, "@Se", "@Seán Byrne");
+    await choose(box, "@Seán Byrne about #4B", "#4B");
+    await choose(box, "@Seán Byrne about #4B under !AMS", "!AMS261120002");
+    fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+    await waitFor(() => expect(sent("add_handover_note")?.p_mentions).toEqual([{ resident_id: "res1" }, { bed_id: "b1" }, { ref_entry_id: "e2" }]));
+  });
+
+  it("recent_reports fails: the entry is still saved, as plain text", async () => {
+    rpc.mockImplementation(async (n: string) => (n === "recent_reports" ? Promise.reject(new Error("offline")) : { data: rpcResult[n] ?? null, error: null }) as never);
+    wrap(<Handover />);
+    const box = await screen.findByPlaceholderText(/Write an entry/);
+    type(box, "see !AMS261120002");
+    fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+    await waitFor(() => expect(sent("add_handover_note")).toMatchObject({ p_body: "see !AMS261120002", p_mentions: [] }));
+    rpc.mockImplementation(async (n: string) => ({ data: rpcResult[n] ?? null, error: null }));
+  });
+
+  const M = { entry_id: "n1", resident_id: null, staff_id: null, room_id: null, bed_id: null, ref_entry_id: null, label: null };
+  const noteRow = { id: "n1", lodge_id: "a", kind: "note", body: "Lamp in #9Z, @Seán Byrne", occurred_at: "2026-11-20T09:00:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 };
+
+  it("editing a note offers the same menu and keeps existing mentions", async () => {
+    tables.handover_entries = [noteRow];
+    tables.handover_mentions = [{ ...M, bed_id: "old", label: "9Z" }, { ...M, resident_id: "res1" }, { ...M, staff_id: "gone" }];
+    wrap(<Handover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Amend" }));
+    const dialog = screen.getByRole("dialog");
+    const box = within(dialog).getByRole("combobox");
+    type(box, "Lamp in #9Z and #4B");
+    fireEvent.click(within(dialog).getByText("#4B"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    // Fica a cama com o rótulo antigo; sai o residente tirado do texto; quem nunca esteve no texto como @nome fica.
+    await waitFor(() => expect(sent("correct_handover_note").p_mentions).toEqual([{ bed_id: "old" }, { staff_id: "gone" }, { bed_id: "b1" }]));
+  });
+
+  it("editing a Warning report keeps the resident, whose name is not written with @", async () => {
+    tables.handover_entries = [{ ...noteRow, kind: "warning", body: "Warning: Seán Byrne. Noise" }];
+    tables.handover_mentions = [{ ...M, resident_id: "res1" }];
+    wrap(<Handover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Amend" }));
+    type(within(screen.getByRole("dialog")).getByRole("combobox"), "Warning: Seán Byrne. Loud noise");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("correct_handover_note").p_mentions).toEqual([{ resident_id: "res1" }]));
+  });
+
+  it("mentions that did not load are left as they are when the note is edited", async () => {
+    tables.handover_entries = [noteRow];
+    failing = "handover_mentions";
+    wrap(<Handover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Amend" }));
+    const dialog = screen.getByRole("dialog");
+    const box = within(dialog).getByRole("combobox");
+    type(box, "Lamp in #4B");
+    fireEvent.click(within(dialog).getByText("#4B"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByRole("alert")).toBeTruthy(); // vínculo novo sem saber os antigos: não grava pela metade
+    expect(rpc.mock.calls.some((c) => c[0] === "correct_handover_note")).toBe(false);
+    type(box, "Lamp fixed");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("correct_handover_note")).toMatchObject({ p_body: "Lamp fixed", p_mentions: null }));
+  });
+
+  it("a ! link to an older report shows it whatever the tab, and keeps the note being written", async () => {
+    tables.handover_entries = [noteRow, { ...noteRow, id: "m1", kind: "maintenance", body: "Tap drips" }];
+    tables.handover_mentions = [{ ...M, ref_entry_id: "m1", label: "AMS261120007" }];
+    rpcResult.report_by_code = { entry_id: "m1", lodge_id: "a", operational_day: "2026-11-20" };
+    wrap(<Handover />);
+    const today = (screen.getByLabelText("Date") as HTMLInputElement).value;
+    type(await screen.findByPlaceholderText(/Write an entry/), "Half written");
+    fireEvent.click(await screen.findByRole("tab", { name: "Notes" }));
+    expect(screen.queryByText("Tap drips")).toBeNull();
+    fireEvent.click(await screen.findByRole("link", { name: "Report AMS261120007" }));
+    expect(await screen.findByText("Tap drips")).toBeTruthy();
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-11-20");
+    expect(screen.queryByRole("button", { name: "Save Entry" })).toBeNull(); // só se escreve no dia de hoje
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: today } });
+    expect((await screen.findByPlaceholderText(/Write an entry/) as HTMLTextAreaElement).value).toBe("Half written");
+    expect(screen.getByRole("button", { name: "Save Entry" })).toBeTruthy();
   });
 
   it("Beta: conta da casa — o Author começa com quem está no Roster e vai junto da anotação; dá para trocar", async () => {

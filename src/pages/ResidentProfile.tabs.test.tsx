@@ -15,6 +15,7 @@ const entries = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({
   id: `e${from + i}`, kind: "note", body: `Entry ${from + i}\nsecond line`, occurred_at: new Date(Date.UTC(2026, 11, 27, 9, 5) - (from + i) * 3_600_000).toISOString(), status: "active", lodge_id: "a", report_code: `AMS26122700${from + i}`,
 }));
 let occupied: Row[] = [];
+let links: Row[] = [];
 let stays: Row[], pages: { data: unknown; error: unknown }[], warnings: { data: unknown; error: unknown };
 const rpc = vi.fn(async (name: string, _args?: unknown): Promise<{ data: unknown; error: unknown }> => {
   if (name === "open_resident_profile") return { data: { resident: { id: "r1", first_name: "Rowan", last_name: "Ellis", date_of_birth: "1986-05-08", pass_id: "DEMO-001", notes: "Quiet room", version: 1 }, stays }, error: null };
@@ -23,7 +24,7 @@ const rpc = vi.fn(async (name: string, _args?: unknown): Promise<{ data: unknown
 });
 vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
-  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => { const q: Row = {}; for (const m of ["select", "order", "eq"]) q[m] = () => q; q.then = (r: (v: unknown) => void) => r(warnings); return q; } },
+  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: (t: string) => { const q: Row = {}; for (const m of ["select", "order", "eq", "in"]) q[m] = () => q; q.then = (r: (v: unknown) => void) => r(t === "handover_mentions" ? { data: links, error: null } : warnings); return q; } },
 }));
 vi.mock("@/lib/useOccupancy", () => ({ useOccupancy: () => ({ beds: occupied, loading: false, error: null, reload: vi.fn() }) }));
 const lodges = [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }];
@@ -50,7 +51,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T18:51:00Z") });
-  occupied = []; stays = rowan; pages = [{ data: entries(3), error: null }];
+  links = []; occupied = []; stays = rowan; pages = [{ data: entries(3), error: null }];
   warnings = { data: [
     { id: "w1", type: "final_warning", note: "Noise in 3B", issued_at: "2026-11-10T10:00:00Z", active: true, stay_id: "s1", handover_entry_id: null },
     { id: "w0", type: "warning", note: "Old smoking", issued_at: "2025-03-10T10:00:00Z", active: true, stay_id: "s0", handover_entry_id: null },
@@ -113,6 +114,15 @@ describe("Perfil em abas", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText(/Entry 0/)).toBeTruthy();
     expect(calls("open_resident_profile")).toHaveLength(1);
+  });
+  it("mostra os vínculos de lugar e de report; os de pessoas não, como antes", async () => {
+    const none = { resident_id: null, staff_id: null, room_id: null, bed_id: null, ref_entry_id: null, label: null };
+    links = [{ ...none, entry_id: "e1", resident_id: "r1" }, { ...none, entry_id: "e1", bed_id: "b1", label: "1A" }, { ...none, entry_id: "e1", ref_entry_id: "x", label: "AMS261228002" }];
+    show("?tab=handover");
+    const item = (await screen.findByRole("link", { name: "Bed 1A" })).closest("li")!;
+    expect(item.textContent).toContain("Entry 1");
+    expect(within(item).getByRole("link", { name: "Report AMS261228002" })).toBeTruthy();
+    expect(document.querySelectorAll(".mention-chips .chip")).toHaveLength(2);
   });
   it("sem registros diz que não há", async () => { pages = [{ data: [], error: null }]; show("?tab=handover"); expect(await screen.findByText("No handover entries found.")).toBeTruthy(); });
   it("Warnings separa esta estadia (com a cama anterior) das antigas", async () => {

@@ -46,6 +46,7 @@ const RULES: Array<[RegExp, MessageKey]> = [
   [/invalid_co_author/, "errors.invalidCoAuthor"],
   [/home_lodge_required/, "errors.homeLodgeRequired"],
   [/dates_locked/, "errors.datesLocked"],
+  [/invalid_mention/, "errors.invalidMention"],
   [/invalid_tag/, "errors.invalidTag"],
   [/invalid_function/, "errors.invalidFunction"],
   [/invalid_subscription/, "errors.invalidSubscription"],
