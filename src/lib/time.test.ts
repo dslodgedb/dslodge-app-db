@@ -4,6 +4,7 @@ import {
   dublinWallTimeToDate,
   formatClock,
   formatDate,
+  formatNamedDate,
   formatTime,
   operationalDay,
   operationalDayBounds,
@@ -102,5 +103,14 @@ describe("R20: dia civil do Handover (00:00 a 23:59, Dublin)", () => {
     expect(dayTone("2026-12-31")).not.toBe(dayTone("2027-01-01"));
     expect(dayTone("2026-12-14")).toBe(dayTone("2026-12-16"));
     expect(["a", "b"]).toContain(dayTone("2026-12-14"));
+  });
+});
+
+describe("formatNamedDate", () => {
+  it("dia, mês abreviado e ano, sem depender do navegador", () => {
+    expect(formatNamedDate("2026-09-25T12:00:00Z")).toBe("25 Sep 2026");
+    expect(formatNamedDate("1986-05-08")).toBe("08 May 1986");
+    expect(formatNamedDate("2026-09-25T23:30:00Z")).toBe("26 Sep 2026"); // horário de Dublin
+    expect(formatNamedDate(null)).toBe("");
   });
 });

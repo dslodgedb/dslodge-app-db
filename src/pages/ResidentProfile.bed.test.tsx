@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Perfil do residente: "Change bed" (troca de cama) e "Assign bed" (quando ele não tem cama). Uma cama por residente.
+// Perfil do residente: "Change bed" (troca de cama) e "Readmit" (quando ele não tem cama). Uma cama por residente.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,10 +33,10 @@ import { I18nProvider } from "@/i18n";
 import { ToastProvider } from "@/components/Toast";
 import { ResidentProfile } from "./ResidentProfile";
 
-const show = () =>
+const show = (query = "") =>
   render(
     <I18nProvider><ToastProvider>
-      <MemoryRouter initialEntries={["/residents/r1"]}>
+      <MemoryRouter initialEntries={["/residents/r1" + query]}>
         <Routes><Route path="/residents/:id" element={<ResidentProfile />} /></Routes>
       </MemoryRouter>
     </ToastProvider></I18nProvider>,
@@ -58,7 +58,7 @@ describe("Perfil: cama", () => {
     show();
     expect((await screen.findAllByText("1A")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Change bed" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Assign bed" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Readmit" })).toBeNull();
   });
   it("'Change bed' chama transfer_resident com a cama escolhida", async () => {
     stays = [stay()];
@@ -69,13 +69,13 @@ describe("Perfil: cama", () => {
     fireEvent.click(within(dlg).getByRole("button", { name: "Change bed" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("transfer_resident", expect.objectContaining({ p_stay: "s1", p_new_bed: "b9" })));
   });
-  it("sem estadia aberta aparece 'Assign bed' e ele é admitido na cama escolhida (mesmo residente)", async () => {
+  it("sem estadia aberta aparece 'Readmit' e ele é admitido na cama escolhida (mesmo residente)", async () => {
     stays = [stay({ status: "ended", ended_at: "2026-11-10T10:00:00Z", end_reason: "out" })];
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Assign bed" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Readmit" }));
     const dlg = document.querySelector("dialog[open]") as HTMLElement;
     fireEvent.change(within(dlg).getByRole("combobox"), { target: { value: "b9" } });
-    fireEvent.click(within(dlg).getByRole("button", { name: "Assign bed" }));
+    fireEvent.click(within(dlg).getByRole("button", { name: "Confirm readmission" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("admit_resident", expect.objectContaining({ p_lodge: "a", p_bed: "b9", p_resident_id: "r1" })));
   });
   it("a opção da lista mostra a etiqueta da cama livre", async () => {
@@ -88,7 +88,7 @@ describe("Perfil: cama", () => {
   it("mostra, só para leitura, o enxoval recebido por semana", async () => {
     stays = [stay()];
     linen = [{ week_start: "2026-12-04", lodge_id: "a", bed_label: "1A", items: ["towel", "sheet"] }];
-    show();
+    show("?tab=linen");
     const card = (await screen.findByText("Linen received")).closest("section")!;
     expect(within(card).getByText(/04\/12\/2026/)).toBeTruthy();
     expect(within(card).getByText("Towel, Sheet")).toBeTruthy();
@@ -97,7 +97,7 @@ describe("Perfil: cama", () => {
   });
   it("sem registros, diz que ainda não há enxoval registrado", async () => {
     stays = [stay()];
-    show();
+    show("?tab=linen");
     expect(await screen.findByText("No linen recorded yet.")).toBeTruthy();
   });
 });
