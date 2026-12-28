@@ -5,8 +5,8 @@ import { residentName } from "@/lib/types";
 import { RowMenu, type RowMenuItem } from "@/components/residents/RowMenu";
 import type { Resident, Stay } from "./types";
 
-export function ProfileHeader({ resident, open, finalWarning, fromFormer, menu, onChangeBed, onReadmit }: {
-  resident: Resident; open: Stay | null; finalWarning: boolean; fromFormer: boolean; menu: RowMenuItem[];
+export function ProfileHeader({ resident, open, finalWarning, finalOnRecord, fromFormer, menu, onChangeBed, onReadmit }: {
+  resident: Resident; open: Stay | null; finalWarning: boolean; finalOnRecord: boolean; fromFormer: boolean; menu: RowMenuItem[];
   /** Ausentes quando a conta não pode ou não se aplica. */
   onChangeBed?: () => void; onReadmit?: () => void;
 }) {
@@ -20,6 +20,7 @@ export function ProfileHeader({ resident, open, finalWarning, fromFormer, menu, 
           <span className="tag">{t(!open ? "residents.statusPast" : open.status === "out_pending" ? "residents.stayOutPending" : "residents.stayActive")}</span>
           {open && <span className="room-highlight">{open.bed_label}</span>}
           {finalWarning && <span className="tag tag-danger fw-tag">{t("warnings.t_final_warning")}</span>}
+          {!finalWarning && finalOnRecord && <span className="tag tag-danger fw-tag">{t("residents.finalOnRecord")}</span>}
         </div>
         <p className="hint">{t("residents.viewLogged")}</p>
       </div>

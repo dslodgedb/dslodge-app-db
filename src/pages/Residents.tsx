@@ -27,6 +27,7 @@ type Former = {
   date_of_birth: string | null;
   pass_id: string | null;
   stays: { status: string; ended_at: string | null; lodge_id: string; beds: { label: string } | null }[];
+  livesElsewhere: boolean;
 };
 
 export function Residents() {
@@ -62,7 +63,12 @@ export function Residents() {
     if (status !== "former") return;
     let cancelled = false;
     setFormer(undefined);
-    void fetchAllPages<Former>(async (from, to) => {
+    // Quem saiu daqui e mora numa casa que esta conta não vê parece ex-residente, mas não pode ser readmitido.
+    const elsewhere = supabase.rpc("residents_living_elsewhere").then(({ data, error: err }) => {
+      if (err) throw err;
+      return new Set((data ?? []) as string[]);
+    });
+    const people = fetchAllPages<Former>(async (from, to) => {
       const { data, error: err } = await supabase
         .from("residents")
         .select("id, first_name, last_name, date_of_birth, pass_id, stays(status, ended_at, lodge_id, beds(label))")
@@ -71,8 +77,9 @@ export function Residents() {
         .range(from, to);
       if (err) throw err;
       return (data ?? []) as unknown as Former[];
-    }).then(
-      (all) => { if (!cancelled) setFormer(all.filter((r) => r.stays.length > 0 && r.stays.every((s) => s.status === "ended"))); },
+    });
+    void Promise.all([people, elsewhere]).then(
+      ([all, away]) => { if (!cancelled) setFormer(all.filter((r) => r.stays.length > 0 && r.stays.every((s) => s.status === "ended")).map((r) => ({ ...r, livesElsewhere: away.has(r.id) }))); },
       () => { if (!cancelled) setFormer(null); },
     );
     return () => { cancelled = true; };
@@ -89,12 +96,14 @@ export function Residents() {
   }, [lodgeFilter, beginWarnings]);
   useEffect(() => { void loadWarnings(); }, [loadWarnings]);
 
-  const [room, setRoom] = useState(restored?.room ?? "");
+  const [pickedRoom, setRoom] = useState(restored?.room ?? "");
   const [warningFilter, setWarningFilter] = useState<WarningFilter>(restored?.warnings ?? "");
   // Falhou: o filtro de Warnings desliga em vez de esconder pessoas sem saber.
   const known = warnings ?? null;
   const activeFilter = known ? warningFilter : "";
   const rooms = useMemo(() => groupByRoom(beds.filter((b) => !lodgeFilter || b.lodge_id === lodgeFilter)), [beds, lodgeFilter]);
+  // O quarto de outra casa não vale depois de trocar a casa no topo.
+  const room = rooms.some((r) => r.room_id === pickedRoom) ? pickedRoom : "";
   const current = useMemo(() => filterResidents(beds, { lodge: lodgeFilter, term, room, warnings: activeFilter }, known), [beds, lodgeFilter, term, room, activeFilter, known]);
   const totals = useMemo(() => residentTotals(beds, lodgeFilter, known), [beds, lodgeFilter, known]);
   const filtering = !!(term.trim() || room || activeFilter);
@@ -112,10 +121,10 @@ export function Residents() {
   }, [former, lodgeFilter, term, sort]);
 
   function open(id: string, query: string) {
-    saveResidentsView(staffId, { tab: status, house: activeId, lodge: lodgeFilter, term, room, warnings: activeFilter, sort, scroll: window.scrollY, focusId: id });
+    saveResidentsView(staffId, { tab: status, house: activeId, lodge: lodgeFilter, term, room, warnings: warningFilter, sort, scroll: window.scrollY, focusId: id });
     navigate(`/residents/${id}${query}`, { state: { from: status } });
   }
-  const ready = status === "former" ? former != null : !loading;
+  const ready = status === "former" ? former != null : !loading && (warnings !== undefined || !warningFilter);
   const placed = useRef(false);
   useEffect(() => {
     if (!restored || !ready || placed.current) return;
@@ -135,7 +144,7 @@ export function Residents() {
         )}
       </header>
 
-      {status === "current" && !loading && !error && <ResidentTotals totals={totals} filter={activeFilter} onFilter={(f) => (f ? setWarningFilter(f) : clear())} />}
+      {status === "current" && !loading && !error && <ResidentTotals loading={warnings === undefined} totals={totals} filter={activeFilter} onFilter={(f) => (f ? setWarningFilter(f) : clear())} />}
 
       <Tabs
         label={t("residents.filterStatus")}

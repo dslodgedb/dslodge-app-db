@@ -146,3 +146,45 @@ describe("Handover do residente", () => {
     expect(await db.error("select public.admit_resident(p_lodge => $1, p_bed => $2, p_resident_id => $3)", [amiens, b1, resident])).toBeNull();
   });
 });
+
+describe("o que a conta de uma casa sabe da outra", () => {
+  it("Warnings dados na outra casa não entram na contagem da conta de casa; o Admin vê todos", async () => {
+    const [a1] = await db.freeBeds("AMIENS");
+    const [c1] = await db.freeBeds("CONNOLLY");
+    const first = await admit(c1, IN, connolly);
+    await warn(first, "final_warning");
+    const second = await move(first, a1, new Date().toISOString());
+    expect((await counts()).find((r) => r.stay_id === second)).toMatchObject({ total: 1, final_active: true });
+    await db.as(station);
+    expect((await counts()).find((r) => r.stay_id === second)).toBeUndefined();
+  });
+  it("diz quem saiu daqui e ainda mora na outra casa, sem revelar quem só esteve lá", async () => {
+    const [a1] = await db.freeBeds("AMIENS");
+    const [c1, c2] = await db.freeBeds("CONNOLLY", 2);
+    const moved = await residentOf(await move(await admit(a1), c1));
+    const other = await residentOf(await admit(c2, IN, connolly));
+    await db.as(station);
+    const ids = (await db.query<{ id: string }>("select id from public.residents_living_elsewhere() as id")).rows.map((r) => r.id);
+    expect(ids).toContain(moved);
+    expect(ids).not.toContain(other);
+    await db.as(admin);
+    expect((await db.query("select id from public.residents_living_elsewhere() as id")).rows).toEqual([]);
+  });
+  it("o motivo da saída da outra casa e quem decidiu não vão para a conta de casa", async () => {
+    const [a1] = await db.freeBeds("AMIENS");
+    const [c1] = await db.freeBeds("CONNOLLY");
+    const there = await admit(c1, IN, connolly);
+    const resident = await residentOf(there);
+    await db.query("update public.stays set status = 'ended', ended_at = now(), end_reason = 'out', out_reason = 'Private matter', out_decided_by = $2 where id = $1", [there, admin.staffId]);
+    await db.as(admin);
+    await db.query("select public.admit_resident(p_lodge => $1, p_bed => $2, p_resident_id => $3)", [amiens, a1, resident]);
+    const read = async (who: Actor) => {
+      await db.as(who);
+      const { p } = await db.one<{ p: { stays: { id: string; out_reason: string | null; out_decided_by_name: string | null }[] } }>("select public.open_resident_profile($1) as p", [resident]);
+      const s = p.stays.find((x) => x.id === there)!;
+      return [s.out_reason, s.out_decided_by_name];
+    };
+    expect(await read(admin)).toEqual(["Private matter", "Gestão"]);
+    expect(await read(station)).toEqual([null, null]);
+  });
+});

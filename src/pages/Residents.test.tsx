@@ -33,7 +33,8 @@ import { I18nProvider } from "@/i18n";
 import { ToastProvider } from "@/components/Toast";
 import { Residents } from "./Residents";
 
-const show = () => render(<I18nProvider><ToastProvider><MemoryRouter><Residents /></MemoryRouter></ToastProvider></I18nProvider>);
+const tree = () => <I18nProvider><ToastProvider><MemoryRouter><Residents /></MemoryRouter></ToastProvider></I18nProvider>;
+const show = () => render(tree());
 beforeEach(() => { beds = base; bedsError = null; auth = admin; active = "a"; warnings = { data: [], error: null }; rpc.mockClear(); });
 afterEach(cleanup);
 const row = (name: string) => screen.getByText(name).closest("tr") as HTMLElement;
@@ -141,5 +142,23 @@ describe("Residents: lista", () => {
     expect(screen.queryByText("No residents found.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(reload).toHaveBeenCalled();
+  });
+  it("trocar de casa no topo solta o filtro de quarto da outra casa", () => {
+    beds = [...full, bed("2A", "c", "Shay", "Connolly")];
+    const { rerender } = render(tree());
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "ra2" } });
+    active = "c";
+    rerender(tree());
+    expect(names()).toEqual(["Connor Connolly", "Shay Connolly"]);
+  });
+  it("Final Warning que não é desta estadia continua sinalizado", async () => {
+    beds = [bed("1A", "a", "Rowan", "Ellis", { final_warning: true })];
+    warnings = { data: [], error: null };
+    show();
+    expect(await screen.findByRole("link", { name: /^Final Warning on record/ })).toBeTruthy();
+  });
+  it("carregando os Warnings não é falha: nada de Unavailable", () => {
+    show();
+    expect(screen.queryByText("Unavailable")).toBeNull();
   });
 });

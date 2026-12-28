@@ -44,6 +44,15 @@ describe("buildTimeline", () => {
     expect(list.filter((x) => x.code === "AMS261110002")).toHaveLength(1);
     expect(list.filter((x) => x.type === "warning")).toHaveLength(2);
   });
+  it("Warning ligado a uma nota já existente aparece, e a nota também", () => {
+    const list = buildTimeline({ ...input, warnings: [{ ...warning("w2", "2026-12-20T10:01:00Z", "e2"), type: "final_warning" }] });
+    expect(list.filter((x) => x.type === "warning" && x.warningType === "final_warning")).toHaveLength(1);
+    expect(list.filter((x) => x.type === "handover")).toHaveLength(1);
+  });
+  it("o registro de um Final Warning diz que é Final", () => {
+    const list = buildTimeline({ ...input, warnings: [{ ...warning("w1", "2026-11-10T10:00:05Z", "e1"), type: "final_warning" }] });
+    expect(list.find((x) => x.code === "AMS261110002")?.warningType).toBe("final_warning");
+  });
   it("havendo mais páginas, nada mais antigo que o último registro carregado aparece", () =>
     expect(buildTimeline({ ...input, hasMore: true }).map((x) => x.at)).toEqual(["2026-12-20T10:00:00Z", "2026-12-14T12:00:00Z", "2026-11-10T10:00:00Z"]));
   it("saída aparece como fim da estadia", () => expect(buildTimeline({ entries: [], warnings: [], episodes: groupStays([old]), hasMore: false }).map((x) => x.type)).toEqual(["ended", "admitted"]));

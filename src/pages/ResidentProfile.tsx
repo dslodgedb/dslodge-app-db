@@ -110,7 +110,9 @@ function Profile({ id }: { id: string }) {
   const current = episodes.find((e) => e.current) ?? null;
   const open = current?.beds[0] ?? null;
   const fwActive = !!current && !!warnings?.some((w) => w.type === "final_warning" && w.active && current.beds.some((b) => b.id === w.stay_id));
-  const lodgeName = (lodgeId: string) => lodges.find((l) => l.id === lodgeId)?.name ?? "";
+  // Da pessoa, não da estadia: Final Warning ativo de estadia anterior ou dado na outra casa.
+  const fwOnRecord = !!warnings?.some((w) => w.type === "final_warning" && w.active) || !!residentBeds.find((b) => open && b.stay_id === open.id)?.final_warning;
+  const lodgeName = (lodgeId: string) => lodges.find((l) => l.id === lodgeId)?.name ?? t("profile.otherHouse");
   const canWriteHere = !!open && canWriteLodge(open.lodge_id);
   const canEdit = isManagement || !!post;
   // Readmitir é aberto às contas de casa: quem escreve numa casa pode admitir nela.
@@ -162,6 +164,7 @@ function Profile({ id }: { id: string }) {
         resident={resident}
         open={open}
         finalWarning={fwActive}
+        finalOnRecord={fwOnRecord}
         fromFormer={(location.state as { from?: string } | null)?.from === "former"}
         onChangeBed={canWriteHere ? () => setAction("transfer") : undefined}
         onReadmit={canReadmit ? () => setAction("readmit") : undefined}

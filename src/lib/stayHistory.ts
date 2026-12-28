@@ -36,19 +36,19 @@ export function lengthOfStay(since: string, until: string): number {
 export type TimelineItem = {
   key: string; at: string; type: "handover" | "warning" | "admitted" | "bed" | "ended";
   text: string; code: string | null; entryId: string | null;
-  /** Para "warning" sem registro no Handover e para os fatos da estadia. */
   warningType?: WarningType; bed?: string; voided?: boolean;
 };
 
 /**
  * Junta Handover, Warnings e estadias do mais recente ao mais antigo. O Warning que já tem o próprio registro no Handover
- * aparece uma vez. Enquanto houver páginas por carregar, corta no registro mais antigo: antes dele a lista estaria incompleta.
+ * aparece uma vez; o que foi ligado a uma nota comum aparece ao lado dela. Enquanto houver páginas por carregar, corta no registro mais antigo: antes dele a lista estaria incompleta.
  */
 export function buildTimeline(i: { entries: ProfileEntry[]; warnings: ProfileWarning[]; episodes: Episode[]; hasMore: boolean }): TimelineItem[] {
-  const entryIds = new Set(i.entries.map((e) => e.id));
+  const ownEntry = new Set(i.entries.filter((e) => e.kind === "warning").map((e) => e.id));
+  const typeOf = new Map(i.warnings.map((w) => [w.handover_entry_id, w.type]));
   const items: TimelineItem[] = [
-    ...i.entries.map((e): TimelineItem => ({ key: `e-${e.id}`, at: e.occurred_at, type: e.kind === "warning" ? "warning" : "handover", text: e.body, code: e.report_code, entryId: e.id, voided: e.status === "voided" })),
-    ...i.warnings.filter((w) => !w.handover_entry_id || !entryIds.has(w.handover_entry_id))
+    ...i.entries.map((e): TimelineItem => ({ key: `e-${e.id}`, at: e.occurred_at, type: e.kind === "warning" ? "warning" : "handover", text: e.body, code: e.report_code, entryId: e.id, voided: e.status === "voided", warningType: e.kind === "warning" ? typeOf.get(e.id) : undefined })),
+    ...i.warnings.filter((w) => !w.handover_entry_id || !ownEntry.has(w.handover_entry_id))
       .map((w): TimelineItem => ({ key: `w-${w.id}`, at: w.issued_at, type: "warning", text: w.note ?? "", code: null, entryId: null, warningType: w.type })),
     ...i.episodes.flatMap((ep) => [
       ...(ep.endedAt ? [{ key: `x-${ep.id}`, at: ep.endedAt, type: "ended" as const, text: ep.beds[0].out_reason ?? "", code: null, entryId: null, bed: ep.beds[0].bed_label }] : []),

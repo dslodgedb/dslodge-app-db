@@ -4,7 +4,7 @@ import { formatNamedDate } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import type { ReadmitResident } from "./ReadmitDialog";
 
-export type FormerRow = ReadmitResident & { last: { ended_at: string | null; lodge_id: string; bed: string } };
+export type FormerRow = ReadmitResident & { last: { ended_at: string | null; lodge_id: string; bed: string }; livesElsewhere: boolean };
 
 export function FormerTable({ rows, houseName, onOpen, onReadmit }: {
   rows: FormerRow[];
@@ -40,7 +40,7 @@ export function FormerTable({ rows, houseName, onOpen, onReadmit }: {
             <td data-label={t("residents.lastExit")}>{formatNamedDate(r.last.ended_at) || "—"}</td>
             {onReadmit && (
               <td className="res-readmit-cell">
-                <button type="button" className="small" onClick={(e) => { e.stopPropagation(); onReadmit(r); }} aria-label={t("residents.readmitName", { name: residentName(r) })}>{t("residents.readmit")}</button>
+                {r.livesElsewhere ? <span className="muted small-text">{t("residents.livesElsewhere")}</span> : <button type="button" className="small" onClick={(e) => { e.stopPropagation(); onReadmit(r); }} aria-label={t("residents.readmitName", { name: residentName(r) })}>{t("residents.readmit")}</button>}
               </td>
             )}
           </tr>

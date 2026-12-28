@@ -21,7 +21,7 @@ const labels = (list: BedOccupancy[]) => list.map((b) => b.bed_label);
 const find = (term: string) => labels(beds.filter((b) => b.resident_id && b.lodge_id === "a" && residentMatches(b, term)));
 
 describe("busca", () => {
-  it.each([["4a", ["4A"]], ["room 4", ["4A", "4B"]], ["ROOM  4 ", ["4A", "4B"]], ["apt 4", ["Apt4A"]], ["jose", ["4A"]], ["José Test", ["4A"]], ["0012", ["4A"]], ["12345", ["4A"]], ["zzz", []]])("%s → %j", (term, want) =>
+  it.each([["4a", ["4A"]], ["room 4", ["4A", "4B"]], ["ROOM  4 ", ["4A", "4B"]], ["apt 4", ["Apt4A"]], ["jose", ["4A"]], ["José Test", ["4A"]], ["0012", ["4A"]], ["12345", ["4A"]], ["4", ["4A", "4B", "Apt4A"]], ["1", ["4A"]], ["zzz", []]])("%s → %j", (term, want) =>
     expect(find(term)).toEqual(want));
   it("Room 4 não acha o quarto 14", () => expect(find("Room 4")).not.toContain("14A"));
   it("busca vazia mostra todos", () => expect(find("  ")).toHaveLength(6));
@@ -41,5 +41,10 @@ describe("totais", () => {
   it("conta residentes, camas livres e Warnings da casa", () => expect(residentTotals(beds, "a", w)).toEqual({ current: 6, free: 1, withWarnings: 3, final: 1 }));
   it("as duas casas", () => expect(residentTotals(beds, "", w)).toMatchObject({ current: 7, free: 1 }));
   it("sem dados de Warning, os totais são desconhecidos, não zero", () => expect(residentTotals(beds, "a", null)).toEqual({ current: 6, free: 1, withWarnings: null, final: null }));
+  it("Final Warning de estadia anterior ou da outra casa conta e entra no filtro", () => {
+    const list = beds.map((b) => (b.bed_label === "10A" ? { ...b, final_warning: true } : b));
+    expect(residentTotals(list, "a", w)).toMatchObject({ withWarnings: 4, final: 2 });
+    expect(labels(filterResidents(list, { ...none, warnings: "final" }, w))).toEqual(["4A", "10A"]);
+  });
   it("dados carregados e ninguém com Warning é zero confirmado", () => expect(residentTotals(beds, "a", new Map())).toMatchObject({ withWarnings: 0, final: 0 }));
 });

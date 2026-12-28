@@ -14,6 +14,7 @@ const rowan = [bed("s2", "1A", "2026-12-14T12:00:00Z", null, "s1"), bed("s1", "3
 const entries = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({
   id: `e${from + i}`, kind: "note", body: `Entry ${from + i}\nsecond line`, occurred_at: new Date(Date.UTC(2026, 11, 27, 9, 5) - (from + i) * 3_600_000).toISOString(), status: "active", lodge_id: "a", report_code: `AMS26122700${from + i}`,
 }));
+let occupied: Row[] = [];
 let stays: Row[], pages: { data: unknown; error: unknown }[], warnings: { data: unknown; error: unknown };
 const rpc = vi.fn(async (name: string, _args?: unknown): Promise<{ data: unknown; error: unknown }> => {
   if (name === "open_resident_profile") return { data: { resident: { id: "r1", first_name: "Rowan", last_name: "Ellis", date_of_birth: "1986-05-08", pass_id: "DEMO-001", notes: "Quiet room", version: 1 }, stays }, error: null };
@@ -24,7 +25,7 @@ vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
   supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => { const q: Row = {}; for (const m of ["select", "order", "eq"]) q[m] = () => q; q.then = (r: (v: unknown) => void) => r(warnings); return q; } },
 }));
-vi.mock("@/lib/useOccupancy", () => ({ useOccupancy: () => ({ beds: [], loading: false, error: null, reload: vi.fn() }) }));
+vi.mock("@/lib/useOccupancy", () => ({ useOccupancy: () => ({ beds: occupied, loading: false, error: null, reload: vi.fn() }) }));
 const lodges = [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }];
 let auth: Row;
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
@@ -49,7 +50,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T18:51:00Z") });
-  stays = rowan; pages = [{ data: entries(3), error: null }];
+  occupied = []; stays = rowan; pages = [{ data: entries(3), error: null }];
   warnings = { data: [
     { id: "w1", type: "final_warning", note: "Noise in 3B", issued_at: "2026-11-10T10:00:00Z", active: true, stay_id: "s1", handover_entry_id: null },
     { id: "w0", type: "warning", note: "Old smoking", issued_at: "2025-03-10T10:00:00Z", active: true, stay_id: "s0", handover_entry_id: null },
@@ -127,11 +128,18 @@ describe("Perfil em abas", () => {
     expect(await screen.findByText("Could not load the Warnings.")).toBeTruthy();
     expect(screen.queryByText("No Warnings.")).toBeNull();
   });
-  it("Final Warning de estadia antiga não vira etiqueta da estadia atual", async () => {
-    warnings = { data: [{ id: "w0", type: "final_warning", note: "Old", issued_at: "2025-03-10T10:00:00Z", active: true, stay_id: "s0", handover_entry_id: null }], error: null };
+  it("Final Warning de estadia antiga, ou da outra casa, aparece como histórico, não como desta estadia", async () => {
+    warnings = { data: [], error: null };
+    occupied = [{ stay_id: "s2", final_warning: true }];
     show();
     await screen.findByRole("heading", { name: "Current stay" });
-    expect(within(screen.getByRole("heading", { level: 1 }).parentElement!).queryByText("Final Warning")).toBeNull();
+    expect(screen.getByText("Final Warning on record")).toBeTruthy();
+    expect(screen.queryByText("Final Warning")).toBeNull();
+  });
+  it("casa que a conta não vê aparece como Other house, não em branco", async () => {
+    stays = [bed("s2", "1A", "2026-12-14T12:00:00Z", null, "s1"), bed("s1", "9C", "2026-09-25T12:00:00Z", "2026-12-14T12:00:00Z", null, { lodge_id: "zz" })];
+    show("?tab=stays");
+    expect(await screen.findByText(/Other house/)).toBeTruthy();
   });
   it("link antigo #warnings abre a aba; aba desconhecida abre Overview", async () => {
     show("#warnings");

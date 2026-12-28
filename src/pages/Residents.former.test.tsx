@@ -12,7 +12,8 @@ const people = [
   { id: "x1", first_name: "Still", last_name: "Here", date_of_birth: null, pass_id: null, stays: [stay("a", "1A", "2026-01-01T12:00:00Z"), stay("a", "1B", null)] },
 ];
 let result: { data: unknown; error: unknown } = { data: people, error: null };
-const rpc = vi.fn(async (_n: string, _a?: unknown) => ({ data: [], error: null }));
+let elsewhere: string[] = [];
+const rpc = vi.fn(async (n: string, _a?: unknown) => ({ data: n === "residents_living_elsewhere" ? elsewhere : [], error: null }));
 vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
   supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => { const q: Record<string, unknown> = {}; for (const m of ["select", "order"]) q[m] = () => q; q.range = async () => result; return q; } },
@@ -24,6 +25,7 @@ vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
 
 import { I18nProvider } from "@/i18n";
 import { ToastProvider } from "@/components/Toast";
+import { saveResidentsView } from "@/lib/residentsView";
 import { Residents } from "./Residents";
 
 function Profile() {
@@ -35,6 +37,7 @@ const openFormer = async () => { show(); fireEvent.click(screen.getByRole("tab",
 const rows = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
 const scrollTo = vi.fn();
 beforeEach(() => {
+  elsewhere = [];
   result = { data: people, error: null };
   auth = { isManagement: true, staff: { id: "me" }, canWriteLodge: () => true, lodges };
   window.scrollTo = scrollTo as unknown as typeof window.scrollTo; scrollTo.mockClear(); rpc.mockClear();
@@ -42,6 +45,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Former", () => {
+  it("Voltar restaura o filtro de Warnings mesmo se a pessoa abriu o perfil antes de os Warnings chegarem", async () => {
+    let release = () => {};
+    rpc.mockImplementationOnce(() => new Promise((r) => { release = () => r({ data: [], error: null }); }));
+    saveResidentsView("me", { tab: "current", house: "a", lodge: "a", term: "", room: "", warnings: "final", sort: "ended", scroll: 9, focusId: null });
+    show();
+    expect(scrollTo).not.toHaveBeenCalled();
+    release();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 9));
+    expect((screen.getByLabelText("Warnings") as HTMLSelectElement).value).toBe("final");
+  });
   it("ordena pela última saída na casa, com a última cama; quem voltou não aparece", async () => {
     await openFormer();
     expect(rows()).toEqual([
@@ -106,6 +119,13 @@ describe("Former", () => {
     fireEvent.click(screen.getByRole("button", { name: "Readmit Morgan Vale" }));
     expect(screen.getByRole("dialog").textContent).toContain("Readmit resident");
     expect(screen.queryByTestId("at")).toBeNull();
+  });
+  it("quem saiu daqui mas mora na outra casa não recebe Readmit", async () => {
+    elsewhere = ["m1"];
+    await openFormer();
+    expect(within(screen.getByText("Morgan Vale").closest("tr")!).getByText("Living in the other house")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Readmit Morgan Vale" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Readmit Ari West" })).toBeTruthy();
   });
   it("enquanto carrega não diz que está vazio", () => {
     show();

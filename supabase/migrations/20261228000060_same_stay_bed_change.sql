@@ -37,7 +37,7 @@ create or replace view public.bed_occupancy with (security_invoker = true) as
      LEFT JOIN residents res ON res.id = s.resident_id
   WHERE b.active AND r.active AND l.active;
 
--- Warnings da estadia atual (com as camas anteriores). Só devolve estadias com pelo menos um.
+-- Warnings da estadia atual (com as camas anteriores). Só devolve estadias com pelo menos um, e só conta os dados nas casas visíveis.
 create or replace function public.current_stay_warnings(p_lodge uuid default null)
 returns table (stay_id uuid, total integer, final_active boolean)
 language plpgsql stable security definer set search_path = public as $$
@@ -51,7 +51,7 @@ begin
     from public.stays s
     cross join lateral public.stay_chain_ids(s.id) as c(id)
     join public.warnings w on w.stay_id = c.id
-    where s.status <> 'ended' and (p_lodge is null or s.lodge_id = p_lodge) and public.can_see_lodge(s.lodge_id)
+    where s.status <> 'ended' and (p_lodge is null or s.lodge_id = p_lodge) and public.can_see_lodge(s.lodge_id) and public.can_see_lodge(w.lodge_id)
     group by s.id;
 end $$;
 revoke all on function public.current_stay_warnings(uuid) from public, anon;
@@ -122,7 +122,17 @@ begin
   return v_id;
 end $$;
 
--- Perfil: cada cama diz de qual veio, para a tela juntar as camas numa estadia só.
+-- Ex-residentes desta casa que hoje moram numa casa que a conta não vê: a tela não oferece Readmit. Só o id, sem casa nem cama.
+create or replace function public.residents_living_elsewhere() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select distinct s.resident_id from public.stays s
+  where s.status <> 'ended' and public.is_active_staff() and not public.can_see_lodge(s.lodge_id) and public.can_see_resident(s.resident_id)
+$$;
+revoke all on function public.residents_living_elsewhere() from public, anon;
+grant execute on function public.residents_living_elsewhere() to authenticated;
+
+-- Perfil: cada cama diz de qual veio, para a tela juntar as camas numa estadia só. O motivo da saída e quem decidiu
+-- só vão para quem vê a casa onde aconteceu.
 create or replace function public.open_resident_profile(p_resident uuid) returns jsonb
 language plpgsql security definer set search_path to 'public' as $function$
 declare
@@ -142,9 +152,9 @@ begin
         'id', s.id, 'lodge_id', s.lodge_id, 'lodge_code', l.code,
         'room_code', rm.code, 'room_kind', rm.kind, 'bed_number', b.number, 'bed_label', b.label,
         'status', s.status, 'admitted_at', s.admitted_at, 'ended_at', s.ended_at,
-        'end_reason', s.end_reason, 'out_reason', s.out_reason,
+        'end_reason', s.end_reason, 'out_reason', case when public.can_see_lodge(s.lodge_id) then s.out_reason end,
         'out_decided_at', s.out_decided_at,
-        'out_decided_by_name', (select coalesce(st.display_name, st.full_name) from public.staff st where st.id = s.out_decided_by),
+        'out_decided_by_name', (select coalesce(st.display_name, st.full_name) from public.staff st where st.id = s.out_decided_by and public.can_see_lodge(s.lodge_id)),
         'version', s.version, 'transfer_from_stay_id', s.transfer_from_stay_id
       ) order by s.admitted_at desc)
       from public.stays s

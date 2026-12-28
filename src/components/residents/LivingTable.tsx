@@ -13,11 +13,13 @@ function WarningCell({ b, w, onOpen }: { b: OccupiedBed; w: WarningMap | undefin
   if (w === undefined) return <span className="muted">…</span>;
   if (w === null) return <span className="muted">{t("residents.unavailable")}</span>;
   const s: StayWarnings | undefined = b.stay_id ? w.get(b.stay_id) : undefined;
-  if (!s) return <span className="muted">—</span>;
-  const label = s.final ? t("residents.finalWarnings", { n: s.total }) : s.total === 1 ? t("residents.oneWarning") : t("residents.manyWarnings", { n: s.total });
+  if (!s && !b.final_warning) return <span className="muted">—</span>;
+  const danger = !!s?.final || !!b.final_warning;
+  const label = !s ? t("residents.finalOnRecord") : s.final ? t("residents.finalWarnings", { n: s.total }) : s.total === 1 ? t("residents.oneWarning") : t("residents.manyWarnings", { n: s.total });
+  const full = s && !s.final && b.final_warning ? `${label} · ${t("residents.finalOnRecord")}` : label;
   return (
-    <Link className={`tag res-warn${s.final ? " tag-danger" : " tag-warn"}`} to={`/residents/${b.resident_id}?tab=warnings`} onClick={(e) => { e.stopPropagation(); if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); onOpen(); } }}
-      aria-label={t("residents.openWarnings", { label, name: residentName(b) })}>{label}</Link>
+    <Link className={`tag res-warn${danger ? " tag-danger" : " tag-warn"}`} to={`/residents/${b.resident_id}?tab=warnings`} onClick={(e) => { e.stopPropagation(); if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); onOpen(); } }}
+      aria-label={t("residents.openWarnings", { label: full, name: residentName(b) })}>{full}</Link>
   );
 }
 

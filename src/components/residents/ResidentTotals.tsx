@@ -5,12 +5,12 @@ import { useI18n } from "@/i18n";
 import type { residentTotals, WarningFilter } from "@/lib/residentsList";
 
 /** Totais da casa escolhida. Os grupos se sobrepõem, então nunca são somados. */
-export function ResidentTotals({ totals, filter, onFilter }: { totals: ReturnType<typeof residentTotals>; filter: WarningFilter; onFilter: (f: WarningFilter) => void }) {
+export function ResidentTotals({ totals, filter, onFilter, loading }: { totals: ReturnType<typeof residentTotals>; filter: WarningFilter; onFilter: (f: WarningFilter) => void; loading: boolean }) {
   const { t } = useI18n();
   const body = (icon: ReactNode, n: number | null, label: string) => (
     <>
       <span className="res-total-icon" aria-hidden="true">{icon}</span>
-      {n === null ? <span className="res-total-na">{t("residents.unavailable")}</span> : <strong className="res-total-n">{n}</strong>}{" "}
+      {n === null ? <span className="res-total-na">{loading ? "…" : t("residents.unavailable")}</span> : <strong className="res-total-n">{n}</strong>}{" "}
       <span className="res-total-label">{label}</span>
     </>
   );
