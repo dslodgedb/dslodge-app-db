@@ -153,3 +153,11 @@ export function fromDublinInputValue(value: string): Date | null {
   if (!match) return null;
   return dublinWallTimeToDate(match[1], match[2]);
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "25 Sep 2026": mês por extenso evita ler dia/mês trocado. Aceita instante (relógio de Dublin) ou data civil. */
+export function formatNamedDate(value: string | null | undefined): string {
+  if (!value) return "";
+  const [y, m, d] = (value.length === 10 ? value : civilDay(new Date(value))).split("-");
+  return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
+}

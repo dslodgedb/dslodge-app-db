@@ -51,7 +51,10 @@ export type BedOccupancy = {
   bed_status: "in_use" | "out_of_service";
   stay_id: string | null;
   stay_status: StayStatus | null;
+  /** Nesta cama desde. */
   admitted_at: string | null;
+  /** Entrada da pessoa; não muda quando ela troca de cama. */
+  resident_since?: string | null;
   resident_id: string | null;
   first_name: string | null;
   last_name: string | null;
