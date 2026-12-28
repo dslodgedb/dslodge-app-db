@@ -26,3 +26,11 @@ describe("contraste dos chips selecionados", () => {
     });
   }
 });
+
+describe("contraste das menções de lugar (#) e de report (!)", () => {
+  const mac = readFileSync("src/macos.css", "utf8");
+  it.each([["light", "place"], ["light", "report"], ["dark", "place"], ["dark", "report"]])("tema %s, %s", (theme, kind) => {
+    const rule = mac.match(new RegExp(`:root\\[data-theme="${theme}"\\] \\.chip\\.mention-${kind} \\{[^}]*background:(#[0-9a-f]{6})!important;color:(#[0-9a-f]{6})`))!;
+    expect(ratio(rule[1], rule[2])).toBeGreaterThanOrEqual(4.5);
+  });
+});

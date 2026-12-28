@@ -2,18 +2,18 @@ import { StaffPicker } from "@/components/StaffPicker";
 import { FilterBar } from "@/components/FilterBar";
 import { csv, type FilterDef } from "@/lib/filters";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
-import { insertMention, isLateFact, mentionQuery } from "@/lib/occurrences";
+import { hasMention, keptTargets, type MentionKind, type MentionRow, type MentionTarget, type PickedMention } from "@/lib/mentions";
+import { isLateFact } from "@/lib/occurrences";
 import { slotInstant } from "@/lib/presence";
 import { addDays, civilDay, civilDayBounds, formatCivilDate, formatTime, operationalDay } from "@/lib/time";
 import { dayTone } from "@/lib/handoverDay";
 import { residentName, staffName } from "@/lib/types";
-import { keptMentions } from "@/lib/occurrences";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { useStaffList } from "@/lib/useStaffList";
@@ -24,6 +24,8 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { LodgeTabs } from "@/components/LodgeTabs";
 import { useLodgeState } from "@/lib/activeLodge";
 import { MaintenanceDialog } from "@/components/MaintenanceDialog";
+import { MentionChips } from "@/components/MentionChips";
+import { MentionTextarea } from "@/components/MentionTextarea";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { ReportCodeLink } from "@/components/ReportCodeLink";
@@ -48,9 +50,8 @@ export type Entry = {
   void_reason: string | null;
   version: number;
 };
-type Mention = { entry_id: string; resident_id: string | null; staff_id: string | null };
+type Mention = MentionRow & { entry_id: string };
 type Filter = "all" | "note" | "round" | "maintenance" | "warning" | "laundry";
-type Suggestion = { kind: "resident" | "staff"; id: string; label: string; hint: string };
 
 /** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
 const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_blacklist", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);
@@ -164,7 +165,7 @@ export function Handover() {
     if (isLatest()) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
     const [{ data: m }, { data: et }, { data: co }] = list.length
       ? await Promise.all([
-          supabase.from("handover_mentions").select("entry_id, resident_id, staff_id").in("entry_id", ids),
+          supabase.from("handover_mentions").select("entry_id, resident_id, staff_id, room_id, bed_id, ref_entry_id, label").in("entry_id", ids).order("id"),
           supabase.from("handover_entry_tags").select("entry_id, tag_id").in("entry_id", ids),
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
@@ -249,6 +250,8 @@ export function Handover() {
 
   const residentNames = useMemo(() => new Map(beds.filter((b) => b.resident_id).map((b) => [b.resident_id!, residentName(b)])), [beds]);
   const nameOf = (id: string) => staffName(staffList.find((s) => s.id === id)) || "—";
+
+  const mentionName = (id: string) => residentNames.get(id) ?? (staffName(staffList.find((s) => s.id === id)) || "…");
 
   const visible = useMemo(() => {
     const list = (entries ?? []).filter((e) => (filter === "all" || e.kind === filter || (filter === "warning" && warnLinks.has(e.id))));
@@ -401,19 +404,7 @@ export function Handover() {
                       })}
                     </div>
                   )}
-                  {mentions.some((m) => m.entry_id === item.id) && (
-                    <div className="mention-chips">
-                      {mentions
-                        .filter((m) => m.entry_id === item.id)
-                        .map((m) =>
-                          m.resident_id ? (
-                            <Link key={m.resident_id} className="chip" to={`/residents/${m.resident_id}`}>@{residentNames.get(m.resident_id) ?? "…"}</Link>
-                          ) : (
-                            <span key={m.staff_id} className="chip">@{nameOf(m.staff_id!)}</span>
-                          ),
-                        )}
-                    </div>
-                  )}
+                  <MentionChips mentions={mentions.filter((m) => m.entry_id === item.id)} nameOf={mentionName} />
                   {attention.get(item.id)?.kind === "fridge" && canWrite && (
                     <div className="timeline-actions">
                       <button className="small ghost" onClick={() => setHandling({ reading_id: attention.get(item.id)!.reading_id! })}>{t("report.markHandled")}</button>
@@ -476,7 +467,8 @@ export function Handover() {
         <EditEntry
           entry={editing.entry}
           mode={editing.mode}
-          mentions={mentions.filter((m) => m.entry_id === editing.entry.id).map((m) => ({ resident_id: m.resident_id, staff_id: m.staff_id, label: m.resident_id ? residentNames.get(m.resident_id) ?? null : nameOf(m.staff_id!) }))}
+          beds={beds}
+          mentions={editing.mode === "edit" ? storedMentions(editing.entry.body, mentions.filter((m) => m.entry_id === editing.entry.id), mentionName) : []}
           onClose={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
@@ -488,6 +480,21 @@ export function Handover() {
     </section>
   );
 }
+
+/**
+ * Menções já gravadas, como o editor precisa. Rótulo null = o texto nunca teve "@nome" (Warning, manutenção, pessoa que
+ * mudou de nome ou saiu da lista): não dá para saber se foi tirada, então o vínculo fica.
+ */
+function storedMentions(body: string, rows: Mention[], nameOf: (id: string) => string): Stored[] {
+  return rows.map((m) => {
+    const kind: MentionKind = m.resident_id || m.staff_id ? "@" : m.ref_entry_id ? "!" : "#";
+    const label = m.label ?? nameOf((m.resident_id ?? m.staff_id)!);
+    const target = (m.resident_id ? { resident_id: m.resident_id } : m.staff_id ? { staff_id: m.staff_id } : m.room_id ? { room_id: m.room_id }
+      : m.bed_id ? { bed_id: m.bed_id } : { ref_entry_id: m.ref_entry_id }) as MentionTarget;
+    return { kind, label: hasMention(body, kind, label) ? label : null, target };
+  });
+}
+type Stored = Omit<PickedMention, "label"> & { label: string | null };
 
 const FILLER_ROLES = ["porter", "manager", "owner", "developer"];
 
@@ -640,11 +647,9 @@ function Composer({
   const [reasons, setReasons] = useState<string[]>([]);
   const tags = useHandoverTags(true);
   const [chosenTags, setChosenTags] = useState<string[]>([]);
-  const [picked, setPicked] = useState<Suggestion[]>([]);
-  const [query, setQuery] = useState<string | null>(null);
+  const [picked, setPicked] = useState<PickedMention[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     void supabase.rpc("param_value", { p_key: "handover.late_reasons" }).then(({ data }) => setReasons((data ?? []) as string[]));
@@ -653,49 +658,16 @@ function Composer({
   const now = new Date(Date.now() + serverOffsetMs);
   const late = !!occurredAt && isLateFact(occurredAt, now) && !isManagement;
 
-  const suggestions: Suggestion[] = useMemo(() => {
-    if (query === null) return [];
-    const q = query.toLowerCase();
-    const rs: Suggestion[] = residents
-      .filter((b) => b.resident_id && residentName(b).toLowerCase().includes(q))
-      .map((b) => ({ kind: "resident", id: b.resident_id!, label: residentName(b), hint: b.bed_label }));
-    const ss: Suggestion[] = staffList
-      .filter((s) => staffName(s).toLowerCase().includes(q))
-      .map((s) => ({ kind: "staff", id: s.id, label: staffName(s), hint: s.role }));
-    return [...rs, ...ss].slice(0, 6);
-  }, [query, residents, staffList]);
-
-  function onChange(value: string) {
-    setBody(value);
-    setQuery(mentionQuery(value, ref.current?.selectionStart ?? value.length));
-  }
-
-  function choose(s: Suggestion) {
-    const caret = ref.current?.selectionStart ?? body.length;
-    const next = insertMention(body, caret, s.label);
-    setBody(next.text);
-    setQuery(null);
-    setPicked((p) => (p.some((x) => x.id === s.id) ? p : [...p, s]));
-    requestAnimationFrame(() => {
-      ref.current?.focus();
-      ref.current?.setSelectionRange(next.caret, next.caret);
-    });
-  }
-
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!body.trim()) return;
     setBusy(true);
     setError(null);
-    // Só ficam as menções cujo nome continua no texto.
-    const mentions = picked
-      .filter((s) => body.includes(`@${s.label}`))
-      .map((s) => (s.kind === "resident" ? { resident_id: s.id } : { staff_id: s.id }));
     const { data: noteId, error: err } = await supabase.rpc("add_handover_note", {
       p_lodge: lodgeId,
       p_body: body,
       p_occurred_at: occurredAt ? occurredAt.toISOString() : null,
-      p_mentions: mentions,
+      p_mentions: keptTargets(picked, body), // só as que continuam no texto
       p_late_reason: late ? reason || null : null,
       p_filled_by: chosenFiller || null,
       p_tags: chosenTags,
@@ -720,36 +692,8 @@ function Composer({
 
   return (
     <form className="composer" onSubmit={submit}>
-      <div className="composer-input">
-        <textarea
-          ref={ref}
-          rows={3}
-          value={body}
-          placeholder={t("handover.compose")}
-          aria-label={t("handover.compose")}
-          aria-describedby="compose-hint"
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (suggestions.length && (e.key === "Enter" || e.key === "Tab")) {
-              e.preventDefault();
-              choose(suggestions[0]);
-            }
-            if (e.key === "Escape") setQuery(null);
-          }}
-        />
-        {suggestions.length > 0 && (
-          <ul className="mention-menu" role="listbox">
-            {suggestions.map((s) => (
-              <li key={`${s.kind}-${s.id}`}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(s)}>
-                  <span>@{s.label}</span>
-                  <small className="muted">{s.hint}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <MentionTextarea value={body} onChange={setBody} picked={picked} onPicked={setPicked} lodgeId={lodgeId} beds={residents} staff={staffList}
+        label={t("handover.compose")} placeholder={t("handover.compose")} describedBy="compose-hint" />
       <p id="compose-hint" className="hint">{t("legal.freeTextHint")}</p>
       {tags.length > 0 && (
         <div className="phrase-chips tag-chips" role="group" aria-label={t("handover.tags")}>
@@ -799,15 +743,19 @@ function Composer({
   );
 }
 
-function EditEntry({ entry, mode, mentions, onClose, onDone }: { entry: Entry; mode: "edit" | "void"; mentions: { resident_id: string | null; staff_id: string | null; label: string | null }[]; onClose: () => void; onDone: () => void }) {
+function EditEntry({ entry, mode, mentions, beds, onClose, onDone }: { entry: Entry; mode: "edit" | "void"; mentions: Stored[]; beds: ReturnType<typeof useOccupancy>["beds"]; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
+  const staffList = useStaffList();
   const [text, setText] = useState(mode === "edit" ? entry.body : "");
+  // Lidas uma vez: uma releitura da tela não muda o que está sendo editado.
+  const [stored] = useState(mentions);
+  const [picked, setPicked] = useState<PickedMention[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
     const { error: err } =
       mode === "edit"
-        ? await supabase.rpc("correct_handover_note", { p_id: entry.id, p_body: text, p_mentions: keptMentions(mentions, text) })
+        ? await supabase.rpc("correct_handover_note", { p_id: entry.id, p_body: text, p_mentions: keptTargets([...stored, ...picked], text) })
         : await supabase.rpc("void_handover_note", { p_id: entry.id, p_reason: text });
     if (err) return setError(t(errorKey(err)));
     onDone();
@@ -826,10 +774,18 @@ function EditEntry({ entry, mode, mentions, onClose, onDone }: { entry: Entry; m
         </>
       }
     >
-      <label className="form">
-        {mode === "edit" ? t("handover.title") : t("handover.voidReason")}
-        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
-      </label>
+      {mode === "edit" ? (
+        <div className="form mention-edit">
+          <span aria-hidden="true">{t("handover.title")}</span>
+          <MentionTextarea value={text} onChange={setText} picked={picked} onPicked={setPicked} lodgeId={entry.lodge_id} beds={beds} staff={staffList}
+            label={t("handover.title")} rows={4} autoFocus excludeEntry={entry.id} />
+        </div>
+      ) : (
+        <label className="form">
+          {t("handover.voidReason")}
+          <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+        </label>
+      )}
       <Notice kind="error">{error}</Notice>
     </Dialog>
   );

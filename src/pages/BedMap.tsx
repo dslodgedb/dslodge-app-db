@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLodgeState } from "@/lib/activeLodge";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
-import { useI18n } from "@/i18n";
+import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { roomLabel } from "@/lib/rooms";
@@ -27,6 +27,18 @@ export function BedMap() {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const s = summarise(beds);
+  const { linked, problem } = useLinkedPlace(setLodgeId);
+  const linkedRef = useRef<HTMLElement | null>(null);
+  const shown = !!linked && beds.some((b) => b.bed_id === linked || b.room_id === linked);
+  useEffect(() => {
+    if (!shown) return;
+    linkedRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    linkedRef.current?.focus({ preventScroll: true });
+  }, [shown, linked]);
+  /** Destaque do lugar que veio no endereço. Só mostra: não abre a cama. */
+  const mark = (id: string, className = "") => (id === linked
+    ? { ref: (el: HTMLElement | null) => { linkedRef.current = el; }, tabIndex: -1, className: `${className} is-linked`.trim() }
+    : { className: className || undefined });
 
   function open(bed: BedOccupancy) {
     if (bed.resident_id && bed.stay_status !== "out_pending") return navigate(`/residents/${bed.resident_id}`);
@@ -56,11 +68,12 @@ export function BedMap() {
       </header>
       <p className="muted">{t("beds.summary", { occupied: s.occupied, free: s.free, oos: s.outOfService })}</p>
       <Notice kind="error">{error}</Notice>
+      <Notice kind={problem === "beds.notOnMap" ? "info" : "error"}>{problem && t(problem)}</Notice>
 
       {loading && <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>}
       <div className="room-grid">
         {groupByRoom(beds).map((room) => (
-          <article key={room.room_id} className="room-card">
+          <article key={room.room_id} {...mark(room.room_id, "room-card")}>
             <h2 className="room-code">{roomLabel(t, room.room_kind, room.room_code)}</h2>
             <ul className="bed-list">
               {room.beds.map((b) => {
@@ -72,7 +85,7 @@ export function BedMap() {
                     ? "oos"
                     : "free";
                 return (
-                  <li key={b.bed_id}>
+                  <li key={b.bed_id} {...mark(b.bed_id)}>
                     <button type="button" className={`bed bed-${state === "cancelled" ? "free bed-cancelled" : state}`} onClick={() => open(b)}>
                       <span className="bed-number">{b.bed_label}</span>
                       <span className="bed-body">
@@ -156,4 +169,27 @@ export function BedMap() {
       )}
     </section>
   );
+}
+
+/** Endereço com ?bed= ou ?room= (vínculo do Handover): acha a casa do lugar e a abre. */
+function useLinkedPlace(openHouse: (lodgeId: string) => void) {
+  const [params] = useSearchParams();
+  const column = params.get("bed") ? "bed_id" : "room_id";
+  const id = params.get("bed") ?? params.get("room");
+  const [state, setState] = useState<{ linked: string | null; problem: MessageKey | null }>({ linked: null, problem: null });
+  const open = useRef(openHouse);
+  open.current = openHouse;
+  useEffect(() => {
+    setState({ linked: null, problem: null });
+    if (!id) return;
+    let live = true;
+    void supabase.from("bed_occupancy").select("lodge_id").eq(column, id).limit(1).then(({ data, error }) => {
+      if (!live) return;
+      const lodge = ((data ?? []) as { lodge_id: string }[])[0]?.lodge_id;
+      if (lodge) open.current(lodge);
+      setState(lodge ? { linked: id, problem: null } : { linked: null, problem: error ? errorKey(error) : "beds.notOnMap" });
+    });
+    return () => { live = false; };
+  }, [column, id]);
+  return state;
 }

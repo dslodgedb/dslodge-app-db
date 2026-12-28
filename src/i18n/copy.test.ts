@@ -12,7 +12,7 @@ const bad = (re: RegExp, skip: string[] = []) => all.filter(([k, v]) => !skip.in
 
 describe("estilo dos textos", () => {
   it("sem 'Please' (diga o que fazer, sem rodeio)", () => expect(bad(/\bplease\b/i)).toEqual([]));
-  it("sem ponto de exclamação", () => expect(bad(/!/)).toEqual([]));
+  it("sem ponto de exclamação (fora do ! que chama a lista de reports)", () => expect(bad(/!/, ["handover.compose"])).toEqual([]));
   it("sem grafia americana (colour, organisation, centre, cancelled, favourite, behaviour, licence, programme)", () =>
     expect(bad(/\b(color|colors|organization|center|canceled|favorite|behavior|license|program|neighbor|analyze|catalog|gray)\b/i)).toEqual([]));
   it("sem espaço duplo (fora da linha de assinatura da folha impressa) nem espaço nas pontas", () => {

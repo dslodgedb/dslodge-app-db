@@ -55,7 +55,7 @@ beforeEach(() => {
   for (const k of Object.keys(rpcResult)) delete rpcResult[k];
   for (const k of Object.keys(tables)) delete tables[k];
   tables.bed_occupancy = [
-    { lodge_id: "a", lodge_code: "AMIENS", room_id: "r4", room_kind: "room", room_code: "4", room_sort: 4, bed_id: "b1", bed_number: 2, bed_status: "in_use", stay_id: "s1", stay_status: "active", admitted_at: null, resident_id: "res1", first_name: "Seán", last_name: "Byrne", date_of_birth: null, pass_id: null },
+    { lodge_id: "a", lodge_code: "AMIENS", room_id: "r4", room_kind: "room", room_code: "4", room_sort: 4, bed_id: "b1", bed_number: 2, bed_label: "4B", bed_status: "in_use", stay_id: "s1", stay_status: "active", admitted_at: null, resident_id: "res1", first_name: "Seán", last_name: "Byrne", date_of_birth: null, pass_id: null },
   ];
   tables.staff = [{ id: "me", full_name: "Me", display_name: null, role: "porter" }];
   rpcResult.param_value = ["other_occurrence", "system_failure", "forgot", "info_received_later"];
@@ -167,6 +167,59 @@ describe("Handover", () => {
     await waitFor(() =>
       expect(rpc).toHaveBeenCalledWith("add_handover_note", expect.objectContaining({ p_lodge: "a", p_mentions: [{ resident_id: "res1" }], p_late_reason: null })),
     );
+  });
+
+  const type = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } });
+  const choose = async (box: HTMLElement, value: string, option: string) => { type(box, value); fireEvent.click(await screen.findByText(option)); };
+  const sent = (name: string) => rpc.mock.calls.filter((c) => c[0] === name).at(-1)?.[1] as { p_mentions: unknown };
+  const REPORTS = [{ id: "e2", report_code: "AMS261120002", kind: "note", body: "Lamp", occurred_at: "2026-11-20T09:00:00Z", created_at: "2026-11-20T09:00:00Z" }];
+
+  it("post sends resident, bed and report ids", async () => {
+    rpcResult.recent_reports = REPORTS;
+    wrap(<Handover />);
+    const box = await screen.findByPlaceholderText(/Write an entry/);
+    await choose(box, "@Se", "@Seán Byrne");
+    await choose(box, "@Seán Byrne about #4B", "#4B");
+    await choose(box, "@Seán Byrne about #4B under !AMS", "!AMS261120002");
+    fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+    await waitFor(() => expect(sent("add_handover_note")?.p_mentions).toEqual([{ resident_id: "res1" }, { bed_id: "b1" }, { ref_entry_id: "e2" }]));
+  });
+
+  it("recent_reports fails: the entry is still saved, as plain text", async () => {
+    rpc.mockImplementation(async (n: string) => (n === "recent_reports" ? Promise.reject(new Error("offline")) : { data: rpcResult[n] ?? null, error: null }) as never);
+    wrap(<Handover />);
+    const box = await screen.findByPlaceholderText(/Write an entry/);
+    type(box, "see !AMS261120002");
+    fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+    await waitFor(() => expect(sent("add_handover_note")).toMatchObject({ p_body: "see !AMS261120002", p_mentions: [] }));
+    rpc.mockImplementation(async (n: string) => ({ data: rpcResult[n] ?? null, error: null }));
+  });
+
+  const M = { entry_id: "n1", resident_id: null, staff_id: null, room_id: null, bed_id: null, ref_entry_id: null, label: null };
+  const noteRow = { id: "n1", lodge_id: "a", kind: "note", body: "Lamp in #9Z, @Seán Byrne", occurred_at: "2026-11-20T09:00:00Z", operational_day: "2026-11-20", round_slot: null, author_id: "me", late_reason: null, status: "active", void_reason: null, version: 1 };
+
+  it("editing a note offers the same menu and keeps existing mentions", async () => {
+    tables.handover_entries = [noteRow];
+    tables.handover_mentions = [{ ...M, bed_id: "old", label: "9Z" }, { ...M, resident_id: "res1" }, { ...M, staff_id: "gone" }];
+    wrap(<Handover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Amend" }));
+    const dialog = screen.getByRole("dialog");
+    const box = within(dialog).getByRole("combobox");
+    type(box, "Lamp in #9Z and #4B");
+    fireEvent.click(within(dialog).getByText("#4B"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    // Fica a cama com o rótulo antigo; sai o residente tirado do texto; quem nunca esteve no texto como @nome fica.
+    await waitFor(() => expect(sent("correct_handover_note").p_mentions).toEqual([{ bed_id: "old" }, { staff_id: "gone" }, { bed_id: "b1" }]));
+  });
+
+  it("editing a Warning report keeps the resident, whose name is not written with @", async () => {
+    tables.handover_entries = [{ ...noteRow, kind: "warning", body: "Warning: Seán Byrne. Noise" }];
+    tables.handover_mentions = [{ ...M, resident_id: "res1" }];
+    wrap(<Handover />);
+    fireEvent.click(await screen.findByRole("button", { name: "Amend" }));
+    type(within(screen.getByRole("dialog")).getByRole("combobox"), "Warning: Seán Byrne. Loud noise");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("correct_handover_note").p_mentions).toEqual([{ resident_id: "res1" }]));
   });
 
   it("Beta: conta da casa — o Author começa com quem está no Roster e vai junto da anotação; dá para trocar", async () => {

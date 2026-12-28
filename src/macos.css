@@ -663,3 +663,23 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
   .order-price { width:4.75rem }
 }
 @media (max-width:719px) { .unlinked-box .supplier-main { display:grid } }
+
+/* Menções no Handover: # lugar e ! report. O @ continua como era. */
+:root[data-theme="light"] .chip.mention-place { background:#dbeafe!important;color:#1e40af!important }
+:root[data-theme="light"] .chip.mention-report { background:#f3e8ff!important;color:#6b21a8!important }
+:root[data-theme="dark"] .chip.mention-place { background:#1e3a8a!important;color:#dbeafe!important }
+:root[data-theme="dark"] .chip.mention-report { background:#581c87!important;color:#f3e8ff!important }
+.chip:is(.mention-place,.mention-report) { font-weight:600 }
+.composer-input { position:relative }
+.mention-menu { max-width:100%;max-height:18rem;overflow-y:auto }
+.mention-option { display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:2.5rem;padding:.25rem .625rem;border-radius:6px;cursor:pointer }
+.mention-option > span { white-space:nowrap;font-weight:500 }
+.mention-option > small { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.mention-option:hover { background:var(--surface-2) }
+.mention-option[aria-selected="true"] { background:var(--surface-2);box-shadow:inset 3px 0 0 var(--hc) }
+.mention-status { margin:4px 0 0;padding:.625rem .75rem }
+.mention-edit .mention-menu { position:static }
+.mention-edit textarea { width:100% }
+.is-linked { border-radius:12px!important;outline:2px solid var(--hc)!important;outline-offset:3px }
+@media (pointer:coarse) { .mention-option { min-height:44px } .timeline .mention-chips a.chip { min-height:44px } }
+@media (max-width:480px) { .mention-option { display:grid;gap:0;align-content:center;min-height:3.25rem } .mention-menu { min-width:100% } }
