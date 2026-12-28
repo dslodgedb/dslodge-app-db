@@ -480,8 +480,8 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 }
 
 /* ---- Home: blocos ---- */
-.home-blocks { display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:12px }
-.home-blocks > * { margin:0;min-width:0 }
+.home-blocks { display:grid;gap:12px;grid-template-columns:minmax(0,1fr) }
+.home-blocks > * { grid-column:1 / -1;margin:0;min-width:0 }
 .home-blocks h2 { margin:0;font-size:1.0625rem }
 :root[data-theme] .today-top { margin-bottom:0 }
 :root[data-theme] .today-top:is(.is-single,.is-single:not(:has(.notice-board))) { grid-template-columns:minmax(0,1fr) }
@@ -499,9 +499,8 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .home-task-time { flex:none;color:var(--ink-3);font-variant-numeric:tabular-nums }
 .home-tasks .is-late .home-task-time { color:var(--danger);font-weight:600 }
 .home-tasks.is-done { color:var(--ink-3) }
-.home-preview { display:flex;flex-wrap:wrap;gap:.25rem .75rem;margin:12px 0;padding:.625rem 1rem;border-radius:var(--r-card);background:var(--surface-2);color:var(--ink-2);font-size:.875rem }
-.today > .tabs { margin-top:1rem }
-.today > .tabs + .today-top { margin-top:12px }
+.home-preview { display:flex;flex-wrap:wrap;gap:.25rem .75rem;margin:0;padding:.625rem 1rem;border-radius:var(--r-card);background:var(--surface-2);color:var(--ink-2);font-size:.875rem }
+.today > .tabs + .today-top { margin-top:0 }
 .home-quick { display:grid;gap:.5rem }
 .quickbar-actions .pill-more { display:none }
 .home-beds { margin-top:12px }
@@ -578,5 +577,8 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
   .notice-dots { display:none }
   .notice-nav { justify-content:space-between }
   .house-card dl { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .attention-strip li { flex-wrap:wrap;row-gap:0 }
+  .attention-strip li > a:first-child { flex-basis:100% }
+  .attention-strip li > :nth-child(2) { margin:0 0 .5rem 2.125rem }
 }
 @media (prefers-reduced-motion:reduce) { .fold-toggle svg { transition:none } }
