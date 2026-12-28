@@ -28,7 +28,7 @@ describe("BlacklistPrompt", () => {
     expect(await screen.findByText(/Mark Casey/)).toBeTruthy();
     expect(screen.getByText(/Amiens/)).toBeTruthy();
     expect(screen.getByText(/04\/06\/2027/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Open report AMS261204003/ }).getAttribute("href")).toBe("/handover?code=AMS261204003");
+    expect((await screen.findByRole("link", { name: /Open report AMS261204003/ })).getAttribute("href")).toBe("/handover?code=AMS261204003");
   });
   it("dispensar marca a notificação como lida e fecha o pop-up", async () => {
     rows = [n()];
