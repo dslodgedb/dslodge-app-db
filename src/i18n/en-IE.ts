@@ -905,6 +905,7 @@ const enIE = {
     openTab: "Open",
     resolvedTab: "Resolved",
     empty: "No requests here.",
+    loadFailed: "Could not load the maintenance requests.",
     history: "History",
     steps: "Request steps",
     stepDone: "Done",

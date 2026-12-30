@@ -54,6 +54,7 @@ export function Maintenance() {
   const [lodgeId, setLodgeId] = useLodgeState();
   const [tab, setTab] = useState<"open" | "resolved">("open");
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<Ticket | null>(null);
   const begin = useLatestRequest();
@@ -61,8 +62,10 @@ export function Maintenance() {
   const load = useCallback(async () => {
     const isLatest = begin();
     setTickets(null);
-    const { data } = await supabase.rpc("maintenance_list", { p_lodge: lodgeId });
+    setLoadFailed(false);
+    const { data, error } = await supabase.rpc("maintenance_list", { p_lodge: lodgeId });
     if (!isLatest()) return;
+    if (error) return setLoadFailed(true);
     setTickets((data ?? []) as Ticket[]);
   }, [lodgeId, begin]);
 
@@ -107,7 +110,9 @@ export function Maintenance() {
       </div>
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={filtering && tickets ? list.length : undefined} />
 
-      {tickets === null ? (
+      {loadFailed ? (
+        <Notice kind="error">{t("maintenance.loadFailed")} <button type="button" className="small" onClick={() => void load()}>{t("app.retry")}</button></Notice>
+      ) : tickets === null ? (
         <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>
       ) : list.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("maintenance.empty")}</p></div>
