@@ -73,6 +73,9 @@ describe("Handover por turno: abertura, encerramento e horas (item 5)", () => {
     const h = await db.one("select planned_minutes, effective_minutes from public.staff_hours(now() - interval '1 day', now() + interval '1 day') where staff_id = $1", [pedro.staffId]);
     expect(h).toEqual({ planned_minutes: 720, effective_minutes: 600 });
     expect((await db.one("select hours_status from public.shift_hours_review() where shift_id = $1", [s])).hours_status).toBe("confirmed");
+    // Um turno já confirmado pode ser corrigido: valem as últimas horas, sem duplicar o turno.
+    await db.query("select public.confirm_shift_hours($1, now() - interval '9 hours', now())", [s]);
+    expect((await db.one("select effective_minutes from public.staff_hours(now() - interval '1 day', now() + interval '1 day') where staff_id = $1", [pedro.staffId])).effective_minutes).toBe(540);
     await db.as(station);
     expect(await db.error("select public.confirm_shift_hours($1, now() - interval '1 hour', now())", [s])).toMatch(/not_authorised/);
   });
