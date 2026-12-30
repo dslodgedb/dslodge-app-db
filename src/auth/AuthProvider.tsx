@@ -1,3 +1,4 @@
+import { clearAllDrafts } from "@/lib/handoverDraft";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(message ?? null);
     // A conta da casa guarda a folha de incêndio no computador da recepção; a gestão pode estar num aparelho pessoal.
     if (isManagementRole(staff?.role)) clearSnapshots();
+    clearAllDrafts();
     await supabase.auth.signOut();
   }, [staff?.role]);
 
