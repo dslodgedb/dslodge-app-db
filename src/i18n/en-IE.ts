@@ -46,6 +46,7 @@ const enIE = {
     required: "Required",
     actions: "Actions",
     retry: "Try again",
+    loadFailed: "This page could not be loaded. Nothing was lost.",
     comingInPhase: "Available in phase {phase}",
   },
   corrections: {
@@ -1318,6 +1319,7 @@ const enIE = {
     toConfirm: "Shifts to confirm ({n})",
     prevPeriod: "Previous period",
     nextPeriod: "Next period",
+    reviewFailed: "The shifts waiting for confirmation could not be loaded.",
     toConfirmHint: "Shifts closed in the Handover, next to the Roster. Confirmed hours become worked hours.",
     confirmMatching: "Confirm the {n} that match the Roster",
     rosterPlanned: "Roster (planned)",

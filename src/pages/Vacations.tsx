@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -47,6 +48,7 @@ export function Vacations() {
   const [days, setDays] = useState<CalendarDay[] | null>(null);
   const [locks, setLocks] = useState<LockRow[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
+  const [failed, setFailed] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [locking, setLocking] = useState(false);
   const [openDay, setOpenDay] = useState<CalendarDay | null>(null);
@@ -55,11 +57,13 @@ export function Vacations() {
   const load = useCallback(async () => {
     const isLatest = latest();
     setDays(null);
-    const [{ data }, { data: l }] = await Promise.all([
+    setFailed(false);
+    const [{ data, error: e1 }, { data: l, error: e2 }] = await Promise.all([
       supabase.rpc("holiday_calendar", { p_year: year }),
       supabase.from("holiday_locks").select("id, starts_on, ends_on, note").eq("active", true).order("starts_on"),
     ]);
     if (!isLatest()) return;
+    if (e1 || e2) return setFailed(true);
     setDays((data ?? []) as CalendarDay[]);
     setLocks((l ?? []) as LockRow[]);
   }, [year, latest]);
@@ -110,7 +114,7 @@ export function Vacations() {
         ))}
       </div>
 
-      {days === null ? (
+      {failed ? <LoadFailed onRetry={() => void load()} /> : days === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
         <div className="holiday-year">

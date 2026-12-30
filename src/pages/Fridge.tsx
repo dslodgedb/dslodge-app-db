@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -37,17 +38,20 @@ export function Fridge() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [alertReport, setAlertReport] = useState<{ code: string; summary: string } | null>(null);
+  const [failed, setFailed] = useState(false);
   const begin = useLatestRequest();
 
   const load = useCallback(async () => {
     const isLatest = begin();
     setReadings(null);
-    const [{ data: f }, { data }, { data: r }] = await Promise.all([
+    setFailed(false);
+    const [{ data: f, error: e1 }, { data, error: e2 }, { data: r, error: e3 }] = await Promise.all([
       supabase.from("fridges").select("id, lodge_id, name, sort_order").eq("lodge_id", lodgeId).eq("active", true).order("sort_order"),
       supabase.from("fridge_readings").select("id, fridge_id, temperature, range_min, range_max, out_of_range, note, recorded_by, recorded_at, corrected_at").eq("lodge_id", lodgeId).order("recorded_at", { ascending: false }).limit(120),
       supabase.rpc("param_value", { p_key: "fridge.range_celsius", p_lodge: lodgeId }),
     ]);
     if (!isLatest()) return;
+    if (e1 || e2 || e3) return setFailed(true); // sem a faixa certa, uma leitura ruim passaria por boa
     const list = (f ?? []) as FridgeRow[];
     setFridges(list);
     setFridgeId((cur) => (list.some((x) => x.id === cur) ? cur : list[0]?.id ?? ""));
@@ -94,6 +98,8 @@ export function Fridge() {
         <LodgeTabs value={lodgeId} onChange={setLodgeId} />
       </header>
 
+      {failed ? <LoadFailed onRetry={() => void load()} /> : (
+      <>
       {fridges.length > 1 && (
         <Tabs
           label={t("fridge.which")}
@@ -172,6 +178,8 @@ export function Fridge() {
             ))}
           </tbody>
         </table>
+      )}
+      </>
       )}
       {correcting && (
         <CorrectDialog

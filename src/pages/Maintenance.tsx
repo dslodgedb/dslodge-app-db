@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilterBar } from "@/components/FilterBar";
 import { matchesText, type FilterDef } from "@/lib/filters";
@@ -111,7 +112,7 @@ export function Maintenance() {
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={filtering && tickets ? list.length : undefined} />
 
       {loadFailed ? (
-        <Notice kind="error">{t("maintenance.loadFailed")} <button type="button" className="small" onClick={() => void load()}>{t("app.retry")}</button></Notice>
+        <LoadFailed text={t("maintenance.loadFailed")} onRetry={() => void load()} />
       ) : tickets === null ? (
         <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>
       ) : list.length === 0 ? (

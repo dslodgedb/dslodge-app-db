@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
@@ -41,7 +42,7 @@ export function Absences() {
   const [rows, setRows] = useState<AbsenceRow[]>([]);
   const [registering, setRegistering] = useState(false);
   const [returning, setReturning] = useState<AbsenceRow | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const now = new Date(Date.now() + serverOffsetMs);
@@ -59,9 +60,10 @@ export function Absences() {
       .limit(200);
     if (!isLatest()) return;
     setLoading(false);
-    if (e) return setError(t(errorKey(e)));
+    setFailed(!!e);
+    if (e) return;
     setRows((data ?? []) as unknown as AbsenceRow[]);
-  }, [lodgeId, t, begin]);
+  }, [lodgeId, begin]);
 
   useEffect(() => {
     void load();
@@ -84,9 +86,8 @@ export function Absences() {
           <button className="primary" onClick={() => setRegistering(true)}>{t("absences.register")}</button>
         </div>
       )}
-      <Notice kind="error">{error}</Notice>
 
-      {loading ? <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div> : (
+      {failed ? <LoadFailed onRetry={() => void load()} /> : loading ? <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div> : (
       <table className="table">
         <thead>
           <tr>

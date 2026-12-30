@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -12,8 +13,12 @@ export function Notifications() {
   const { lodges } = useAuth();
   const [rows, setRows] = useState<NotificationRow[] | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc("my_notifications", { p_limit: 100 });
+    const { data, error } = await supabase.rpc("my_notifications", { p_limit: 100 });
+    setFailed(!!error);
+    if (error) return setRows(null);
     setRows((data ?? []) as NotificationRow[]);
   }, []);
 
@@ -46,7 +51,7 @@ export function Notifications() {
         </div>
         {unread > 0 && <button type="button" className="primary" onClick={() => void readAll()}>{t("notifications.markAllRead")}</button>}
       </header>
-      {rows === null ? (
+      {failed ? <LoadFailed onRetry={() => void load()} /> : rows === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : rows.length === 0 ? (
         <div className="card empty-state"><p className="pending-empty">{t("notifications.empty")}</p></div>

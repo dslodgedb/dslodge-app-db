@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -26,6 +27,7 @@ export function Laundry() {
   const [lodgeId, setLodgeId] = useLodgeState(hasLaundry);
   const { beds } = useOccupancy(lodgeId || undefined);
   const [machines, setMachines] = useState<Machine[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [starting, setStarting] = useState<Machine | null>(null);
   const begin = useLatestRequest();
   const canWrite = !!lodgeId && canWriteLodge(lodgeId);
@@ -33,8 +35,10 @@ export function Laundry() {
   const load = useCallback(async () => {
     if (!lodgeId) return setMachines([]);
     const isLatest = begin();
-    const { data } = await supabase.rpc("laundry_status", { p_lodge: lodgeId });
+    setFailed(false);
+    const { data, error } = await supabase.rpc("laundry_status", { p_lodge: lodgeId });
     if (!isLatest()) return;
+    if (error) { setMachines(null); return setFailed(true); }
     setMachines((data ?? []) as Machine[]);
   }, [lodgeId, begin]);
 
@@ -59,7 +63,7 @@ export function Laundry() {
         <LodgeTabs value={lodgeId} onChange={setLodgeId} only={hasLaundry} />
       </header>
       {!lodgeId && <Notice kind="info">{t("laundry.onlyConnolly")}</Notice>}
-      {machines === null ? (
+      {failed ? <LoadFailed onRetry={() => void load()} /> : machines === null ? (
         <div className="card"><Skeleton rows={4} label={t("app.loading")} /></div>
       ) : (
         <div className="machine-grid">

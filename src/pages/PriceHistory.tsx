@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Ban, Trash2 } from "lucide-react";
 import { useI18n, type MessageKey } from "@/i18n";
@@ -29,6 +30,7 @@ export function PriceHistory() {
   const [items, setItems] = useState<Item[]>([]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState("");
   const [query, setQuery] = useState("");
   const [recording, setRecording] = useState<Editing | null>(null);
@@ -42,6 +44,9 @@ export function PriceHistory() {
       supabase.from("shop_purchases").select("id, purchased_on, external_ref, status, revision, confirmation_basis, document_total_cents").order("purchased_on", { ascending: false }).limit(50),
       supabase.from("receipt_imports").select("id, status, draft, created_at").in("status", ["draft_ready", "needs_review"]).order("created_at", { ascending: false }).limit(20),
     ]);
+    const error = it.error || h.error || p.error || im.error;
+    setFailed(!!error);
+    if (error) return;
     setItems((it.data ?? []) as Item[]);
     setRows((h.data ?? []) as Row[]);
     setPurchases((p.data ?? []) as Purchase[]);
@@ -128,7 +133,8 @@ export function PriceHistory() {
         </div>
       )}
 
-      {rows === null ? <Skeleton rows={6} label={t("app.loading")} /> : series.length === 0 ? (
+      {failed && <LoadFailed onRetry={() => void load()} />}
+      {rows === null ? !failed && <Skeleton rows={6} label={t("app.loading")} /> : series.length === 0 ? (
         <p className="empty">{t("priceHistory.empty")}</p>
       ) : (
         <>

@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
@@ -57,6 +58,7 @@ export function NoShows() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
   const [undoing, setUndoing] = useState<Confirmed | null>(null);
   const [reason, setReason] = useState("");
@@ -68,11 +70,12 @@ export function NoShows() {
     const isLatest = begin();
     const { data, error: e } = await supabase.rpc("no_show_review", { p_lodge: lodgeId, p_day: day });
     if (!isLatest()) return;
-    if (e) return setError(t(errorKey(e)));
+    setFailed(!!e);
+    if (e) return setReview(null); // a lista de outro dia ou casa não pode ficar com o botão de confirmar
     const r = data as Review;
     setReview(r);
     setSelected(new Set(r.candidates.map((c) => c.stay_id)));
-  }, [lodgeId, day, t, begin]);
+  }, [lodgeId, day, begin]);
 
   useEffect(() => {
     setMessages([]);
@@ -141,7 +144,8 @@ export function NoShows() {
       {messages.map((m) => (
         <Notice key={m} kind="warning">{m}</Notice>
       ))}
-      {!review && !error && <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>}
+      {failed && <LoadFailed onRetry={() => void load()} />}
+      {!review && !failed && <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>}
       <Notice kind="error">{error}</Notice>
 
       {review && (

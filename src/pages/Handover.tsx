@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { StaffPicker } from "@/components/StaffPicker";
 import { FilterBar } from "@/components/FilterBar";
 import { csv, type FilterDef } from "@/lib/filters";
@@ -100,6 +101,8 @@ export function Handover() {
   const [doneSlots, setDoneSlots] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [slotsFailed, setSlotsFailed] = useState(false);
   const [mentions, setMentions] = useState<Mention[]>([]);
   const [mentionsError, setMentionsError] = useState<string | null>(null);
   const [roundSlots, setRoundSlots] = useState<string[]>([]);
@@ -141,18 +144,19 @@ export function Handover() {
   const load = useCallback(async () => {
     const isLatest = begin();
     setEntries(null);
-    let data: unknown[] | null;
+    setFailed(false);
+    let data: unknown[] | null, listError: unknown;
     if (searching) {
       const to = fv.to || fv.from || day;
       const from = fv.from || addDays(to, -29);
-      ({ data } = await supabase.rpc("search_handover", {
+      ({ data, error: listError } = await supabase.rpc("search_handover", {
         p_lodge: lodgeId, p_from: from, p_to: to < from ? from : to, p_q: fv.q || null,
         p_tags: csv(fv.tags), p_staff: fv.staff || null, p_resident: fv.resident || null,
         p_function: fv.fn || null, p_include_voided: fv.voided === "1", p_limit: 100,
       }));
     } else {
       const { start, end } = civilDayBounds(day);
-      ({ data } = await supabase
+      ({ data, error: listError } = await supabase
         .from("handover_entries")
         .select(COLUMNS)
         .eq("lodge_id", lodgeId)
@@ -160,24 +164,27 @@ export function Handover() {
         .lt("occurred_at", end.toISOString())
         .order("occurred_at", { ascending: false }));
     }
+    if (listError) return isLatest() ? setFailed(true) : undefined;
     const list = (data ?? []) as Entry[];
     const ids = list.map((e) => e.id);
     // Rondas do dia operacional atual (podem ter sido feitas antes da meia-noite, fora da lista do dia civil).
-    const { data: rounds } = await supabase.from("handover_entries").select("round_slot, kind, operational_day").eq("lodge_id", lodgeId).eq("kind", "round").eq("operational_day", opToday);
-    if (isLatest()) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
-    const [{ data: m, error: mErr }, { data: et }, { data: co }] = list.length
+    const { data: rounds, error: roundsError } = await supabase.from("handover_entries").select("round_slot, kind, operational_day").eq("lodge_id", lodgeId).eq("kind", "round").eq("operational_day", opToday);
+    if (isLatest() && !roundsError) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
+    const [{ data: m, error: mErr }, { data: et, error: etError }, { data: co, error: coError }] = list.length
       ? await Promise.all([
           supabase.from("handover_mentions").select("entry_id, resident_id, staff_id, room_id, bed_id, ref_entry_id, label, residents(first_name, last_name)").in("entry_id", ids).order("id"),
           supabase.from("handover_entry_tags").select("entry_id, tag_id").in("entry_id", ids),
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
-      : [{ data: [], error: null }, { data: [] }, { data: [] }];
-    const [{ data: cd }, { data: att }, { data: wl }] = await Promise.all([
-      ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [] }),
+      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+    const [{ data: cd, error: cdError }, { data: att, error: attError }, { data: wl, error: wlError }] = await Promise.all([
+      ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [], error: null }),
       supabase.rpc("attention_items", { p_lodge: lodgeId }),
-      ids.length ? supabase.from("warnings").select("id, handover_entry_id, type, residents(first_name, last_name)").in("handover_entry_id", ids) : Promise.resolve({ data: [] }),
+      ids.length ? supabase.from("warnings").select("id, handover_entry_id, type, residents(first_name, last_name)").in("handover_entry_id", ids) : Promise.resolve({ data: [], error: null }),
     ]);
     if (!isLatest()) return;
+    // A lista aparece, mas com o aviso: faltou parte (rondas feitas, nomes, etiquetas ou códigos).
+    setFailed(!!(roundsError || mErr || etError || coError || cdError || attError || wlError));
     const wm = new Map<string, { type: string; name: string }[]>();
     for (const w of ((wl ?? []) as unknown) as { handover_entry_id: string | null; type: string; residents: { first_name: string; last_name: string } | null }[]) {
       if (!w.handover_entry_id) continue;
@@ -248,9 +255,12 @@ export function Handover() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    void supabase.rpc("round_slots").then(({ data }) => setRoundSlots(((data ?? []) as string[]).slice().sort((a, b) => Number(a < "07:00") - Number(b < "07:00") || a.localeCompare(b))));
+  const loadSlots = useCallback(async () => {
+    const { data, error } = await supabase.rpc("round_slots");
+    setSlotsFailed(!!error);
+    if (!error) setRoundSlots(((data ?? []) as string[]).slice().sort((a, b) => Number(a < "07:00") - Number(b < "07:00") || a.localeCompare(b)));
   }, []);
+  useEffect(() => void loadSlots(), [loadSlots]);
 
   // Quem já saiu não está nas camas: o nome vem junto com a menção.
   const residentNames = useMemo(() => new Map([
@@ -355,7 +365,8 @@ export function Handover() {
       </div>
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={searching && entries ? entries.length : undefined} />
 
-      {entries === null ? (
+      {(failed || slotsFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (slotsFailed) void loadSlots(); }} />}
+      {entries === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : visible.length === 0 ? (
         <div className="card empty-state">

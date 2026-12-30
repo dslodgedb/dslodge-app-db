@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -17,17 +18,24 @@ export function LinenPrint() {
   const week = params.get("week") ?? "";
   const [rows, setRows] = useState<LinenRow[]>([]);
   const [start, setStart] = useState("");
-  useEffect(() => {
-    if (!week) return;
-    void supabase.rpc("linen_sheet", { p_week: week }).then(({ data }) => setRows((data ?? []) as LinenRow[]));
-    if (lodge) void supabase.rpc("linen_weeks_list", { p_lodge: lodge.id }).then(({ data }) => setStart(((data ?? []) as { id: string; week_start: string }[]).find((w) => w.id === week)?.week_start ?? ""));
-  }, [week, lodge]);
+  const [failed, setFailed] = useState(false);
+  const lodgeId = lodge?.id;
+  const load = useCallback(async () => {
+    if (!week || !lodgeId) return;
+    setFailed(false);
+    const [sheet, weeks] = await Promise.all([supabase.rpc("linen_sheet", { p_week: week }), supabase.rpc("linen_weeks_list", { p_lodge: lodgeId })]);
+    if (sheet.error || weeks.error) return setFailed(true);
+    setStart(((weeks.data ?? []) as { id: string; week_start: string }[]).find((w) => w.id === week)?.week_start ?? "");
+    setRows((sheet.data ?? []) as LinenRow[]);
+  }, [week, lodgeId]);
+  useEffect(() => void load(), [load]);
   useEffect(() => {
     if (rows.length === 0) return;
     const h = window.setTimeout(() => window.print?.(), 400);
     return () => window.clearTimeout(h);
   }, [rows]);
   if (!lodge) return null;
+  if (failed) return <LoadFailed onRetry={() => void load()} />;
   return (
     <div className="print-sheet">
       <header className="print-header">

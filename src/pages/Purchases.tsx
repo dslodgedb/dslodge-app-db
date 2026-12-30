@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink, FileText, Plus } from "lucide-react";
 import { useI18n, type MessageKey } from "@/i18n";
@@ -51,6 +52,8 @@ export function Purchases() {
   const latest = useLatestRequest();
   const [tab, setTab] = useState<"order" | "list">("order");
   const [items, setItems] = useState<ShopItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [linesFailed, setLinesFailed] = useState(false);
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [orderId, setOrderId] = useState("");
   const [poolStatus, setPoolStatus] = useState<PoolFilter>("open");
@@ -69,16 +72,20 @@ export function Purchases() {
   const [unlinked, setUnlinked] = useState<Unlinked[]>([]);
 
   const loadBase = useCallback(async () => {
-    const [{ data: it }, { data: or }] = await Promise.all([
+    const [{ data: it, error: e1 }, { data: or, error: e2 }] = await Promise.all([
       supabase.from("shop_items").select("id, sort_order, category, name, default_qty, default_action, tesco_url, image_path, version").eq("active", true).order("sort_order"),
       supabase.from("shop_orders").select("id, order_code, delivery_date, notes, status, created_at, placed_at, delivered_at, delivered_by, cancelled_at, cancel_reason, delivery_id").order("created_at", { ascending: false }).limit(200),
     ]);
-    const { data: sup } = await supabase.from("suppliers").select("id").eq("links_order", true);
+    if (e1 || e2) return setFailed(true);
+    const { data: sup, error: e3 } = await supabase.from("suppliers").select("id").eq("links_order", true);
+    let e4: unknown = null;
     const ids = ((sup ?? []) as { id: string }[]).map((s) => s.id);
     if (ids.length) {
-      const { data: un } = await supabase.from("food_deliveries").select("id, product, supplier, received_at, received_by").in("supplier_id", ids).is("order_id", null).order("received_at", { ascending: false }).limit(20);
+      const { data: un, error } = await supabase.from("food_deliveries").select("id, product, supplier, received_at, received_by").in("supplier_id", ids).is("order_id", null).order("received_at", { ascending: false }).limit(20);
+      e4 = error;
       setUnlinked((un ?? []) as Unlinked[]);
     } else setUnlinked([]);
+    setFailed(!!(e3 || e4));
     setItems((it ?? []) as ShopItem[]);
     const list = (or ?? []) as ShopOrder[];
     setOrders(list);
@@ -94,8 +101,11 @@ export function Purchases() {
     if (!orderId) return setLines([]);
     const isLatest = latest();
     setLines(null);
-    const { data } = await supabase.from("shop_order_lines").select("id, item_id, standard_qty, action, delta, final_qty, unit_price").eq("order_id", orderId);
-    if (isLatest()) setLines((data ?? []) as ShopLine[]);
+    setLinesFailed(false);
+    const { data, error } = await supabase.from("shop_order_lines").select("id, item_id, standard_qty, action, delta, final_qty, unit_price").eq("order_id", orderId);
+    if (!isLatest()) return;
+    if (error) return setLinesFailed(true);
+    setLines((data ?? []) as ShopLine[]);
   }, [orderId, latest]);
 
   useEffect(() => void loadBase(), [loadBase]);
@@ -182,7 +192,8 @@ export function Purchases() {
       </header>
       <Tabs label={t("purchases.title")} value={tab} onChange={(v) => setTab(v as "order" | "list")} items={[{ value: "order", label: t("purchases.orderTab") }, { value: "list", label: t("purchases.listTab") }]} />
 
-      {items === null ? (
+      {failed && <LoadFailed onRetry={() => void loadBase()} />}
+      {items === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : tab === "list" ? (
         <>
@@ -282,16 +293,16 @@ export function Purchases() {
             </div>
           )}
 
-          <div className="shop-summary card">
+          {!linesFailed && <div className="shop-summary card">
             <div><span className="big-number">{toBuy}</span><span className="muted"> {t("purchases.itemsToBuy")}</span></div>
             <div><span className="big-number mono">{formatEUR(total, locale)}</span><span className="muted"> {t("purchases.estimatedTotal")}</span></div>
             {missingPrice > 0 && <span className="muted small-text">{t("purchases.missingPrice", { n: missingPrice })}</span>}
             {order?.delivery_id && <span className="tag status-delivered">{t("purchases.deliveryLinked")}</span>}
             {order && <button type="button" onClick={() => void exportXlsx()}><Download size={14} aria-hidden="true" /> {t("purchases.exportExcel")}</button>}
             {order && <button type="button" onClick={() => window.open(`/purchases/print?order=${order.id}`, "_blank")}><FileText size={14} aria-hidden="true" /> {t("purchases.exportPdf")}</button>}
-          </div>
+          </div>}
 
-          {lines === null ? (
+          {linesFailed ? <LoadFailed onRetry={() => void loadLines()} /> : lines === null ? (
             <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
           ) : (
             <OrderTable items={items} lines={lines} readOnly={!order || !!order.cancelled_at || order.status === "delivered"} onSave={(l, p) => void saveLine(l, p)} />

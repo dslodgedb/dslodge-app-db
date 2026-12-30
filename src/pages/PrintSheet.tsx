@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -26,30 +27,37 @@ export function PrintSheet() {
   const lodgeId = resolveLodgeParam(params.get("lodge"), lodges);
   const day = resolveDayParam(params.get("day"), operationalDay(new Date()));
   const lodge = lodges.find((l) => l.id === lodgeId);
-  const { beds, loading } = useOccupancy(lodgeId);
+  const { beds, loading, error, reload } = useOccupancy(lodgeId);
   const [slots, setSlots] = useState<string[]>([]);
   const [absent, setAbsent] = useState<Set<string>>(new Set());
 
-  useEffect(() => {
-    void supabase.rpc("check_slots", { p_lodge: lodgeId, p_day: day }).then(({ data }) => setSlots((data ?? []) as string[]));
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false); // horários e ausências chegaram: sem eles a folha sairia incompleta
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    setReady(false);
     const now = new Date().toISOString();
-    void supabase
-      .from("absences")
-      .select("stay_id")
-      .is("ended_at", null)
-      .lte("starts_at", now)
-      .gt("expected_return_at", now)
-      .then(({ data }) => setAbsent(new Set(((data ?? []) as { stay_id: string }[]).map((a) => a.stay_id))));
+    const [checks, away] = await Promise.all([
+      supabase.rpc("check_slots", { p_lodge: lodgeId, p_day: day }),
+      supabase.from("absences").select("stay_id").is("ended_at", null).lte("starts_at", now).gt("expected_return_at", now),
+    ]);
+    if (checks.error || away.error) return setFailed(true);
+    setSlots((checks.data ?? []) as string[]);
+    setAbsent(new Set(((away.data ?? []) as { stay_id: string }[]).map((a) => a.stay_id)));
+    setReady(true);
   }, [lodgeId, day]);
+  useEffect(() => void load(), [load]);
 
   useEffect(() => {
-    if (!loading && beds.length > 0) {
+    if (ready && !error && !loading && beds.length > 0) {
       const id = window.setTimeout(() => window.print(), 400);
       return () => window.clearTimeout(id);
     }
-  }, [loading, beds.length]);
+  }, [ready, error, loading, beds.length]);
 
   if (!lodge) return null;
+  if (failed || error) return <LoadFailed onRetry={() => { void load(); void reload(); }} />;
   const hasDinner = lodge.has_dinner;
   const columns = slots.length + 2 + (hasDinner ? 1 : 0);
 

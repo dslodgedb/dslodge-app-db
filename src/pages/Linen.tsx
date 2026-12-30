@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Printer } from "lucide-react";
@@ -38,13 +39,16 @@ export function Linen() {
   const [summary, setSummary] = useState<LinenSummary | null>(null);
   const [term, setTerm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [closing, setClosing] = useState(false);
   const begin = useLatestRequest();
   const canWrite = canWriteLodge(lodgeId);
   const closed = summary?.status === "closed";
 
   const loadWeeks = useCallback(async () => {
-    const { data } = await supabase.rpc("linen_weeks_list", { p_lodge: lodgeId });
+    const { data, error: e } = await supabase.rpc("linen_weeks_list", { p_lodge: lodgeId });
+    if (e) return null;
     setWeeks((data ?? []) as WeekItem[]);
     return (data ?? []) as WeekItem[];
   }, [lodgeId]);
@@ -53,7 +57,8 @@ export function Linen() {
   useEffect(() => {
     if (!lodgeId) return;
     const isLatest = begin();
-    setRows(null); setSummary(null); setError(null);
+    setWeekId(null); setWeeks([]); // a semana da outra casa não serve aqui
+    setRows(null); setSummary(null); setError(null); setFailed(false);
     void (async () => {
       let id: string | null = null;
       if (canWrite) {
@@ -63,23 +68,25 @@ export function Linen() {
       }
       const list = await loadWeeks();
       if (!isLatest()) return;
+      if (!list) return setFailed(true);
       setWeekId(id ?? list[0]?.id ?? null);
       if (!id && !list[0]) setRows([]);
     })();
-  }, [lodgeId, canWrite, begin, loadWeeks, t]);
+  }, [lodgeId, canWrite, begin, loadWeeks, attempt, t]);
 
   const loadSheet = useCallback(async () => {
     if (!weekId) return;
     const isLatest = begin();
-    const [{ data: sheet, error: e1 }, { data: sum }] = await Promise.all([
+    setFailed(false);
+    const [{ data: sheet, error: e1 }, { data: sum, error: e2 }] = await Promise.all([
       supabase.rpc("linen_sheet", { p_week: weekId }),
       supabase.rpc("linen_summary", { p_week: weekId }),
     ]);
     if (!isLatest()) return;
-    if (e1) return setError(t(errorKey(e1)));
+    if (e1 || e2) { setRows(null); return setFailed(true); }
     setRows((sheet ?? []) as LinenRow[]);
     setSummary(sum as LinenSummary);
-  }, [weekId, begin, t]);
+  }, [weekId, begin]);
   useEffect(() => { void loadSheet(); }, [loadSheet]);
 
   const refreshSummary = useCallback(async () => {
@@ -144,7 +151,7 @@ export function Linen() {
       {closed && week?.closed_by_name && <Notice kind="info">{t("linen.closedBy", { name: week.closed_by_name, when: week.closed_at ? formatDateTime(week.closed_at, locale) : "" })}</Notice>}
       <Notice kind="error">{error}</Notice>
 
-      {rows === null ? (
+      {failed ? <LoadFailed onRetry={() => { if (weekId) void loadSheet(); else setAttempt((n) => n + 1); }} /> : rows === null ? (
         <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
       ) : rows.length === 0 ? (
         <p className="muted">{t("linen.empty")}</p>
