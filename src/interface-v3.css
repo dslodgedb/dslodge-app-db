@@ -7,7 +7,8 @@
   max-height: max(320px, calc(100dvh - var(--sheet-top) - var(--sheet-bottom))); scroll-margin-block: var(--sheet-top) var(--sheet-bottom);
   overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
 }
-.sheet-frame .sheet-table-wrap { min-height: 0; overflow: auto; border-radius: 0; scroll-padding-block: 48px 8px; }
+.sheet-frame .sheet-table-wrap { min-height: 0; overflow: auto; border-radius: 0; scroll-padding-block: 76px 8px; }
+:root[data-theme] .sheet-frame .sheet-table { overflow: visible; border: 0; border-radius: 0; }
 .sheet-footer {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
   min-height: 72px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface);

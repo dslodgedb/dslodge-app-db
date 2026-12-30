@@ -16,5 +16,7 @@ describe("interface v3", () => {
     expect(rule(".sheet-footer")).not.toMatch(/position:\s*(sticky|fixed)/);
     expect(rule(".sheet-frame")).toMatch(/grid-template-rows:\s*minmax\(0,\s*1fr\) auto/);
     expect(all).not.toContain(".sticky-actions");
+    // .table recorta com overflow:hidden, e isso soltava o cabeçalho fixo da folha.
+    expect(rule(":root[data-theme] .sheet-frame .sheet-table")).toMatch(/overflow:\s*visible/);
   });
 });
