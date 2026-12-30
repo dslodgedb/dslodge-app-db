@@ -112,7 +112,7 @@ export function Maintenance() {
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={filtering && tickets ? list.length : undefined} />
 
       {loadFailed ? (
-        <LoadFailed text={t("maintenance.loadFailed")} onRetry={() => void load()} />
+        <LoadFailed text={t("maintenance.loadFailed")} onRetry={() => load()} />
       ) : tickets === null ? (
         <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>
       ) : list.length === 0 ? (

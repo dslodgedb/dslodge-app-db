@@ -150,7 +150,7 @@ function NotificationSettings() {
         <article className="card">
           <h2 className="section-title">{t("settings.myNotifications")}</h2>
           <p className="hint">{t("settings.myNotificationsHint")}</p>
-          {failed && <LoadFailed onRetry={() => void reload()} />}
+          {failed && <LoadFailed onRetry={() => reload()} />}
           {prefs === null ? !failed && <Skeleton rows={6} label={t("app.loading")} /> : GROUPS.map((gr) => (
             <fieldset key={gr.key} className="settings-group">
               <legend>{t(gr.title)}</legend>
@@ -189,7 +189,7 @@ function HandoverTagSettings() {
         </div>
         <p className="hint">{t("settings.handoverTagsHint")}</p>
         <Notice kind="error">{error}</Notice>
-        {failed && <LoadFailed onRetry={() => void reload()} />}
+        {failed && <LoadFailed onRetry={() => reload()} />}
         {tags === null ? !failed && <Skeleton rows={6} label={t("app.loading")} /> : (
           <ul className="tag-admin-list">
             {tags.map((g, i) => (

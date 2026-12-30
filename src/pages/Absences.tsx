@@ -38,7 +38,7 @@ export function Absences() {
   const { t, locale } = useI18n();
   const { canWriteLodge, serverOffsetMs } = useAuth();
   const [lodgeId, setLodgeId] = useLodgeState();
-  const { beds } = useOccupancy(lodgeId);
+  const { beds, error: bedsError, reload: reloadBeds } = useOccupancy(lodgeId);
   const [rows, setRows] = useState<AbsenceRow[]>([]);
   const [registering, setRegistering] = useState(false);
   const [returning, setReturning] = useState<AbsenceRow | null>(null);
@@ -87,7 +87,8 @@ export function Absences() {
         </div>
       )}
 
-      {failed ? <LoadFailed onRetry={() => void load()} /> : loading ? <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div> : (
+      {bedsError && !failed ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
+      {failed ? <LoadFailed onRetry={() => Promise.all([load(), bedsError ? reloadBeds() : null])} /> : loading ? <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div> : (
       <table className="table">
         <thead>
           <tr>

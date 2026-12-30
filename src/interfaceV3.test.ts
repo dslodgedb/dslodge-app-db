@@ -18,5 +18,7 @@ describe("interface v3", () => {
     expect(all).not.toContain(".sticky-actions");
     // .table recorta com overflow:hidden, e isso soltava o cabeçalho fixo da folha.
     expect(rule(":root[data-theme] .sheet-frame .sheet-table")).toMatch(/overflow:\s*visible/);
+    // O quadro recorta: o foco do teclado na lista precisa caber dentro dele.
+    expect(rule(":root[data-theme] .sheet-frame .sheet-table-wrap:focus-visible")).toMatch(/outline-offset:\s*-3px !important/);
   });
 });

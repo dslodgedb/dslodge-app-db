@@ -192,9 +192,9 @@ function Profile({ id }: { id: string }) {
           />
         )}
         {tab === "timeline" && <TimelineTab {...timeline} />}
-        {tab === "warnings" && <WarningsTab warnings={warnings} current={current} onRetry={() => void loadWarnings()} onRecord={record} />}
+        {tab === "warnings" && <WarningsTab warnings={warnings} current={current} onRetry={() => loadWarnings()} onRecord={record} />}
         {tab === "handover" && <HandoverTab handover={handover} houseName={lodges.length > 1 ? lodgeName : undefined} />}
-        {tab === "linen" && <LinenTab linen={linen} onRetry={() => void loadLinen()} />}
+        {tab === "linen" && <LinenTab linen={linen} onRetry={() => loadLinen()} />}
         {tab === "stays" && <StaysTab episodes={episodes} houseName={lodgeName} />}
       </div>
 

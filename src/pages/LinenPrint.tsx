@@ -35,7 +35,7 @@ export function LinenPrint() {
     return () => window.clearTimeout(h);
   }, [rows]);
   if (!lodge) return null;
-  if (failed) return <LoadFailed onRetry={() => void load()} />;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   return (
     <div className="print-sheet">
       <header className="print-header">

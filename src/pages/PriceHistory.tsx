@@ -133,7 +133,7 @@ export function PriceHistory() {
         </div>
       )}
 
-      {failed && <LoadFailed onRetry={() => void load()} />}
+      {failed && <LoadFailed onRetry={() => load()} />}
       {rows === null ? !failed && <Skeleton rows={6} label={t("app.loading")} /> : series.length === 0 ? (
         <p className="empty">{t("priceHistory.empty")}</p>
       ) : (

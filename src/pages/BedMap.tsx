@@ -67,7 +67,7 @@ export function BedMap() {
         <h1>{t("beds.title")}</h1>
         <LodgeTabs value={lodgeId} onChange={setLodgeId} />
       </header>
-      {loadError ? <LoadFailed onRetry={() => void reload()} /> : <p className="muted">{t("beds.summary", { occupied: s.occupied, free: s.free, oos: s.outOfService })}</p>}
+      {loadError ? <LoadFailed onRetry={() => reload()} /> : <p className="muted">{t("beds.summary", { occupied: s.occupied, free: s.free, oos: s.outOfService })}</p>}
       <Notice kind="error">{error}</Notice>
       <Notice kind={problem === "beds.notOnMap" ? "info" : "error"}>{problem && t(problem)}</Notice>
 

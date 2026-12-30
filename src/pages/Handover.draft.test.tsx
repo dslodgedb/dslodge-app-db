@@ -135,7 +135,7 @@ it("the author chosen by hand stays for the next entry, but never the author of 
   await save("one", 1); await save("two", 2);
   expect(posted().map((x) => x.p_filled_by)).toEqual(["cara", "cara"]);
   cleanup();
-  writeDraft("station-a", "a", { ...draft, occurredAt: null });
+  writeDraft("station-a", "a", { ...draft, occurredAt: null, savedAt: new Date(Date.now() + 60_000).toISOString() });
   await open("ben");
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
   fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
@@ -143,6 +143,36 @@ it("the author chosen by hand stays for the next entry, but never the author of 
   await waitFor(() => expect(field().value).toBe(""));
   await save("four", 4);
   expect(posted().slice(2).map((x) => x.p_filled_by)).toEqual(["ana", "ben"]);
+});
+it("a restored entry keeps the time it was written, not the time of Restore", async () => {
+  const savedAt = new Date(Date.now() + 60_000).toISOString();
+  writeDraft("station-a", "a", { ...draft, occurredAt: null, savedAt });
+  await open("ben");
+  fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  await waitFor(() => expect(posted()).toHaveLength(1));
+  expect(posted()[0].p_occurred_at).toBe(savedAt);
+});
+it("restoring an entry from an earlier shift asks for the late reason", async () => {
+  writeDraft("station-a", "a", { ...draft, occurredAt: null, savedAt: new Date(Date.now() - 864e5).toISOString() });
+  await open("ben");
+  fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+  expect((screen.getByRole("button", { name: "Save Entry" }) as HTMLButtonElement).disabled).toBe(true);
+});
+it("a send that fails after the shift was handed over is offered, not left for the next person to sign", async () => {
+  let done = () => {};
+  h.hold = new Promise<void>((ok) => { done = ok; });
+  h.fail = true;
+  await open("ana");
+  type("Ana was here");
+  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  h.shift = "ben";
+  fireEvent.click(screen.getAllByRole("button", { name: "Hand Over Shift" })[0]);
+  fireEvent.click(document.querySelector("dialog .primary")!);
+  await screen.findByText("Shift of Ben Ryan");
+  await act(async () => { done(); });
+  expect(await screen.findByText("There is an unsaved entry from another shift.")).toBeTruthy();
+  expect(field().value).toBe("");
 });
 it("Discard draft asks first, then clears", async () => {
   await open();

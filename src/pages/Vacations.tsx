@@ -114,7 +114,7 @@ export function Vacations() {
         ))}
       </div>
 
-      {failed ? <LoadFailed onRetry={() => void load()} /> : days === null ? (
+      {failed ? <LoadFailed onRetry={() => load()} /> : days === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
         <div className="holiday-year">

@@ -138,7 +138,7 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
   useEffect(() => { setRooms(null); void load(); }, [load]);
   const { run, error } = useAction(load);
 
-  if (failed) return <LoadFailed onRetry={() => void load()} />;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!rooms) return <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>;
   const label = (r: Room) => t(r.kind === "apartment" ? "structure.apartmentN" : "structure.roomN", { code: r.code });
   const active = rooms.filter((r) => r.active);
@@ -251,7 +251,7 @@ function Fridges({ lodgeId }: { lodgeId: string }) {
   }, [lodgeId]);
   useEffect(() => { setList(null); void load(); }, [load]);
   const { run, error } = useAction(load);
-  if (failed) return <LoadFailed onRetry={() => void load()} />;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!list) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   const active = list.filter((f) => f.active);
   const gone = list.filter((f) => !f.active);
@@ -316,7 +316,7 @@ function Laundry({ lodgeId }: { lodgeId: string }) {
   }, [lodgeId]);
   useEffect(() => { setList(null); void load(); }, [load]);
   const { run, error } = useAction(load);
-  if (failed) return <LoadFailed onRetry={() => void load()} />;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!list) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   const active = list.filter((m) => m.active);
   const gone = list.filter((m) => !m.active);
@@ -375,7 +375,7 @@ function Houses() {
     await load();
   }
 
-  if (failed) return <LoadFailed onRetry={() => void load()} />;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!houses) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   return (
     <>
@@ -481,7 +481,7 @@ function Suppliers() {
   const { suppliers, failed, reload } = useSuppliers(false);
   const [dialog, setDialog] = useState<null | "add" | Supplier>(null);
   const { run, error } = useAction(reload);
-  if (failed) return <LoadFailed onRetry={() => void reload()} />;
+  if (failed) return <LoadFailed onRetry={() => reload()} />;
   if (!suppliers) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   const active = suppliers.filter((s) => s.active);
   const gone = suppliers.filter((s) => !s.active);

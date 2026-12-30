@@ -216,4 +216,40 @@ describe("part of the page failed", () => {
       expect(seen).not.toContain("week-a");
     } finally { spy.mockRestore(); h.lodges = [one]; }
   });
+  it("Dinner drops the closing notice of the other day when the new day fails", async () => {
+    h.rows = { dinner_summary: [{ closed_at: "2026-12-28T21:00:00Z", leftovers: 7, packaged: 0 }] };
+    open(<Dinner />);
+    await waitFor(() => expect(document.querySelector(".notice-success")).not.toBeNull());
+    h.fails = (n) => n.startsWith("dinner");
+    fireEvent.change(document.querySelector('input[type="date"]')!, { target: { value: "2026-12-20" } });
+    expect(await screen.findByText(TEXT)).toBeTruthy();
+    expect(document.querySelector(".notice-success")).toBeNull();
+  });
+  it("Roster drops the uncovered shifts of the other week when the new week fails", async () => {
+    h.rows = { coverage_gaps: [{ lodge_id: "a", lodge_code: "AMIENS", kind: "day", starts_at: "2026-12-28T07:00:00Z", ends_at: "2026-12-28T19:00:00Z" }] };
+    open(<Rota />);
+    await screen.findByText(/below minimum cover/);
+    h.fails = (n) => n === "rota_shifts";
+    fireEvent.click(document.querySelector(".page-header button")!);
+    expect(await screen.findByText(TEXT)).toBeTruthy();
+    expect(screen.queryByText(/below minimum cover/)).toBeNull();
+  });
+  it.each<[string, ReactElement]>([["Warnings", <Warnings />], ["Laundry", <Laundry />], ["Absences", <Absences />], ["Seen", <Seen />]])("%s says so when the residents of the house fail", async (_n, page) => {
+    h.fails = (n) => n === "bed_occupancy";
+    open(page);
+    if (_n === "Seen") fireEvent.click(await screen.findByRole("button", { name: /Seen at/ }));
+    expect(await screen.findByText(TEXT)).toBeTruthy();
+    h.fails = () => false;
+    retry();
+    await recovered();
+  });
+  it("Try again shows it is working until the answer comes", async () => {
+    h.fails = () => true;
+    open(<Seen />);
+    await screen.findAllByText(TEXT);
+    const b = screen.getAllByRole<HTMLButtonElement>("button", { name: "Try again" }).at(-1)!;
+    fireEvent.click(b);
+    expect(b.disabled || !b.isConnected).toBe(true);
+    await waitFor(() => expect(screen.getAllByRole<HTMLButtonElement>("button", { name: "Try again" }).every((x) => !x.disabled)).toBe(true));
+  });
 });

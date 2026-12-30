@@ -192,7 +192,7 @@ export function Purchases() {
       </header>
       <Tabs label={t("purchases.title")} value={tab} onChange={(v) => setTab(v as "order" | "list")} items={[{ value: "order", label: t("purchases.orderTab") }, { value: "list", label: t("purchases.listTab") }]} />
 
-      {failed && <LoadFailed onRetry={() => void loadBase()} />}
+      {failed && <LoadFailed onRetry={() => loadBase()} />}
       {items === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : tab === "list" ? (
@@ -302,7 +302,7 @@ export function Purchases() {
             {order && <button type="button" onClick={() => window.open(`/purchases/print?order=${order.id}`, "_blank")}><FileText size={14} aria-hidden="true" /> {t("purchases.exportPdf")}</button>}
           </div>}
 
-          {linesFailed ? <LoadFailed onRetry={() => void loadLines()} /> : lines === null ? (
+          {linesFailed ? <LoadFailed onRetry={() => loadLines()} /> : lines === null ? (
             <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
           ) : (
             <OrderTable items={items} lines={lines} readOnly={!order || !!order.cancelled_at || order.status === "delivered"} onSave={(l, p) => void saveLine(l, p)} />

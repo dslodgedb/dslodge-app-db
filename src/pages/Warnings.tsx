@@ -43,7 +43,7 @@ export function Warnings() {
   const toast = useToast();
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
-  const { beds } = useOccupancy(lodgeId);
+  const { beds, error: bedsError, reload: reloadBeds } = useOccupancy(lodgeId);
   const [rows, setRows] = useState<WarningRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -115,7 +115,8 @@ export function Warnings() {
       </div>
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={filtering && rows ? shown.length : undefined} />
 
-      {failed ? <LoadFailed onRetry={() => void load()} /> : rows === null ? (
+      {bedsError && !failed ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
+      {failed ? <LoadFailed onRetry={() => Promise.all([load(), bedsError ? reloadBeds() : null])} /> : rows === null ? (
         <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>
       ) : shown.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("warnings.empty")}</p></div>

@@ -57,6 +57,8 @@ export function useHandoverDraft({ account, lodgeId, shift, content, fill, keepA
     else setStatus(writeDraft(account, lodgeId, stamp(d)) ? "saved" : "blocked");
   }, [account, lodgeId, epoch, offer]);
 
+  /** Volta ao campo com a hora em que foi escrito: "agora" era a de quem escreveu, não a de quem restaura. */
+  const back = (d: HandoverDraft): DraftContent => ({ ...d, occurredAt: d.occurredAt ?? d.savedAt });
   /** Põe um rascunho (ou nada) no campo e guarda isso já. */
   const put = useCallback((d: DraftContent | null) => {
     recovered.current = !!d;
@@ -95,7 +97,7 @@ export function useHandoverDraft({ account, lodgeId, shift, content, fill, keepA
       owner.current = shift;
       const found = readDraft(account, lodgeId);
       if (!found) return;
-      if (!written && found.shiftStaff === shift) { recovered.current = true; fillRef.current(found); setStatus("saved"); return; }
+      if (!written && found.shiftStaff === shift) { recovered.current = true; fillRef.current(back(found)); setStatus("saved"); return; }
       clearDraft(account, lodgeId);
       offer((l) => [...l, found]);
       return;
@@ -113,13 +115,14 @@ export function useHandoverDraft({ account, lodgeId, shift, content, fill, keepA
     if (!d) return;
     const mine = latest.current.body.trim() ? stamp(latest.current) : null;
     offer((l) => [...l.filter((x) => !sameDraft(x, d)), ...(mine ? [mine] : [])]);
-    put({ ...d, filledBy: d.filledBy ?? d.shiftStaff }); // a autoria continua de quem escreveu
+    put({ ...back(d), filledBy: d.filledBy ?? d.shiftStaff }); // a autoria continua de quem escreveu
   }
   const drop = () => { const d = offered[0]; if (d) offer((l) => l.filter((x) => !sameDraft(x, d))); };
 
   /** Envio: o texto fica guardado até o servidor responder. A função devolvida recebe se deu certo. */
   function send(author: string | null) {
     const d = stamp(latest.current);
+    const by = owner.current;
     busy.current = true;
     sending.add(d.savedAt);
     clearDraft(account, lodgeId);
@@ -127,6 +130,13 @@ export function useHandoverDraft({ account, lodgeId, shift, content, fill, keepA
     return (ok: boolean) => {
       sending.delete(d.savedAt);
       busy.current = false;
+      if (!ok && mounted.current && by && owner.current !== by) {
+        // O turno passou para outra pessoa durante o envio: o texto espera por uma decisão, não sai no nome dela.
+        const now = { ...stamp(latest.current), shiftStaff: by };
+        offer((l) => [...l.filter((x) => !sameDraft(x, d)), now]);
+        put(null);
+        return;
+      }
       if (ok || mounted.current) offer((l) => l.filter((x) => !sameDraft(x, d)));
       else window.dispatchEvent(new Event(CHANGED));
       if (!ok && mounted.current) save();

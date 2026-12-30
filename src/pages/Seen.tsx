@@ -136,7 +136,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
       </div>}
       {!live && day === today && <p className="hint">{t("seen.otherShiftHint")}</p>}
 
-      {failed ? <LoadFailed onRetry={() => void load()} /> : loading && rows.length === 0 ? <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div> : list.length === 0 ? (
+      {failed ? <LoadFailed onRetry={() => load()} /> : loading && rows.length === 0 ? <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div> : list.length === 0 ? (
         <div className="card empty-state"><p>{t("seen.allSeen")}</p></div>
       ) : (
         <ul className="seen-list">
@@ -187,7 +187,7 @@ function RecordSighting({
 }) {
   const { t } = useI18n();
   // Só quem está no Lodge agora: quem já saiu aparece na tabela do dia, mas não pode ser "visto" de novo.
-  const { beds } = useOccupancy(lodgeId);
+  const { beds, error: bedsError, reload: reloadBeds } = useOccupancy(lodgeId);
   const current = new Set(beds.filter((b) => b.stay_id).map((b) => b.stay_id));
   const candidates = residents.filter((r) => current.has(r.stay_id));
   const [residentId, setResidentId] = useState("");
@@ -218,6 +218,7 @@ function RecordSighting({
         </>
       }
     >
+      {bedsError ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
       <div className="form">
         <label>
           {t("sheet.resident")}

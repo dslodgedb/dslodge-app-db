@@ -38,7 +38,7 @@ export function PurchasesPrint() {
     return () => window.clearTimeout(h);
   }, [lines]);
   if (!orderId) return null;
-  if (failed) return <LoadFailed onRetry={() => void load()} />;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   const rows = orderRows(items, lines ?? []);
   const totals = orderTotals(rows);
   return (

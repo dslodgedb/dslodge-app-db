@@ -174,9 +174,9 @@ export function Reports() {
       <Tabs label={t("reports.category")} value={category} onChange={setCategory}
         items={REPORT_CATEGORIES.map((c) => ({ value: c.key, label: t(`reports.c_${c.key}` as MessageKey) }))} />
       {category === "purchases" ? (
-        purchasesFailed ? <LoadFailed onRetry={() => void loadPurchases()} /> : <PurchasesReport data={purchases} />
+        purchasesFailed ? <LoadFailed onRetry={() => loadPurchases()} /> : <PurchasesReport data={purchases} />
       ) : failed ? (
-        <LoadFailed onRetry={() => void load()} />
+        <LoadFailed onRetry={() => load()} />
       ) : report === null ? (
         <div className="report-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="card"><Skeleton rows={3} label={t("app.loading")} /></div>)}</div>
       ) : (
@@ -227,7 +227,7 @@ export function Reports() {
       )}
       {detail && (
         <Dialog wide title={detail.title} onClose={() => setDetail(null)}>
-          {detail.failed ? <LoadFailed onRetry={() => void openDetail(detail.metric, detail.title)} /> : detail.rows === null ? <Skeleton rows={4} label={t("app.loading")} /> : detail.rows.length === 0 ? <p className="muted">{t("reports.noDetails")}</p> : (
+          {detail.failed ? <LoadFailed onRetry={() => openDetail(detail.metric, detail.title)} /> : detail.rows === null ? <Skeleton rows={4} label={t("app.loading")} /> : detail.rows.length === 0 ? <p className="muted">{t("reports.noDetails")}</p> : (
             <table className="table table-cards">
               <tbody>
                 {detail.rows.map((r) => (

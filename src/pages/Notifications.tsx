@@ -51,7 +51,7 @@ export function Notifications() {
         </div>
         {unread > 0 && <button type="button" className="primary" onClick={() => void readAll()}>{t("notifications.markAllRead")}</button>}
       </header>
-      {failed ? <LoadFailed onRetry={() => void load()} /> : rows === null ? (
+      {failed ? <LoadFailed onRetry={() => load()} /> : rows === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : rows.length === 0 ? (
         <div className="card empty-state"><p className="pending-empty">{t("notifications.empty")}</p></div>

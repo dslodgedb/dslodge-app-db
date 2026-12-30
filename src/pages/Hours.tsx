@@ -157,7 +157,7 @@ export function Hours() {
         <button type="button" className="small" onClick={exportCsv} disabled={!rows || rows.length === 0}>{t("audit.exportCsv")}</button>
       </div>
       <ShiftReview onConfirmed={() => void load()} />
-      {failed ? <LoadFailed onRetry={() => void load()} /> : rows === null ? (
+      {failed ? <LoadFailed onRetry={() => load()} /> : rows === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
         <table className="table table-cards hours-table">
@@ -181,7 +181,7 @@ export function Hours() {
                 open === r.staff_id && (
                   <tr key={`${r.staff_id}-log`} className="row-detail">
                     <td colSpan={5}>
-                      {logFailed ? <LoadFailed onRetry={() => void loadLog(r.staff_id)} /> : log === null ? <Skeleton rows={2} label={t("app.loading")} /> : log.length === 0 ? <span className="muted">{t("reports.noDetails")}</span> : (
+                      {logFailed ? <LoadFailed onRetry={() => loadLog(r.staff_id)} /> : log === null ? <Skeleton rows={2} label={t("app.loading")} /> : log.length === 0 ? <span className="muted">{t("reports.noDetails")}</span> : (
                         <ul className="log-list">
                           {log.map((l) => (
                             <li key={l.id}>
@@ -359,7 +359,7 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
     onConfirmed();
   }
 
-  if (failed) return <LoadFailed text={t("hours.reviewFailed")} onRetry={() => void load()} />;
+  if (failed) return <LoadFailed text={t("hours.reviewFailed")} onRetry={() => load()} />;
   if (all.length === 0) return null;
   const span = (a: string | null, b: string | null) => (a && b ? `${formatDateTime(a, locale)} → ${formatDateTime(b, locale).slice(-5)}` : t("hours.notOnRoster"));
   const matching = rows.filter((r) => !r.mismatch).length;

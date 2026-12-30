@@ -25,7 +25,7 @@ export function Laundry() {
   const { canWriteLodge } = useAuth();
   const toast = useToast();
   const [lodgeId, setLodgeId] = useLodgeState(hasLaundry);
-  const { beds } = useOccupancy(lodgeId || undefined);
+  const { beds, error: bedsError, reload: reloadBeds } = useOccupancy(lodgeId || undefined);
   const [machines, setMachines] = useState<Machine[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [starting, setStarting] = useState<Machine | null>(null);
@@ -63,7 +63,8 @@ export function Laundry() {
         <LodgeTabs value={lodgeId} onChange={setLodgeId} only={hasLaundry} />
       </header>
       {!lodgeId && <Notice kind="info">{t("laundry.onlyConnolly")}</Notice>}
-      {failed ? <LoadFailed onRetry={() => void load()} /> : machines === null ? (
+      {bedsError && !failed ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
+      {failed ? <LoadFailed onRetry={() => Promise.all([load(), bedsError ? reloadBeds() : null])} /> : machines === null ? (
         <div className="card"><Skeleton rows={4} label={t("app.loading")} /></div>
       ) : (
         <div className="machine-grid">

@@ -73,7 +73,7 @@ export function Rota() {
     ]);
     if (!isLatest()) return;
     setFailed(!!(sError || g.error || h.error)); // sem as lacunas, a semana pareceria coberta
-    if (sError) return;
+    if (sError) return setGaps([]);
     setShifts((s ?? []) as RotaShift[]);
     setGaps(((g as { data: Gap[] | null }).data ?? []) as Gap[]);
     setHours((((h as { data: Hours[] | null }).data ?? []) as Hours[]).filter((x) => x.planned_minutes > 0 || x.effective_minutes > 0));
@@ -117,7 +117,7 @@ export function Rota() {
       {!isManagement && <p className="hint">{t("rota.teamHint")}</p>}
       {isManagement && gaps.length > 0 && <Notice kind="warning">{t("rota.gaps", { n: gaps.length })}</Notice>}
 
-      {failed && <LoadFailed onRetry={() => void load()} />}
+      {failed && <LoadFailed onRetry={() => load()} />}
       {shifts === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (

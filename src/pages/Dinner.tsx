@@ -56,7 +56,7 @@ export function Dinner() {
       supabase.rpc("dinner_summary", { p_lodge: lodgeId, p_day: day }),
     ]);
     if (!isLatest()) return;
-    if (error || sumError) return setFailed(true); // sem o fechamento não dá para saber se o jantar ainda aceita marcas
+    if (error || sumError) { setSummary(null); return setFailed(true); } // sem o fechamento não dá para saber se o jantar ainda aceita marcas
     setRows((data ?? []) as DinnerRow[]);
     setSummary(((s ?? []) as Summary[])[0] ?? null);
   }, [lodgeId, day, begin]);
@@ -102,7 +102,7 @@ export function Dinner() {
         <span className="eyebrow">{formatCivilDate(day, locale)}</span>
       </div>
 
-      {failed && <LoadFailed onRetry={() => void load()} />}
+      {failed && <LoadFailed onRetry={() => load()} />}
       {!failed && <div className="stat-row">
         <div><span className="big-number">{served}</span><span className="muted"> {t("dinner.served")}</span></div>
         <div><span className="big-number">{notServed}</span><span className="muted"> {t("dinner.notServed")}</span></div>

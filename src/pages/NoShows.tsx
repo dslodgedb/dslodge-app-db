@@ -144,7 +144,7 @@ export function NoShows() {
       {messages.map((m) => (
         <Notice key={m} kind="warning">{m}</Notice>
       ))}
-      {failed && <LoadFailed onRetry={() => void load()} />}
+      {failed && <LoadFailed onRetry={() => load()} />}
       {!review && !failed && <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>}
       <Notice kind="error">{error}</Notice>
 

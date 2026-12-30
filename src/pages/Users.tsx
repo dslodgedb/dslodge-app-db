@@ -113,7 +113,7 @@ export function Users() {
         </Notice>
       )}
 
-      {failed ? <LoadFailed onRetry={() => void load()} /> : <table className="table table-stack">
+      {failed ? <LoadFailed onRetry={() => load()} /> : <table className="table table-stack">
         <thead>
           <tr>
             <th>{t("users.name")}</th>
@@ -220,7 +220,7 @@ function PersonDialog({ person, onClose }: { person: Staff; onClose: () => void 
   const fn = data ? Object.entries(data.functions).sort((a, b) => b[1] - a[1]) : [];
   return (
     <Dialog wide title={person.full_name} onClose={onClose}>
-      {failed ? <LoadFailed onRetry={() => void load()} /> : !data ? <Skeleton rows={6} label={t("app.loading")} /> : (
+      {failed ? <LoadFailed onRetry={() => load()} /> : !data ? <Skeleton rows={6} label={t("app.loading")} /> : (
         <div className="person-sheet">
           <div className="person-stats">
             <div><span className="eyebrow">{t("users.role")}</span><strong>{t(`users.roles.${person.role}`)}</strong></div>

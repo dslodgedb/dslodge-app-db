@@ -98,7 +98,7 @@ export function Fridge() {
         <LodgeTabs value={lodgeId} onChange={setLodgeId} />
       </header>
 
-      {failed ? <LoadFailed onRetry={() => void load()} /> : (
+      {failed ? <LoadFailed onRetry={() => load()} /> : (
       <>
       {fridges.length > 1 && (
         <Tabs
