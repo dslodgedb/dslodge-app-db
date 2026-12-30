@@ -39,8 +39,7 @@ export function Hours() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [log, setLog] = useState<LogItem[] | null>(null);
-  const [adjusting, setAdjusting] = useState<LogItem | null>(null);
-  const [adding, setAdding] = useState<string | null>(null);
+  const [editing, setEditing] = useState<EditTarget | null>(null);
   const days = useMemo(() => periodRange(kind, anchor), [kind, anchor]);
   const range = useMemo(() => ({ from: dublinWallTimeToDate(days.from, "07:00"), to: dublinWallTimeToDate(days.to, "07:00") }), [days]);
 
@@ -70,10 +69,39 @@ export function Hours() {
 
   async function refresh() {
     toast.success(t("hours.saved"));
-    setAdjusting(null);
-    setAdding(null);
+    setEditing(null);
     await load();
     if (open) await loadLog(open);
+  }
+
+  function newEntry(staffId: string) {
+    const day = addDays(operationalDay(new Date()), -1);
+    setEditing({
+      title: t("hours.addInterval"), start: `${day}T07:00`, end: `${day}T19:00`, lodge: lodges[0]?.id ?? null,
+      text: { label: t("hours.note"), value: "", required: false },
+      save: (v) => supabase.rpc("add_work_interval", { p_staff: staffId, p_lodge: v.lodge, p_start: v.start, p_end: v.end, p_note: v.text }),
+    });
+  }
+
+  function editItem(staffId: string, l: LogItem) {
+    const base = { start: toDublinInputValue(new Date(l.starts_at)), end: l.ends_at ? toDublinInputValue(new Date(l.ends_at)) : "" };
+    if (l.source === "post") {
+      return setEditing({
+        ...base, title: t("hours.adjustTitle"), text: { label: t("hours.reason"), value: "", required: true },
+        save: (v) => supabase.rpc("adjust_work_interval", { p_post: l.id, p_start: v.start, p_end: v.end, p_reason: v.text }),
+      });
+    }
+    if (l.source === "manual") {
+      return setEditing({
+        ...base, title: t("hours.editHours"), lodge: l.lodge_id ?? lodges[0]?.id ?? null, text: { label: t("hours.note"), value: l.note ?? "", required: false },
+        save: (v) => supabase.rpc("update_work_interval", { p_id: l.id, p_lodge: v.lodge, p_start: v.start, p_end: v.end, p_note: v.text }),
+        remove: () => supabase.rpc("delete_work_interval", { p_id: l.id }),
+      });
+    }
+    setEditing({
+      ...base, title: t("hours.editHours"),
+      save: (v) => supabase.rpc("save_rota_shift", { p_id: l.id, p_staff: staffId, p_lodge: l.lodge_id, p_function: l.function, p_start: v.start, p_end: v.end }),
+    });
   }
 
   function exportCsv() {
@@ -124,7 +152,7 @@ export function Hours() {
       {rows === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
-        <table className="table table-cards">
+        <table className="table table-cards hours-table">
           <thead>
             <tr><th>{t("users.name")}</th><th className="num">{t("hours.planned")}</th><th className="num">{t("hours.effective")}</th><th className="num">{t("hours.difference")}</th><th /></tr>
           </thead>
@@ -137,10 +165,10 @@ export function Hours() {
                   <td className="num">{minutesLabel(r.planned_minutes)}</td>
                   <td className="num">{minutesLabel(r.effective_minutes)}</td>
                   <td className={`num ${diff < 0 ? "is-neg" : diff > 0 ? "is-pos" : ""}`}>{diff > 0 ? "+" : ""}{minutesLabel(diff)}</td>
-                  <td className="actions">
+                  <td><div className="actions">
                     <button className="small" aria-expanded={open === r.staff_id} onClick={() => toggle(r.staff_id)}>{t("hours.log")}</button>
-                    <button className="small" onClick={() => setAdding(r.staff_id)}>+ {t("hours.addInterval")}</button>
-                  </td>
+                    <button className="small" onClick={() => newEntry(r.staff_id)}>+ {t("hours.addInterval")}</button>
+                  </div></td>
                 </tr>,
                 open === r.staff_id && (
                   <tr key={`${r.staff_id}-log`} className="row-detail">
@@ -152,7 +180,7 @@ export function Hours() {
                               <span className="tag tag-kind">{t(SOURCE_LABEL[l.source])}</span>
                               <span>{formatDateTime(l.starts_at, locale)} → {l.ends_at ? formatDateTime(l.ends_at, locale) : t("hours.open")}</span>
                               <span className="muted">{lodgeShort(l.lodge_id)}{l.function && ` · ${l.function}`}{l.note && ` · ${l.note}`}</span>
-                              {l.source === "post" && <button className="small" onClick={() => setAdjusting(l)}>{t("hours.adjust")}</button>}
+                              {l.source !== "cancelled" && <button className="small" onClick={() => editItem(r.staff_id, l)}>{t(l.source === "post" ? "hours.adjust" : "app.edit")}</button>}
                               {(l.source === "roster" || l.source === "cover") && <Link className="small" to="/rota">{t("hours.editInRoster")}</Link>}
                             </li>
                           ))}
@@ -177,59 +205,85 @@ export function Hours() {
           )}
         </table>
       )}
-      {adjusting && <IntervalDialog item={adjusting} onClose={() => setAdjusting(null)} onDone={() => void refresh()} />}
-      {adding && <IntervalDialog staffId={adding} onClose={() => setAdding(null)} onDone={() => void refresh()} />}
+      {editing && <IntervalDialog target={editing} onClose={() => setEditing(null)} onDone={() => void refresh()} />}
     </section>
   );
 }
 
-/** Ajustar um Assumir Posto (com motivo) ou lançar horas manualmente. */
-function IntervalDialog({ item, staffId, onClose, onDone }: { item?: LogItem; staffId?: string; onClose: () => void; onDone: () => void }) {
+type Rpc = PromiseLike<{ error: { message: string } | null }>;
+type IntervalValues = { start: string; end: string; lodge: string | null; text: string };
+type EditTarget = {
+  title: string; start: string; end: string; hint?: string;
+  /** Presente quando a casa pode ser escolhida. */
+  lodge?: string | null;
+  text?: { label: string; value: string; required: boolean };
+  save: (v: IntervalValues) => Rpc;
+  remove?: () => Rpc;
+};
+const DAY_MS = 24 * 3_600_000;
+
+/** Início e fim de um intervalo de trabalho: turno do Handover, turno do Roster, horas extras ou Assumir Posto antigo. */
+function IntervalDialog({ target, onClose, onDone }: { target: EditTarget; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
   const { lodges } = useAuth();
-  const today = operationalDay(new Date());
-  const [start, setStart] = useState(item ? toDublinInputValue(new Date(item.starts_at)) : `${addDays(today, -1)}T07:00`);
-  const [end, setEnd] = useState(item?.ends_at ? toDublinInputValue(new Date(item.ends_at)) : `${addDays(today, -1)}T19:00`);
-  const [lodge, setLodge] = useState(item?.lodge_id ?? lodges[0]?.id ?? "");
-  const [reason, setReason] = useState("");
+  const [start, setStart] = useState(target.start);
+  const [end, setEnd] = useState(target.end);
+  const [lodge, setLodge] = useState(target.lodge ?? "");
+  const [text, setText] = useState(target.text?.value ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const s = fromDublinInputValue(start);
-  const e2 = fromDublinInputValue(end);
-  const valid = s && e2 && e2 > s && (!item || reason.trim());
+  const e = fromDublinInputValue(end);
+  const validPeriod = !!s && !!e && e > s && e.getTime() - s.getTime() <= DAY_MS;
 
-  async function submit(ev: FormEvent) {
-    ev.preventDefault();
-    if (!s || !e2) return;
-    const { error: err } = item
-      ? await supabase.rpc("adjust_work_interval", { p_post: item.id, p_start: s.toISOString(), p_end: e2.toISOString(), p_reason: reason })
-      : await supabase.rpc("add_work_interval", { p_staff: staffId, p_lodge: lodge || null, p_start: s.toISOString(), p_end: e2.toISOString(), p_note: reason });
+  async function run(action: () => Rpc) {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await action();
+    setBusy(false);
     if (err) return setError(t(errorKey(err)));
     onDone();
+  }
+  function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (!s || !e || !validPeriod) return;
+    void run(() => target.save({ start: s.toISOString(), end: e.toISOString(), lodge: lodge || null, text }));
   }
 
   return (
     <Dialog
-      title={item ? t("hours.adjustTitle") : t("hours.addInterval")}
+      title={target.title}
       onClose={onClose}
       footer={
         <>
+          {target.remove && (
+            <button type="button" className="danger-outline" style={{ marginRight: "auto" }} disabled={busy}
+              onClick={() => (deleting ? void run(target.remove!) : setDeleting(true))}>
+              {t(deleting ? "hours.confirmDelete" : "hours.deleteEntry")}
+            </button>
+          )}
           <DialogCancel>{t("app.cancel")}</DialogCancel>
-          <button type="submit" form="interval-form" className="primary" disabled={!valid}>{t("app.save")}</button>
+          <button type="submit" form="interval-form" className="primary" disabled={busy || !validPeriod || (target.text?.required && !text.trim())}>{t("app.save")}</button>
         </>
       }
     >
       <form id="interval-form" className="form" onSubmit={submit}>
+        {target.hint && <p className="hint">{target.hint}</p>}
         <div className="form-grid">
-          <label>{t("rota.start")}<input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label>{t("rota.end")}<input type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-          {!item && (
-            <label>Lodge<select value={lodge} onChange={(e) => setLodge(e.target.value)}>{lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+          <label>{t("rota.start")}<input type="datetime-local" required value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
+          <label>{t("rota.end")}<input type="datetime-local" required value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+          {target.lodge !== undefined && (
+            <label>Lodge<select value={lodge} onChange={(ev) => setLodge(ev.target.value)}>{lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
           )}
         </div>
-        <label>
-          {item ? t("hours.reason") : t("hours.note")} {!item && <small>({t("app.optional")})</small>}
-          <input value={reason} onChange={(e) => setReason(e.target.value)} required={!!item} />
-        </label>
+        {!validPeriod && <p className="hint">{t("hours.invalidPeriod")}</p>}
+        {target.text && (
+          <label>
+            {target.text.label} {!target.text.required && <small>({t("app.optional")})</small>}
+            <input value={text} onChange={(ev) => setText(ev.target.value)} required={target.text.required} />
+          </label>
+        )}
         <Notice kind="error">{error}</Notice>
       </form>
     </Dialog>
@@ -250,10 +304,13 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
   const { t, locale } = useI18n();
   const { lodges } = useAuth();
   const toast = useToast();
-  const [rows, setRows] = useState<ReviewRow[] | null>(null);
+  const [all, setAll] = useState<ReviewRow[]>([]);
+  const [editing, setEditing] = useState<EditTarget | null>(null);
+  const rows = all.filter((r) => r.hours_status === "pending");
+  const confirmed = all.filter((r) => r.hours_status === "confirmed");
   const load = useCallback(async () => {
     const { data } = await supabase.rpc("shift_hours_review");
-    setRows(((data ?? []) as ReviewRow[]).filter((r) => r.hours_status === "pending"));
+    setAll((data ?? []) as ReviewRow[]);
   }, []);
   useEffect(() => void load(), [load]);
 
@@ -268,15 +325,35 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
     onConfirmed();
   }
   async function confirmMatching() {
-    for (const r of rows?.filter((x) => !x.mismatch) ?? []) await confirm(r, false);
+    for (const r of rows.filter((x) => !x.mismatch)) await confirm(r, false);
     toast.success(t("hours.saved"));
   }
 
-  if (!rows || rows.length === 0) return null;
+  // Depois de confirmado, o que conta nas horas é o turno do Roster; é ele que aparece e abre para edição.
+  const current = (r: ReviewRow) => r.hours_status === "confirmed"
+    ? { start: r.rota_starts_at ?? r.confirmed_start ?? r.opened_at, end: r.rota_ends_at ?? r.confirmed_end ?? r.closed_at }
+    : { start: r.opened_at, end: r.closed_at };
+  function edit(r: ReviewRow) {
+    const c = current(r);
+    setEditing({
+      title: t("hours.editHours"), hint: `${r.full_name} · ${lodges.find((l) => l.id === r.lodge_id)?.short_name ?? ""}`,
+      start: toDublinInputValue(new Date(c.start)), end: toDublinInputValue(new Date(c.end)),
+      save: (v) => supabase.rpc("confirm_shift_hours", { p_shift: r.shift_id, p_start: v.start, p_end: v.end }),
+    });
+  }
+  async function saved() {
+    setEditing(null);
+    toast.success(t("hours.saved"));
+    await load();
+    onConfirmed();
+  }
+
+  if (all.length === 0) return null;
   const span = (a: string | null, b: string | null) => (a && b ? `${formatDateTime(a, locale)} → ${formatDateTime(b, locale).slice(-5)}` : t("hours.notOnRoster"));
   const matching = rows.filter((r) => !r.mismatch).length;
   return (
-    <section className="card review-card">
+    <>
+    {rows.length > 0 && <section className="card review-card">
       <div className="review-head">
         <div>
           <h2 className="section-title">{t("hours.toConfirm", { n: rows.length })}</h2>
@@ -284,7 +361,7 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
         </div>
         {matching > 0 && <button className="primary" onClick={() => void confirmMatching()}>{t("hours.confirmMatching", { n: matching })}</button>}
       </div>
-      <table className="table">
+      <table className="table hours-table">
         <thead><tr><th>{t("users.name")}</th><th>Lodge</th><th>{t("hours.rosterPlanned")}</th><th>{t("hours.handoverActual")}</th><th /></tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -293,14 +370,36 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
               <td>{lodges.find((l) => l.id === r.lodge_id)?.short_name}</td>
               <td className="mono">{span(r.rota_starts_at, r.rota_ends_at)}</td>
               <td className="mono">{span(r.opened_at, r.closed_at)}</td>
-              <td className="actions">
+              <td><div className="actions">
                 <button className="small" onClick={() => void confirm(r, false)}>{t("hours.confirmActual")}</button>
+                <button className="small" onClick={() => edit(r)}>{t("hours.editHours")}</button>
                 {r.rota_starts_at && <button className="small" onClick={() => void confirm(r, true)}>{t("hours.useRoster")}</button>}
-              </td>
+              </div></td>
             </tr>
           ))}
         </tbody>
       </table>
-    </section>
+    </section>}
+    {confirmed.length > 0 && (
+      <details className="card review-card">
+        <summary className="hours-confirmed">{t("hours.confirmedShifts", { n: confirmed.length })}</summary>
+        <table className="table hours-table">
+          <thead><tr><th>{t("users.name")}</th><th>Lodge</th><th>{t("hours.handoverActual")}</th><th>{t("hours.confirmedHours")}</th><th /></tr></thead>
+          <tbody>
+            {confirmed.map((r) => (
+              <tr key={r.shift_id}>
+                <td><strong>{r.full_name}</strong></td>
+                <td>{lodges.find((l) => l.id === r.lodge_id)?.short_name}</td>
+                <td className="mono">{span(r.opened_at, r.closed_at)}</td>
+                <td className="mono">{span(current(r).start, current(r).end)}</td>
+                <td><div className="actions"><button className="small" onClick={() => edit(r)}>{t("hours.editHours")}</button></div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    )}
+    {editing && <IntervalDialog target={editing} onClose={() => setEditing(null)} onDone={() => void saved()} />}
+    </>
   );
 }

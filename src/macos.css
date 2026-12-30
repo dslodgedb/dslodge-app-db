@@ -683,3 +683,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .is-linked { border-radius:12px!important;outline:2px solid var(--hc)!important;outline-offset:3px }
 @media (pointer:coarse) { .mention-option { min-height:44px } .timeline .mention-chips a.chip { min-height:44px } }
 @media (max-width:480px) { .mention-option { display:grid;gap:0;align-content:center;min-height:3.25rem } .mention-menu { min-width:100% } }
+
+/* Hours: no celular a célula cresce com os botões e o Work log (a altura fixa os deixava sob a linha seguinte). */
+@media (max-width:719px) { .hours-table td { height:auto } .hours-table .row-detail td { display:block;width:100% } }
+.hours-confirmed { cursor:pointer;min-height:40px;display:list-item;line-height:40px }

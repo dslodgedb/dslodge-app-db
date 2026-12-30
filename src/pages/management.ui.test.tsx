@@ -171,6 +171,88 @@ describe("Horas", () => {
   });
 });
 
+describe("Manager edita turnos e horas", () => {
+  const shift = { shift_id: "b1", lodge_id: "a", staff_id: "s2", full_name: "Bia Porter", opened_at: "2026-11-23T19:00:00Z", closed_at: "2026-11-24T12:00:00Z", rota_shift_id: "r2", rota_starts_at: "2026-11-23T19:00:00Z", rota_ends_at: "2026-11-24T07:00:00Z", mismatch: true, hours_status: "pending", confirmed_start: null, confirmed_end: null };
+  async function openLog(item: Record<string, unknown>) {
+    rpcResult.staff_hours = [{ staff_id: "s1", full_name: "Ana Porter", role: "porter", planned_minutes: 720, effective_minutes: 690 }];
+    rpcResult.staff_work_log = [{ lodge_id: "a", function: null, starts_at: "2026-11-10T19:00:00Z", ends_at: "2026-11-11T07:00:00Z", note: null, ...item }];
+    wrap(<Hours />);
+    fireEvent.click(await screen.findByRole("button", { name: "Work log" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    return screen.findByRole("dialog");
+  }
+  const setTimes = (dialog: HTMLElement, start: string, end: string) => {
+    fireEvent.change(within(dialog).getByLabelText("Start"), { target: { value: start } });
+    fireEvent.change(within(dialog).getByLabelText("End"), { target: { value: end } });
+  };
+
+  it("um turno a confirmar aceita horas digitadas, inclusive virando a meia-noite", async () => {
+    rpcResult.staff_hours = [];
+    rpcResult.shift_hours_review = [shift];
+    wrap(<Hours />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Hours" }));
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText("Start") as HTMLInputElement).value).toBe("2026-11-23T19:00");
+    setTimes(dialog, "2026-11-23T19:15", "2026-11-24T06:45");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("confirm_shift_hours", { p_shift: "b1", p_start: "2026-11-23T19:15:00.000Z", p_end: "2026-11-24T06:45:00.000Z" }));
+  });
+  it("um turno já confirmado pode ser corrigido e abre com as horas em vigor", async () => {
+    rpcResult.staff_hours = [];
+    rpcResult.shift_hours_review = [{ ...shift, hours_status: "confirmed", confirmed_start: "2026-11-23T19:00:00Z", confirmed_end: "2026-11-24T07:00:00Z", rota_ends_at: "2026-11-24T06:00:00Z" }];
+    wrap(<Hours />);
+    expect(await screen.findByText("Confirmed shifts, last 60 days (1)")).toBeTruthy();
+    expect(screen.queryByText(/Shifts to confirm/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Hours" }));
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText("End") as HTMLInputElement).value).toBe("2026-11-24T06:00");
+    setTimes(dialog, "2026-11-23T19:00", "2026-11-24T08:00");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("confirm_shift_hours", { p_shift: "b1", p_start: "2026-11-23T19:00:00.000Z", p_end: "2026-11-24T08:00:00.000Z" }));
+  });
+  it("mais de 24 horas ou fim antes do início não salva e explica", async () => {
+    rpcResult.staff_hours = [];
+    rpcResult.shift_hours_review = [shift];
+    wrap(<Hours />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Hours" }));
+    const dialog = await screen.findByRole("dialog");
+    for (const end of ["2026-11-25T19:00", "2026-11-23T18:00"]) {
+      setTimes(dialog, "2026-11-23T18:59", end);
+      expect((within(dialog).getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+      expect(within(dialog).getByText("The end must be after the start, up to 24 hours later.")).toBeTruthy();
+    }
+  });
+  it("o turno do Roster é editado no próprio Work log, com a mesma pessoa, casa e função", async () => {
+    const dialog = await openLog({ source: "roster", id: "r9", function: "office" });
+    setTimes(dialog, "2026-11-10T19:00", "2026-11-11T05:30");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_rota_shift", { p_id: "r9", p_staff: "s1", p_lodge: "a", p_function: "office", p_start: "2026-11-10T19:00:00.000Z", p_end: "2026-11-11T05:30:00.000Z" }));
+  });
+  it("horas extras podem ser editadas", async () => {
+    const dialog = await openLog({ source: "manual", id: "w1", note: "Stayed late" });
+    setTimes(dialog, "2026-11-10T19:00", "2026-11-10T21:00");
+    fireEvent.change(within(dialog).getByLabelText("Lodge"), { target: { value: "c" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("update_work_interval", { p_id: "w1", p_lodge: "c", p_start: "2026-11-10T19:00:00.000Z", p_end: "2026-11-10T21:00:00.000Z", p_note: "Stayed late" }));
+  });
+  it("horas extras podem ser apagadas, com confirmação", async () => {
+    const dialog = await openLog({ source: "manual", id: "w1", note: "Stayed late" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete Entry" }));
+    expect(rpc).not.toHaveBeenCalledWith("delete_work_interval", expect.anything());
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm Delete" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("delete_work_interval", { p_id: "w1" }));
+  });
+  it("Roster: turno que começa de madrugada mantém o dia ao salvar", async () => {
+    tables.staff = [{ id: "s1", full_name: "Ana Porter", display_name: null, role: "porter" }];
+    tables.rota_shifts = [{ id: "sh1", staff_id: "s1", lodge_id: "a", function: "office", starts_at: "2026-11-26T00:00:00Z", ends_at: "2026-11-26T07:00:00Z", status: "published", planned_starts_at: null, planned_ends_at: null }];
+    wrap(<Rota />);
+    fireEvent.click(await screen.findByRole("button", { name: /Ana Porter/ }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_rota_shift", expect.objectContaining({ p_id: "sh1", p_start: "2026-11-26T00:00:00.000Z", p_end: "2026-11-26T07:00:00.000Z" })));
+  });
+});
+
 describe("Horas por período (revisão 14)", () => {
   const lastHours = () => { const c = rpc.mock.calls.filter((x) => x[0] === "staff_hours").at(-1)?.[1] as { p_from: string; p_to: string } | undefined; return c; };
   async function openAt(day: string) {

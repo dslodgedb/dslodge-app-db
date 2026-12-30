@@ -225,6 +225,32 @@ describe("Horas", () => {
     expect(h).toEqual({ planned_minutes: 240, effective_minutes: 300 });
   });
 
+  it("horas extras podem ser corrigidas e apagadas pelo Manager, com histórico; a equipe não consegue", async () => {
+    await db.as(manager);
+    const id = (await db.one<{ id: string }>("select public.add_work_interval($1, $2, now() - interval '8 hours', now() - interval '4 hours', 'Extra') as id", [porter2.staffId, amiens])).id;
+    const edit = (start: string, end: string) => db.error("select public.update_work_interval($1, $2, $3::timestamptz, $4::timestamptz, ' Corrected ')", [id, connolly, start, end]);
+    const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    const worked = () => db.one("select effective_minutes from public.staff_hours(now() - interval '1 day', now()) where staff_id = $1", [porter2.staffId]);
+    expect(await edit(ago(4), ago(8))).toMatch(/invalid_period/);
+    expect(await edit(ago(4), "infinity")).toMatch(/invalid_period/);
+    expect(await edit(ago(30), ago(2))).toMatch(/interval_too_long/);
+    expect(await edit(ago(2), ago(-2))).toMatch(/in_future/);
+    expect(await edit(ago(8), ago(6))).toBeNull();
+    expect(await worked()).toEqual({ effective_minutes: 120 });
+    await db.as(officeA);
+    expect(await edit(ago(8), ago(5))).toMatch(/not_authorised/);
+    expect(await db.error("select public.delete_work_interval($1)", [id])).toMatch(/not_authorised/);
+    await db.as(manager);
+    expect(await db.one("select lodge_id, note from public.work_intervals where id = $1", [id])).toEqual({ lodge_id: connolly, note: "Corrected" });
+    await db.query("select public.delete_work_interval($1)", [id]);
+    expect(await worked()).toEqual({ effective_minutes: 0 });
+    expect(await db.error("select public.delete_work_interval($1)", [id])).toMatch(/interval_not_found/);
+    expect(await edit(ago(8), ago(6))).toMatch(/interval_not_found/);
+    await db.asSuperuser();
+    const audit = await db.query("select action from public.audit_log where table_name = 'work_intervals' and record_id = $1 order by id", [id]);
+    expect(audit.rows.map((r) => (r as { action: string }).action)).toEqual(["INSERT", "UPDATE", "DELETE"]);
+  });
+
   it("Office não vê nem edita horas", async () => {
     await db.as(officeA);
     expect(await db.error("select * from public.staff_hours(now() - interval '1 day', now())")).toMatch(/not_authorised/);

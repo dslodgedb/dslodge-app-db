@@ -5,7 +5,7 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { defaultTimes, rotaRoles, weekDays, weekStart, type RotaFunction } from "@/lib/management";
-import { addDays, dublinWallTimeToDate, formatCivilDate, formatTime, operationalDay } from "@/lib/time";
+import { addDays, civilDay as calendarDay, dublinWallTimeToDate, formatCivilDate, formatTime, operationalDay } from "@/lib/time";
 import { staffName, type StaffRole } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { Dialog, DialogCancel } from "@/components/Dialog";
@@ -199,7 +199,8 @@ function ShiftDialog({ day, shift, people, onClose, onDone }: { day: string; shi
   const [fn, setFn] = useState<RotaFunction>(initialFn);
   const [staffId, setStaffId] = useState(shift?.staff_id ?? "");
   const [lodgeId, setLodgeId] = useState(shift?.lodge_id ?? lodges[0]?.id ?? "");
-  const [date, setDate] = useState(day);
+  // O campo é o dia civil do início; o quadro agrupa pelo dia operacional (00:00–06:59 aparece no dia anterior).
+  const [date, setDate] = useState(shift ? calendarDay(new Date(shift.starts_at)) : day);
   const [startT, setStartT] = useState(shift ? formatTime(shift.starts_at, "en-GB") : defaultTimes(initialFn, false).start);
   const [endT, setEndT] = useState(shift ? formatTime(shift.ends_at, "en-GB") : defaultTimes(initialFn, false).end);
   const [error, setError] = useState<string | null>(null);
