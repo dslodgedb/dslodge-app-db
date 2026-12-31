@@ -11,7 +11,7 @@ describe("QuickActions", () => {
   it("atalhos: três sempre à vista e o resto em More no celular", () => {
     const { container } = render(<I18nProvider><MemoryRouter><QuickActions /></MemoryRouter></I18nProvider>);
     expect(screen.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["New Handover", "/handover"], ["Check-In List", "/sheet"], ["Seen", "/sheet?view=seen"], ["Residents", "/residents"], ["Bed map", "/beds"], ["Maintenance", "/maintenance"]]);
+      ["New Handover", "/handover?new=1"], ["Check-In List", "/sheet"], ["Seen", "/sheet?view=seen"], ["Residents", "/residents"], ["Bed map", "/beds"], ["Maintenance", "/maintenance"]]);
     expect(container.querySelectorAll(".pill-action.is-extra")).toHaveLength(3);
     const more = screen.getByRole("button", { name: "More" });
     fireEvent.click(more);

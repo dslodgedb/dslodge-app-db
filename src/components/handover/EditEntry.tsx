@@ -64,7 +64,7 @@ export function EditEntry({ entry, mode, mentions, mentionsError, beds, onClose,
         <div className="form mention-edit">
           <span aria-hidden="true">{t("handover.title")}</span>
           <MentionTextarea value={text} onChange={setText} picked={picked} onPicked={setPicked} lodgeId={entry.lodge_id} beds={beds} staff={staffList}
-            label={t("handover.title")} rows={4} autoFocus excludeEntry={entry.id} />
+            label={t("handover.title")} rows={4} linked={stored} autoFocus excludeEntry={entry.id} />
         </div>
       ) : (
         <label className="form">

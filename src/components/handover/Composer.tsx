@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Check } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { errorKey } from "@/lib/errors";
@@ -17,6 +18,8 @@ import { MentionTextarea } from "../MentionTextarea";
 import { Notice } from "../Notice";
 import { StaffPicker } from "../StaffPicker";
 import { FILLER_ROLES, useHandoverTags } from "./entries";
+
+const FIRST_TAGS = 3;
 
 export function Composer({
   lodgeId,
@@ -51,11 +54,15 @@ export function Composer({
   const [reason, setReason] = useState("");
   const [reasons, setReasons] = useState<string[]>([]);
   const tags = useHandoverTags(true);
+  const [allTags, setAllTags] = useState(false);
   const [chosenTags, setChosenTags] = useState<string[]>([]);
   const [picked, setPicked] = useState<PickedMention[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState<"draft" | "offered" | null>(null);
+
+  // Uma linha de tags; as escolhidas ficam sempre à vista.
+  const shownTags = allTags ? tags : tags.filter((g, i) => i < FIRST_TAGS || chosenTags.includes(g.id));
 
   const fill = (d: DraftContent | null) => {
     setBody(d?.body ?? "");
@@ -113,7 +120,11 @@ export function Composer({
   }
 
   return (
-    <form className="composer" onSubmit={submit}>
+    <form className="card composer" onSubmit={submit}>
+      <div className="composer-head">
+        <h2>{t("handover.newEntry")}</h2>
+        {draft.status === "saved" && <span className="hint draft-saved" role="status"><Check size={14} aria-hidden="true" />{t("handover.draftSaved")}</span>}
+      </div>
       {!online && <Notice kind="info">{t(draft.status === "blocked" ? "handover.offlineNoDraft" : "handover.offlineDraft")}</Notice>}
       {draft.offered.length > 0 && (
         <Notice kind="info">{t("handover.otherDraft")}{" "}
@@ -121,12 +132,13 @@ export function Composer({
           <button type="button" className="ghost small" onClick={() => setDiscarding("offered")}>{t("handover.discard")}</button>
         </Notice>
       )}
+      <span className="composer-label" aria-hidden="true">{t("handover.narrative")}</span>
       <MentionTextarea value={body} onChange={setBody} picked={picked} onPicked={setPicked} lodgeId={lodgeId} beds={residents} staff={staffList}
         label={t("handover.narrative")} placeholder={t("handover.compose")} describedBy="compose-hint" />
       <p id="compose-hint" className="hint">{t("legal.freeTextHint")}</p>
       {tags.length > 0 && (
         <div className="phrase-chips tag-chips" role="group" aria-label={t("handover.tags")}>
-          {tags.map((g) => {
+          {shownTags.map((g) => {
             const on = chosenTags.includes(g.id);
             return (
               <button key={g.id} type="button" className={`chip tag-c-${g.color}${on ? " is-on" : ""}`} aria-pressed={on}
@@ -135,6 +147,11 @@ export function Composer({
               </button>
             );
           })}
+          {tags.length > FIRST_TAGS && (
+            <button type="button" className="notice-link" aria-expanded={allTags} onClick={() => setAllTags(!allTags)}>
+              {allTags ? t("handover.fewerTags") : t("handover.moreTags", { n: tags.length - shownTags.length })}
+            </button>
+          )}
         </div>
       )}
       <div className="composer-bar">
@@ -160,16 +177,15 @@ export function Composer({
             </select>
           </label>
         )}
-        <div className="composer-actions">
-          {draft.status === "saved" && <span className="hint" role="status">{t("handover.draftSaved")}</span>}
-          {body.trim() && <button type="button" className="ghost" disabled={busy} onClick={() => setDiscarding("draft")}>{t("handover.discardDraft")}</button>}
-          <button type="button" className="ghost" onClick={onMaintenance}>{t("handover.createMaintenance")}</button>
-          <button type="button" className="ghost" onClick={onWarning}>{t("handover.recordWarning")}</button>
-          <button type="submit" className="primary" disabled={busy || !body.trim() || (late && !reason) || (isStation && !chosenFiller)}>{t("handover.post")}</button>
-        </div>
       </div>
       {late && <p className="hint warn-text">{t("handover.lateHint")}</p>}
       <Notice kind="error">{error}</Notice>
+      <button type="submit" className="primary composer-save" disabled={busy || !body.trim() || (late && !reason) || (isStation && !chosenFiller)}>{t("handover.post")}</button>
+      <div className="composer-actions">
+        <button type="button" className="ghost small" onClick={onMaintenance}>{t("handover.createMaintenance")}</button>
+        <button type="button" className="ghost small" onClick={onWarning}>{t("handover.recordWarning")}</button>
+        {body.trim() && <button type="button" className="ghost small" disabled={busy} onClick={() => setDiscarding("draft")}>{t("handover.discardDraft")}</button>}
+      </div>
       {discarding && (
         <Dialog title={t("handover.discardDraft")} onClose={() => setDiscarding(null)}
           footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="button" className="danger" onClick={() => { if (discarding === "draft") draft.discard(); else draft.drop(); setDiscarding(null); }}>{t("handover.discard")}</button></>}>

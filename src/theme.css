@@ -42,8 +42,6 @@ button.primary { font-weight:600;padding:0 1.4rem }
 .ring-value,.line-occ { stroke:var(--hc)!important }
 .barchart-col .bar-in { background:linear-gradient(180deg,var(--hc),var(--hc2))!important }
 .lg-in { background:var(--hc)!important }
-.shift-bar.is-open { box-shadow:inset 4px 0 0 var(--hc)!important }
-.timeline-item.kind-shift .tag { background:var(--hc-soft)!important;color:var(--hc)!important }
 .dash-card header .eyebrow { color:var(--hc)!important }
 .post-chip .dot { background:var(--hc)!important }
 
@@ -58,7 +56,6 @@ button.primary { font-weight:600;padding:0 1.4rem }
 :root[data-theme="dark"] .dash-kpis div, :root[data-theme="dark"] .dash-maint a, :root[data-theme="dark"] .person-stats>div { background:var(--surface-2) }
 :root[data-theme="dark"] .stack, :root[data-theme="dark"] .meter, :root[data-theme="dark"] .ring-track { background:#26272c;stroke:#26272c }
 :root[data-theme="dark"] .barchart-col .bar-out { background:#3a3c43!important;opacity:1!important }
-:root[data-theme="dark"] .timeline-item.kind-shift { background:#16172a!important }
 :root[data-theme="dark"] .chip, :root[data-theme="dark"] .tag { background:var(--surface-2);color:var(--ink-2);border:none }
 :root[data-theme="dark"] .nav-item.active { background:#16171b!important;box-shadow:none!important }
 :root[data-theme="dark"] .sidebar .nav-item.active svg { background:var(--hc);color:var(--on-hc) }
@@ -82,9 +79,6 @@ button.primary { font-weight:600;padding:0 1.4rem }
 :root[data-theme="light"] input, :root[data-theme="light"] select, :root[data-theme="light"] textarea { background:var(--surface-2);border:none }
 :root[data-theme="light"] button:not(.primary):not(.house-option) { background:var(--surface-2);border:none }
 :root[data-theme="light"] .barchart-col .bar-out { background:#d5d8e0!important;opacity:1!important }
-:root[data-theme="light"] .timeline-item.kind-shift { background:#eef0ff!important;color:var(--ink)!important }
-:root[data-theme="light"] .timeline-item.kind-shift .timeline-time, :root[data-theme="light"] .timeline-item.kind-shift strong, :root[data-theme="light"] .timeline-item.kind-shift .timeline-text { color:var(--ink)!important }
-:root[data-theme="light"] .timeline-item.kind-shift .tag { background:#fff!important;color:var(--accent)!important }
 :root[data-theme="light"] .chip, :root[data-theme="light"] .tag { background:var(--surface-2);border:none }
 :root[data-theme="light"] .brand-logo { background:transparent }
 
@@ -105,7 +99,6 @@ a { color: var(--hc, var(--accent)); }
   .topbar-right { gap: 0.375rem; }
 }
 :root[data-theme="light"] .sidebar .nav-badge { background: #fde4e2; color: #b42318; }
-:root[data-theme] .shift-fn { background: var(--hc); color: var(--on-hc); }
 
 /* Revisão 7: transições de tela no estilo iOS/Mac — curva do iOS, rápidas, sem atrasar o toque. */
 :root { --ios-ease:cubic-bezier(.32,.72,0,1) }
@@ -193,7 +186,6 @@ a { color: var(--hc, var(--accent)); }
 :root[data-theme] button.chip:disabled { opacity:.42 }
 :root[data-theme] .tag-chips .chip.tag-incident.is-on, :root[data-theme] .tag-chips .chip.tag-emergency.is-on { background:var(--danger)!important;color:#fff!important }
 :root[data-theme] .tag-chips .chip.tag-health.is-on, :root[data-theme] .tag-chips .chip.tag-damage.is-on { background:var(--warn)!important;color:#1f1300!important }
-:root[data-theme] .round-chip { min-height:36px;padding:0 .75rem }
 @media (prefers-reduced-motion:reduce) { .tabs-indicator { transition:none!important } }
 
 /* ---- Revisão 8: interruptor das casas (só Admin) — polegar desliza com o gradiente da casa ---- */

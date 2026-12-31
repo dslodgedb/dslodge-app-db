@@ -2,7 +2,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { dayTone } from "@/lib/handoverDay";
 import { civilDay, formatCivilDate, formatTime } from "@/lib/time";
-import { MentionChips } from "../MentionChips";
+import { MentionText } from "../MentionText";
 import { ReportCodeLink } from "../ReportCodeLink";
 import { CORRECTABLE, isCheckIn, KIND_LABEL, type Entry, type groupRounds, type HandoverTag, type Mention } from "./entries";
 
@@ -42,8 +42,7 @@ export function EntryTimeline({ items, mentions, tags, entryTags, coAuthors, cod
         const dateCol = <span className={`timeline-date tone-${tone}`} title={formatCivilDate(date, locale)}>{formatCivilDate(date, locale).slice(0, 5)}</span>;
         return [sep, item.kind === "round-group" ? (
           <li key={item.id} className="timeline-item is-round">
-            {dateCol}
-            <span className="timeline-time">{formatTime(item.entries[item.entries.length - 1].occurred_at, locale)}</span>
+            <div className="timeline-when">{dateCol}<span className="timeline-time">{formatTime(item.entries[item.entries.length - 1].occurred_at, locale)}</span></div>
             <div className="timeline-body">
               <span className="muted small-text">
                 {t(isCheckIn(item.entries[0]) ? "handover.checkInDone" : "handover.roundDone")} · {t(isCheckIn(item.entries[0]) ? "handover.checkInsGrouped" : "handover.roundsGrouped", { n: item.entries.length })} ·{" "}
@@ -53,8 +52,7 @@ export function EntryTimeline({ items, mentions, tags, entryTags, coAuthors, cod
           </li>
         ) : (
           <li key={item.id} id={`entry-${item.id}`} className={`timeline-item kind-${item.kind}${item.status === "voided" ? " is-voided" : ""}${attention.has(item.id) ? " is-attention" : ""}${highlight === item.id ? " is-highlighted" : ""}`}>
-            {dateCol}
-            <span className="timeline-time">{formatTime(item.occurred_at, locale)}</span>
+            <div className="timeline-when">{dateCol}<span className="timeline-time">{formatTime(item.occurred_at, locale)}</span></div>
             <div className="timeline-body">
               <div className="timeline-meta">
                 <strong>{nameOf(item.filled_by ?? item.author_id)}</strong>
@@ -70,7 +68,7 @@ export function EntryTimeline({ items, mentions, tags, entryTags, coAuthors, cod
                   <span className="tag">{t("handover.lateTag", { reason: t(`handover.reasons.${item.late_reason}` as MessageKey) })}</span>
                 )}
               </div>
-              <p className="timeline-text">{item.body}</p>
+              <MentionText body={item.body} mentions={mentions.filter((m) => m.entry_id === item.id)} nameOf={mentionName} voided={item.status === "voided"} />
               {entryTags.some((x) => x.entry_id === item.id) && (
                 <div className="mention-chips">
                   {entryTags.filter((x) => x.entry_id === item.id).map((x) => {
@@ -79,7 +77,6 @@ export function EntryTimeline({ items, mentions, tags, entryTags, coAuthors, cod
                   })}
                 </div>
               )}
-              <MentionChips mentions={mentions.filter((m) => m.entry_id === item.id)} nameOf={mentionName} />
               {attention.get(item.id)?.kind === "fridge" && canWrite && (
                 <div className="timeline-actions">
                   <button className="small ghost" onClick={() => onHandle(attention.get(item.id)!.reading_id!)}>{t("report.markHandled")}</button>

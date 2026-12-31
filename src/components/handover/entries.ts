@@ -20,7 +20,6 @@ export type Entry = {
   version: number;
 };
 export type Mention = MentionRow & { entry_id: string; residents?: { first_name: string; last_name: string } | null };
-export type Filter = "all" | "note" | "round" | "maintenance" | "warning" | "laundry";
 
 /** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
 export const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_blacklist", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);

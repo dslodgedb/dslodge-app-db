@@ -14,13 +14,14 @@ import { FILLER_ROLES } from "./entries";
 type OpenShift = { id: string; staff_id: string; opened_at: string };
 
 /** Turno do Livro Ata (revisão 25/11): abertura com quem assume, encerramento passando o serviço. */
-export function ShiftBar({ lodgeId, onChange, fn = "office" }: { lodgeId: string; onChange: (staffId: string | null) => void; fn?: "office" | "float" }) {
+function ShiftPart({ lodgeId, onChange, fn = "office" }: { lodgeId: string; onChange: (staffId: string | null) => void; fn?: "office" | "float" }) {
   const { t, locale } = useI18n();
   const toast = useToast();
   const staffList = useStaffList();
   const { posts } = useOnDuty();
   const [shift, setShift] = useState<OpenShift | null | undefined>(undefined);
   const [who, setWho] = useState("");
+  const [opening, setOpening] = useState(false);
   const [closing, setClosing] = useState(false);
   const [handTo, setHandTo] = useState("");
   // Revisão 5: horário real de início e de término (padrão: agora).
@@ -46,7 +47,7 @@ export function ShiftBar({ lodgeId, onChange, fn = "office" }: { lodgeId: string
     const { error } = await supabase.rpc("open_handover_shift", { p_lodge: lodgeId, p_staff: who || rostered, p_function: fn, p_at: (startAt ?? new Date()).toISOString() });
     if (error) return toast.error(t(errorKey(error)));
     toast.success(t("handover.shiftOpened"));
-    setStartAt(new Date());
+    setOpening(false);
     void load();
   }
   async function close() {
@@ -61,31 +62,32 @@ export function ShiftBar({ lodgeId, onChange, fn = "office" }: { lodgeId: string
   }
 
   if (shift === undefined) return null;
+  const float = fn === "float";
+  const startLabel = t(float ? "handover.openFloat" : "handover.openShift");
   return (
-    <div className={`shift-bar${shift ? " is-open" : ""}${fn === "float" ? " is-float" : ""}`} aria-label={fn === "float" ? t("handover.floatShift") : t("handover.officeShift")}>
-      <span className="shift-fn mono">{fn === "float" ? "Float" : "Office"}</span>
-      {shift ? (
-        <>
-          <span className="shift-dot" aria-hidden="true" />
-          <span><strong>{t(fn === "float" ? "handover.floatShiftOf" : "handover.shiftOf", { name: nameOf(shift.staff_id) })}</strong> <span className="mono muted">{t("today.since", { time: formatTime(shift.opened_at, locale) })}</span></span>
-          <button className={fn === "float" ? "" : "primary"} onClick={() => { setEndAt(new Date()); setClosing(true); }}>{fn === "float" ? t("handover.closeFloat") : t("handover.closeShift")}</button>
-        </>
-      ) : (
-        <>
-          <span><strong>{fn === "float" ? t("handover.noFloatShift") : t("handover.noShift")}</strong> <span className="muted">{fn === "float" ? t("handover.noFloatShiftHint") : t("handover.noShiftHint")}</span></span>
-          <label className="inline">
-            {t("handover.takingOver")}
-            <select value={who || rostered} onChange={(e) => setWho(e.target.value)}>
-              <option value="">{t("handover.chooseWhoTakesOver")}</option>
-              {fillers.map((s) => <option key={s.id} value={s.id}>{staffName(s)}{s.id === rostered ? ` · ${t("handover.onRoster")}` : ""}</option>)}
-            </select>
-          </label>
-          <label className="inline">
-            {t("handover.startedAt")}
-            <DateTimeInput value={startAt} onChange={setStartAt} required />
-          </label>
-          <button className={fn === "float" ? "" : "primary"} disabled={!(who || rostered) || !startAt} onClick={() => void open()}>{fn === "float" ? t("handover.openFloat") : t("handover.openShift")}</button>
-        </>
+    <div className={`shift-part${shift ? " is-open" : ""}`} role="group" aria-label={t(float ? "handover.floatShift" : "handover.officeShift")}>
+      <span className="shift-dot" aria-hidden="true" />
+      <span className="shift-name">{t(float ? "rota.float" : "rota.office")} · {shift ? <><strong>{nameOf(shift.staff_id)}</strong> <span className="muted">{t("today.since", { time: formatTime(shift.opened_at, locale) })}</span></> : <strong>{t(float ? "handover.noFloatShift" : "handover.noShift")}</strong>}</span>
+      {shift ? <button type="button" className="small" onClick={() => { setEndAt(new Date()); setClosing(true); }}>{t(float ? "handover.closeFloat" : "handover.closeShift")}</button>
+        : <button type="button" className={float ? "small" : "small primary"} onClick={() => { setStartAt(new Date()); setOpening(true); }}>{startLabel}</button>}
+      {opening && !shift && (
+        <Dialog title={startLabel} onClose={() => setOpening(false)}
+          footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="button" className="primary" disabled={!(who || rostered) || !startAt} onClick={() => void open()}>{startLabel}</button></>}>
+          <div className="form">
+            <p className="muted">{t(float ? "handover.noFloatShiftHint" : "handover.noShiftHint")}</p>
+            <label>
+              {t("handover.takingOver")}
+              <select value={who || rostered} onChange={(e) => setWho(e.target.value)}>
+                <option value="">{t("handover.chooseWhoTakesOver")}</option>
+                {fillers.map((s) => <option key={s.id} value={s.id}>{staffName(s)}{s.id === rostered ? ` · ${t("handover.onRoster")}` : ""}</option>)}
+              </select>
+            </label>
+            <label>
+              {t("handover.startedAt")}
+              <DateTimeInput value={startAt} onChange={setStartAt} required />
+            </label>
+          </div>
+        </Dialog>
       )}
       {closing && shift && (
         <Dialog
@@ -110,6 +112,17 @@ export function ShiftBar({ lodgeId, onChange, fn = "office" }: { lodgeId: string
           </div>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+/** Office da casa e Float (das duas) numa faixa só. */
+export function ShiftStrip({ lodgeId, onOffice, onFloat }: { lodgeId: string; onOffice: (staffId: string | null) => void; onFloat: (staffId: string | null) => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="card shift-strip" role="group" aria-label={t("handover.shifts")}>
+      <ShiftPart lodgeId={lodgeId} onChange={onOffice} />
+      <ShiftPart fn="float" lodgeId={lodgeId} onChange={onFloat} />
     </div>
   );
 }

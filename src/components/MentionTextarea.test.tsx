@@ -50,6 +50,17 @@ beforeEach(() => {
 afterEach(() => { cleanup(); rpc.mockClear(); });
 
 describe("MentionTextarea", () => {
+  it("a chosen name is highlighted behind the text while writing; one only typed is not", () => {
+    const { container } = render(<Host />);
+    type("spoke to @Ros");
+    fireEvent.click(screen.getByRole("option"));
+    const layer = container.querySelector(".mention-layer")!;
+    expect(layer.getAttribute("aria-hidden")).toBe("true");
+    expect([...layer.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["@Rosa"]);
+    type("spoke to @Rosa and @Robin");
+    expect(layer.querySelectorAll("mark")).toHaveLength(1);
+    expect(layer.textContent!.trim()).toBe("spoke to @Rosa and @Robin");
+  });
   it("#1 lists beds and Room 1 of this house only", () => {
     render(<Host />);
     type("lamp in #1");

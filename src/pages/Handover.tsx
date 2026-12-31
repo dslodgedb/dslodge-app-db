@@ -1,20 +1,21 @@
 import { LoadFailed } from "@/components/LoadFailed";
-import { FilterBar } from "@/components/FilterBar";
 import { csv, type FilterDef } from "@/lib/filters";
 import { useUrlFilters } from "@/lib/useUrlFilters";
-import { COLUMNS, FILLER_ROLES, groupRounds, useHandoverTags, type Entry, type Filter, type Mention } from "@/components/handover/entries";
+import { COLUMNS, FILLER_ROLES, groupRounds, useHandoverTags, type Entry, type Mention } from "@/components/handover/entries";
 import { Composer } from "@/components/handover/Composer";
 import { EditEntry, storedMentions } from "@/components/handover/EditEntry";
 import { EntryTimeline } from "@/components/handover/EntryTimeline";
-import { ShiftBar } from "@/components/handover/ShiftStrip";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { EntrySearch } from "@/components/handover/EntrySearch";
+import { RoundStrip } from "@/components/handover/RoundStrip";
+import { ShiftStrip } from "@/components/handover/ShiftStrip";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
-import { slotInstant } from "@/lib/presence";
-import { addDays, civilDay, civilDayBounds, formatCivilDate, operationalDay } from "@/lib/time";
+import { addDays, civilDay, civilDayBounds, formatCivilDate, formatShortDate, operationalDay } from "@/lib/time";
+import { useServerNow } from "@/lib/useRulerTicks";
 import { residentName, staffName } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
@@ -40,7 +41,6 @@ export function Handover() {
   // R20: o Handover vai de 00:00 a 23:59 (data civil de Dublin). Rondas e Check-Ins continuam no dia operacional.
   const [day, setDay] = useState(() => civilDay(new Date(Date.now() + serverOffsetMs)));
   const [doneSlots, setDoneSlots] = useState<string[]>([]);
-  const [filter, setFilter] = useState<Filter>("all");
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [slotsFailed, setSlotsFailed] = useState(false);
@@ -52,11 +52,11 @@ export function Handover() {
   // Por casa: ao trocar, o turno da outra não vale aqui (undefined = ainda não se sabe).
   const [shiftBy, setShiftBy] = useState<Record<string, string | null>>({});
   const [params, setParams] = useSearchParams();
+  const [view, setView] = useState<"entries" | "new">(() => (params.get("new") ? "new" : "entries"));
   const [codes, setCodes] = useState<Map<string, string>>(new Map());
   const [warnLinks, setWarnLinks] = useState<Map<string, { type: string; name: string }[]>>(new Map());
   const [attention, setAttention] = useState<Map<string, { kind: "fridge" | "warning"; reading_id?: string }>>(new Map());
   const [highlight, setHighlight] = useState<string | null>(null);
-  const [lookup, setLookup] = useState("");
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [handling, setHandling] = useState<{ reading_id: string } | null>(null);
   const [handledNote, setHandledNote] = useState("");
@@ -65,8 +65,11 @@ export function Handover() {
   const allTags = useHandoverTags(false);
   const fillerList = useMemo(() => staffList.filter((x) => FILLER_ROLES.includes(x.role)), [staffList]);
   const filterDefs: FilterDef[] = useMemo(() => [
-    { key: "q", label: t("filters.search"), type: "search" },
-    { key: "tags", label: t("filters.tags"), type: "multi", primary: true, options: allTags.map((g) => ({ value: g.id, label: g.label })) },
+    { key: "q", label: t("handover.search"), type: "search" },
+    { key: "kind", label: t("filters.type"), type: "select", options: [
+      { value: "note", label: t("handover.filterNotes") }, { value: "round", label: t("handover.filterRounds") }, { value: "maintenance", label: t("handover.filterMaintenance") },
+      { value: "warning", label: t("handover.filterWarnings") }, { value: "laundry", label: t("handover.filterLaundry") }] },
+    { key: "tags", label: t("filters.tags"), type: "multi", options: allTags.map((g) => ({ value: g.id, label: g.label })) },
     { key: "staff", label: t("filters.author"), type: "select", options: fillerList.map((x) => ({ value: x.id, label: staffName(x) })) },
     { key: "resident", label: t("filters.resident"), type: "select", options: beds.filter((b) => b.resident_id).map((b) => ({ value: b.resident_id!, label: residentName(b) })) },
     { key: "fn", label: t("filters.function"), type: "select", options: [{ value: "office", label: t("handover.officeShift") }, { value: "float", label: t("handover.floatShift") }] },
@@ -75,13 +78,26 @@ export function Handover() {
     { key: "voided", label: t("filters.includeVoided"), type: "select", options: [{ value: "1", label: t("filters.includeVoided") }] },
   ], [t, allTags, fillerList, beds]);
   const { values: fv, set: setFilters, clear: clearFilters } = useUrlFilters(filterDefs);
-  // Qualquer filtro além das abas procura em vários dias (padrão: últimos 30 dias até o dia escolhido).
-  const searching = Object.keys(fv).length > 0;
-  const fvKey = JSON.stringify(fv);
+  const filter = fv.kind ?? "all";
+  // Qualquer filtro além do tipo procura em vários dias (padrão: últimos 30 dias até o dia escolhido).
+  const searching = Object.keys(fv).some((k) => k !== "kind");
+  const fvKey = JSON.stringify({ ...fv, kind: undefined }); // o tipo é filtrado na tela
+  const clearNow = useRef(clearFilters); // a URL pode mudar enquanto o report é procurado
+  clearNow.current = clearFilters;
   const canWrite = canWriteLodge(lodgeId);
   const begin = useLatestRequest();
-  const today = civilDay(new Date(Date.now() + serverOffsetMs));
-  const opToday = operationalDay(new Date(Date.now() + serverOffsetMs));
+  const now = useServerNow();
+  const today = civilDay(now);
+  const opToday = operationalDay(now);
+  // À meia-noite, quem estava em hoje continua em hoje (senão o editor sumiria por ser "outro dia").
+  const lastToday = useRef(today);
+  useEffect(() => {
+    if (lastToday.current === today) return;
+    const before = lastToday.current;
+    lastToday.current = today;
+    setDay((d) => (d === before ? today : d));
+  }, [today]);
+  const writing = canWrite && day === today;
 
   const load = useCallback(async () => {
     const isLatest = begin();
@@ -159,8 +175,7 @@ export function Handover() {
     const { data } = await supabase.rpc("report_by_code", { p_code: code });
     const r = data as { entry_id: string; lodge_id: string; operational_day: string } | null;
     if (!r) return setLookupError(t("report.lookupNotFound"));
-    setFilters({});
-    setFilter("all"); // o report pode ser de outro tipo que a aba escolhida
+    clearNow.current(); // o report pode ficar fora do que está filtrado
     setLodgeId(r.lodge_id);
     // O Handover é por data civil: usa a hora real do report (um report de madrugada tem outro dia que o operacional).
     const { data: ent } = await supabase.from("handover_entries").select("occurred_at").eq("id", r.entry_id).limit(1);
@@ -228,85 +243,31 @@ export function Handover() {
     await load();
   }
 
+  const shortDay = (d: string) => formatShortDate(new Date(`${d}T12:00:00Z`), locale).replace(/ \d{4}$/, "");
+
   return (
-    <section className="page">
-      <header className="page-header">
+    <section className="page handover-page">
+      <header className="page-title">
         <div>
-          <span className="eyebrow">{t("handover.eyebrow")}</span>
-          <h1>{t("handover.title")}</h1>
+          <h1>{t("handover.titleDay", { date: shortDay(day) })}</h1>
+          {day === today && <p className="shift-meta">{t("handover.operationalDay", { date: shortDay(opToday) })}</p>}
         </div>
         <LodgeTabs value={lodgeId} onChange={setLodgeId} />
       </header>
 
-      {/* Rondas de 2 em 2 horas — um clique gera "Welfare Check Done" */}
-      {day === today && roundSlots.length > 0 && (
-        <div className="rounds-strip" aria-label={t("handover.rounds")}>
-          <span className="eyebrow">{t("handover.rounds")}</span>
-          <div className="rounds-list">
-            {roundSlots.map((slot) => {
-              const due = slotInstant(opToday, slot).getTime() <= Date.now() + serverOffsetMs + 60 * 60_000; // até 60 min antes (Beta)
-              const done = doneRounds.has(slot);
-              const forgotten = !done && slotInstant(opToday, slot).getTime() + 30 * 60_000 <= Date.now() + serverOffsetMs;
-              return (
-                <button
-                  key={slot}
-                  type="button"
-                  className={`round-chip${done ? " is-done" : ""}${forgotten ? " is-late" : ""}`}
-                  disabled={done || !due || !canWrite}
-                  title={forgotten ? t("handover.roundPending") : undefined}
-                  onClick={() => void roundDone(slot)}
-                >
-                  {slot}
-                  {done && <span aria-hidden="true"> ✓</span>}
-                </button>
-              );
-            })}
+      {canWrite && day === today && <ShiftStrip lodgeId={lodgeId} onOffice={onShiftChange} onFloat={onFloatChange} />}
+      {day === today && roundSlots.length > 0 && <RoundStrip slots={roundSlots} done={doneRounds} day={opToday} now={now} canWrite={canWrite} onDone={(slot) => void roundDone(slot)} />}
+
+      <div className={`handover-cols${writing ? "" : " is-single"}`} data-view={writing ? view : "entries"}>
+        {writing && (
+          <div className="handover-switch">
+            <Tabs label={t("handover.title")} value={view} onChange={(v) => setView(v as "entries" | "new")} items={[{ value: "entries", label: t("handover.entries") }, { value: "new", label: t("handover.newEntry") }]} />
           </div>
-        </div>
-      )}
-
-      {canWrite && day === today && <ShiftBar lodgeId={lodgeId} onChange={onShiftChange} />}
-      {canWrite && day === today && <ShiftBar fn="float" lodgeId={lodgeId} onChange={onFloatChange} />}
-
-      {/* Em outro dia fica escondido, não desmontado: abrir um report antigo não perde o que estava sendo escrito. */}
-      {canWrite && (
-        <div hidden={day !== today}><Composer
-          key={lodgeId}
-          lodgeId={lodgeId}
-          shiftStaff={shiftBy[lodgeId]}
-          residents={beds}
-          onPosted={(code) => {
-            toast.success(code ? `${t("handover.posted")} ${code}` : t("handover.posted"));
-            void load();
-          }}
-          onMaintenance={() => setDialog("maintenance")}
-          onWarning={() => setDialog("warning")}
-        /></div>
-      )}
-
-      <div className="toolbar">
-        <form className="report-lookup" onSubmit={(e) => { e.preventDefault(); if (lookup.trim()) void openCode(lookup); }}>
-          <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="AMS261128001" aria-label={t("report.lookup")} autoCapitalize="characters" spellCheck={false} />
-          <button type="submit" className="small">{t("report.lookupGo")}</button>
-          {lookupError && <span className="small-text muted" role="alert">{lookupError}</span>}
-        </form>
-        <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("handover.date")} />
-        <Tabs
-          size="sm"
-          label={t("handover.title")}
-          value={filter}
-          onChange={(v) => setFilter(v as Filter)}
-          items={[
-            { value: "all", label: t("handover.filterAll") },
-            { value: "note", label: t("handover.filterNotes") },
-            { value: "round", label: t("handover.filterRounds") },
-            { value: "maintenance", label: t("handover.filterMaintenance") },
-            { value: "warning", label: t("handover.filterWarnings") },
-            { value: "laundry", label: t("handover.filterLaundry") },
-          ]}
-        />
-      </div>
-      <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={searching && entries ? entries.length : undefined} />
+        )}
+        <section className="card handover-entries">
+          <h2>{t("handover.recentEntries")}</h2>
+          <EntrySearch defs={filterDefs} values={fv} onChange={(patch) => { setLookupError(null); setFilters(patch); }} onClear={clearFilters} count={searching && entries ? entries.length : undefined}
+            day={day} onDay={setDay} onCode={(code) => void openCode(code)} codeError={lookupError} />
 
       {(failed || slotsFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (slotsFailed) void loadSlots(); }} />}
       {entries === null ? !failed && (
@@ -320,6 +281,24 @@ export function Handover() {
         <EntryTimeline items={visible} mentions={mentions} tags={allTags} entryTags={entryTags} coAuthors={coAuthors} codes={codes} warnLinks={warnLinks} attention={attention} highlight={highlight}
           canWrite={canWrite} nameOf={nameOf} mentionName={mentionName} onEdit={(entry, mode) => setEditing({ entry, mode })} onHandle={(reading_id) => setHandling({ reading_id })} />
       )}
+
+        </section>
+        {/* Em outro dia fica escondido, não desmontado: abrir um report antigo não perde o que estava sendo escrito. */}
+        {canWrite && (
+          <div className="handover-editor" hidden={!writing}><Composer
+            key={lodgeId}
+            lodgeId={lodgeId}
+            shiftStaff={shiftBy[lodgeId]}
+            residents={beds}
+            onPosted={(code) => {
+              toast.success(code ? `${t("handover.posted")} ${code}` : t("handover.posted"));
+              void load();
+            }}
+            onMaintenance={() => setDialog("maintenance")}
+            onWarning={() => setDialog("warning")}
+          /></div>
+        )}
+      </div>
 
       {handling && (
         <Dialog

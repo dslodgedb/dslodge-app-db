@@ -118,7 +118,7 @@ export function NoticeBoard({ lodgeId, readOnly = false, newSignal }: { lodgeId?
       <h2 className="notice-title"><Megaphone size={18} aria-hidden="true" />{t("notices.title")}</h2>
       {nav}
       <span className="notice-head-actions">
-        {shown && shown.length > (canEdit ? 0 : 1) && <button type="button" className="notice-link" aria-label={canEdit ? `${t("notices.manage")} ${t("notices.manageWhat")}` : undefined} onClick={() => setAll(true)}>{canEdit ? <>{t("notices.manage")}<span className="is-wide">{"\u00a0"}{t("notices.manageWhat")}</span></> : t("notices.viewAll")}</button>}
+        {shown && shown.length > (canEdit ? 0 : 1) && <button type="button" className="notice-link" aria-label={canEdit ? `${t("notices.manage")} ${t("notices.manageWhat")}` : undefined} onClick={() => setAll(true)}>{canEdit ? <>{t("notices.manage")}<span className="is-wide"> {t("notices.manageWhat")}</span></> : t("notices.viewAll")}</button>}
         {canEdit && newSignal === undefined && <button type="button" className="notice-new primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden="true" />{t("notices.new")}</button>}
       </span>
     </header>

@@ -477,20 +477,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; min-height: 20px; hei
 }
 a.chip:hover { border-color: var(--ink-3); text-decoration: none; color: var(--ink); }
 
-.rounds-strip { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.rounds-list { display: flex; gap: 6px; flex-wrap: wrap; }
-.round-chip { min-height: 32px; padding: 0 0.5rem; font-family: var(--font-mono); font-size: 0.8125rem; border-color: var(--line-strong); }
-.round-chip.is-done { background: var(--ok-soft); color: var(--ok); border-color: transparent; opacity: 1; }
-.round-chip.is-late { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
 
-.composer { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1rem; margin-bottom: 1.5rem; display: grid; gap: 0.75rem; }
 .composer-input { position: relative; }
-.composer textarea { border: none; padding: 0.5rem 0.25rem; min-height: 84px; font-size: 1rem; box-shadow: none; }
-.composer textarea:focus { box-shadow: none; }
-.composer-bar { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; border-top: 1px solid var(--line); padding-top: 0.75rem; }
-.composer-bar .field { font-size: 0.8125rem; font-weight: 500; color: var(--ink-2); }
-.composer-bar select { width: auto; }
-.composer-actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .phrase-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .phrase-chips .chip { cursor: pointer; font-weight: 500; }
 .mention-menu {
@@ -803,13 +791,6 @@ html, body { background: var(--paper); transition: background-color var(--base);
 .bottom-nav a.active svg { color: var(--house-strong); }
 
 /* Handover por turno (revisão 25/11) */
-.shift-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: var(--radius-lg); background: var(--surface); border: 1px dashed var(--line-strong); }
-.shift-bar.is-open { border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--house); }
-.shift-bar > button { margin-left: auto; }
-.shift-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
-.timeline-item.kind-shift { background: var(--chrome); color: var(--chrome-ink); border-radius: var(--radius); }
-.timeline-item.kind-shift .timeline-time, .timeline-item.kind-shift strong, .timeline-item.kind-shift .timeline-text { color: var(--chrome-ink); }
-.timeline-item.kind-shift .tag { background: rgb(255 255 255 / 14%); color: var(--chrome-ink); }
 .review-card { margin-bottom: 1.25rem; }
 .review-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .row-warn td { background: var(--warn-soft); }
@@ -942,9 +923,6 @@ kbd { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5r
 .barchart-col .bar-in { background: var(--house-strong, #8db4d3); }
 .barchart-col .bar-out { background: var(--ink-3); opacity: 0.55; }
 .chart-x { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--ink-3); }
-.shift-fn { font-size: 0.75rem; padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--chrome); color: var(--chrome-ink); }
-.shift-bar.is-float { margin-top: -0.5rem; }
-.shift-bar.is-float.is-open { box-shadow: inset 4px 0 0 var(--accent); }
 .linechart { grid-template-rows: 8rem; }
 .linechart svg { display: block; height: 8rem; }
 .topbar .brand, .topbar .brand-house { color: var(--chrome-ink); }

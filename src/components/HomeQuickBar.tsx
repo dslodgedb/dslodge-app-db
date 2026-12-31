@@ -4,7 +4,7 @@ import { BedDouble, ClipboardCheck, Eye, NotebookPen, Users, Wrench } from "luci
 import { useI18n, type MessageKey } from "@/i18n";
 
 const ACTIONS: { to: string; label: MessageKey; icon: typeof Eye }[] = [
-  { to: "/handover", label: "home.quickNewHandover", icon: NotebookPen },
+  { to: "/handover?new=1", label: "home.quickNewHandover", icon: NotebookPen },
   { to: "/sheet", label: "today.quickSheet", icon: ClipboardCheck },
   { to: "/sheet?view=seen", label: "today.quickSeen", icon: Eye },
   { to: "/residents", label: "today.quickAdmit", icon: Users },

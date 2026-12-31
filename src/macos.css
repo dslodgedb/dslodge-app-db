@@ -70,6 +70,7 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 .rota-shift { border-radius:8px!important }
 .barchart-col .bar-in { border-radius:4px 4px 2px 2px!important }
 .pill-action { border-radius:8px }
+.report-code { border-radius:6px!important }
 :root[data-theme] .timeline-date,:root[data-theme] .timeline-date-sep { border-radius:6px }
 
 /* ---- barras de rolagem discretas, como no macOS ---- */
@@ -223,7 +224,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme] :is(.topbar-right button.link-button,.person-chip,.filter-chip,.filter-search,button.chip,.chip,.post-chip,.round-chip,.house-option) { border-radius:8px!important }
 :root[data-theme] .filter-chip { padding:0 .25rem 0 .625rem }
 :root[data-theme] .filter-search { border-radius:8px!important }
-.report-code,.shift-fn { border-radius:6px!important }
 
 /* botões só de ícone: quadrado arredondado (como a barra de ferramentas do macOS) */
 :root[data-theme] :is(.icon-btn,.theme-toggle,.bell-link,.dash-all,.dash-toggle,.rail-toggle,.pending-go,.icon-button) { border-radius:8px!important }
