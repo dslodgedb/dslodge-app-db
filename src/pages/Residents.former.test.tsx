@@ -48,7 +48,7 @@ describe("Former", () => {
   it("Voltar restaura o filtro de Warnings mesmo se a pessoa abriu o perfil antes de os Warnings chegarem", async () => {
     let release = () => {};
     rpc.mockImplementationOnce(() => new Promise((r) => { release = () => r({ data: [], error: null }); }));
-    saveResidentsView("me", { tab: "current", house: "a", lodge: "a", term: "", room: "", warnings: "final", sort: "ended", scroll: 9, focusId: null });
+    saveResidentsView("me", { tab: "current", house: "a", lodge: "a", term: "", room: "", warnings: "final", sort: { key: "bed", dir: "asc" }, scroll: 9, focusId: null });
     show();
     expect(scrollTo).not.toHaveBeenCalled();
     release();
@@ -69,8 +69,8 @@ describe("Former", () => {
   });
   it("ordena por nome quando pedido e busca sem acento", async () => {
     await openFormer();
-    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "name" } });
-    expect(rows().map((r) => r[0])).toEqual(["Ari West", "Morgan Vale"]);
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "last" } });
+    expect(rows().map((r) => r[0])).toEqual(["Vale, Morgan", "West, Ari"]);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "VÁLE" } });
     expect(rows()).toHaveLength(1);
   });
@@ -83,6 +83,7 @@ describe("Former", () => {
   });
   it("voltar restaura aba, busca, posição e foco", async () => {
     await openFormer();
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "dob" } });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Morgan" } });
     Object.defineProperty(window, "scrollY", { value: 420, configurable: true });
     fireEvent.click(screen.getByRole("link", { name: "Morgan Vale" }));
@@ -90,6 +91,7 @@ describe("Former", () => {
     await screen.findByText("Morgan Vale");
     expect(screen.getByRole("tab", { name: "Former" }).getAttribute("aria-selected")).toBe("true");
     expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("Morgan");
+    expect((screen.getByLabelText("Order") as HTMLSelectElement).value).toBe("dob");
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 420));
     expect(document.activeElement?.textContent).toBe("Morgan Vale");
   });

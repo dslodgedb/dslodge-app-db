@@ -3,8 +3,10 @@ import { useI18n } from "@/i18n";
 import type { OccupiedBed, StayWarnings, WarningMap } from "@/lib/residentsList";
 import { roomLabel } from "@/lib/rooms";
 import { formatNamedDate } from "@/lib/time";
-import { residentName } from "@/lib/types";
+import { residentName, surnameFirst } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { SortHeader } from "@/components/SortHeader";
+import type { Sort, SortKey } from "@/lib/residentsSort";
 import { RowMenu } from "./RowMenu";
 
 /** Quantidade por escrito: a cor só reforça. Um Final Warning vem da decisão formal, nunca da contagem. */
@@ -23,16 +25,19 @@ function WarningCell({ b, w, onOpen }: { b: OccupiedBed; w: WarningMap | undefin
   );
 }
 
-export function LivingTable({ rows, warnings, houseName, onOpen }: {
+export function LivingTable({ rows, warnings, houseName, sort, onSort, onOpen }: {
   rows: OccupiedBed[];
   /** undefined enquanto carrega; null se falhou. */
   warnings: WarningMap | undefined;
   /** Só quando a lista mistura casas. */
   houseName?: (id: string) => string;
+  sort: Sort;
+  onSort: (key: SortKey) => void;
   onOpen: (residentId: string, query?: string) => void;
 }) {
   const { t } = useI18n();
   const toast = useToast();
+  const head = { sort, onSort };
   async function copy(passId: string) {
     try { await navigator.clipboard.writeText(passId); toast.success(t("residents.passIdCopied")); } catch { toast.error(t("residents.copyFailed")); }
   }
@@ -40,22 +45,22 @@ export function LivingTable({ rows, warnings, houseName, onOpen }: {
     <table className="table table-cards res-table">
       <thead>
         <tr>
-          <th>{t("residents.bed")}</th>
-          <th>{t("residents.name")}</th>
-          <th>{t("residents.passId")}</th>
-          <th>{t("residents.dateOfBirth")}</th>
+          <SortHeader sortKey="bed" {...head}>{t("residents.bed")}</SortHeader>
+          <SortHeader sortKey={sort.key === "last" ? "last" : "first"} {...head}>{t("residents.name")}</SortHeader>
+          <SortHeader sortKey="pass" {...head}>{t("residents.passId")}</SortHeader>
+          <SortHeader sortKey="dob" {...head}>{t("residents.dateOfBirth")}</SortHeader>
           {houseName && <th>{t("residents.lodge")}</th>}
-          <th>{t("residents.residentSince")}</th>
+          <SortHeader sortKey="since" {...head}>{t("residents.residentSince")}</SortHeader>
           <th>{t("residents.warningsCol")}</th>
           <th><span className="sr-only">{t("app.actions")}</span></th>
         </tr>
       </thead>
       <tbody>
         {rows.map((b, i) => (
-          <tr key={b.bed_id} className={`clickable${i > 0 && rows[i - 1].room_id !== b.room_id ? " new-room" : ""}`} onClick={() => onOpen(b.resident_id)}>
+          <tr key={b.bed_id} className={`clickable${sort.key === "bed" && i > 0 && rows[i - 1].room_id !== b.room_id ? " new-room" : ""}`} onClick={() => onOpen(b.resident_id)}>
             <td className="room-cell"><span title={roomLabel(t, b.room_kind, b.room_code)}>{b.bed_label}</span></td>
             <td className="cell-main">
-              <Link to={`/residents/${b.resident_id}`} data-resident={b.resident_id} onClick={(e) => { if (e.metaKey || e.ctrlKey) e.stopPropagation(); else e.preventDefault(); }}>{residentName(b)}</Link>
+              <Link to={`/residents/${b.resident_id}`} data-resident={b.resident_id} onClick={(e) => { if (e.metaKey || e.ctrlKey) e.stopPropagation(); else e.preventDefault(); }}>{sort.key === "last" ? surnameFirst(b) : residentName(b)}</Link>
               {b.stay_status === "out_pending" && <span className="tag">{t("residents.stayOutPending")}</span>}
             </td>
             <td className="mono">{b.pass_id || "—"}</td>

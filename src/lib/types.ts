@@ -78,6 +78,10 @@ export function staffName(s: Pick<Staff, "display_name" | "full_name"> | null | 
   return s ? s.display_name || s.full_name : "";
 }
 
+/** "Byrne, Zoe": para listas em ordem de sobrenome. */
+export function surnameFirst(r: { first_name: string | null; last_name: string | null }): string {
+  return [r.last_name, r.first_name].filter(Boolean).join(", ");
+}
 export function residentName(r: { first_name: string | null; last_name: string | null }): string {
   return [r.first_name, r.last_name].filter(Boolean).join(" ");
 }
