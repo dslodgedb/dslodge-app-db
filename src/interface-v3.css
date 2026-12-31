@@ -1,5 +1,32 @@
 /* Interface v3: última camada. Regra nova mora aqui; a antiga do mesmo componente sai do arquivo de origem. */
 
+/* Cores das prévias aprovadas. A cor da casa (--hc) vem de theme.css e não muda. */
+:root { --focus-ring:0 0 0 2px var(--bg),0 0 0 4px var(--hc);--shadow-float:0 6px 20px rgb(0 0 0 / 12%) }
+:root[data-theme="light"][data-house] {
+  --bg:#f5f7fb;--paper:#f5f7fb;--surface:#ffffff;--surface-2:#eceff5;--chrome:#f6f8fc;--house-soft:#eceff5;
+  --ink:#182230;--ink-2:#475467;--ink-3:#596580;--line:#e4e7ec;--line-strong:#d0d5dd;--line-control:#7d8899;--chrome-line:#e4e7ec;
+  --m-person-bg:#ffedd5;--m-person-ink:#9a3412;--m-place-bg:#dbeafe;--m-place-ink:#1e40af;--m-report-bg:#f3e8ff;--m-report-ink:#6b21a8 }
+:root[data-theme="dark"][data-house] {
+  --bg:#0b121e;--paper:#0b121e;--surface:#151f29;--surface-2:#22303e;--chrome:#111823;--house-soft:#22303e;
+  --ink:#f1f5f9;--ink-2:#c9d2de;--ink-3:#9fabbc;--line:#263342;--line-strong:#344155;--line-control:#6b7a90;--chrome-line:#263342;
+  --m-person-bg:#432811;--m-person-ink:#fed7aa;--m-place-bg:#172f52;--m-place-ink:#bfdbfe;--m-report-bg:#382051;--m-report-ink:#e9d5ff }
+:root[data-theme][data-house] { --sh-1:0 0 0 0 transparent;--sh-2:0 0 0 0 transparent;--sh-3:var(--shadow-float) } /* sombra só no que flutua */
+
+/* Escala: título 26/32, corpo 14/20, rótulo 13/18. */
+body { font-size:.875rem;line-height:1.25rem }
+h1 { font-size:1.625rem!important;line-height:2rem!important;font-weight:600!important;letter-spacing:-.4px!important }
+@media (max-width:719px) { h1 { font-size:1.375rem!important;line-height:1.75rem!important } }
+
+/* Topo e menu: 96% opacos; opacos por inteiro onde o desfoque não existe. */
+:root[data-theme] :is(.sidebar,.topbar) { -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { :root[data-theme] :is(.sidebar,.topbar) { background:var(--chrome)!important } }
+:root[data-theme] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc) 10%,transparent)!important;box-shadow:none!important }
+:root[data-theme="light"] .sidebar .nav-item.active,:root[data-theme="light"] .sidebar .nav-item.active :is(svg,.nav-label) { color:var(--hc)!important }
+
+/* Diálogo: 480 px; no celular mantém margem de 16 px dos lados. Os .dialog-wide ficam como estão. */
+.dialog:not(.dialog-wide) { width:min(480px,calc(100vw - 32px)) }
+@media (max-width:719px) { .dialog:not(.dialog-wide) { margin:auto auto calc(16px + env(safe-area-inset-bottom)) } :root[data-theme] .dialog:not(.dialog-wide) { border-radius:14px!important } }
+
 /* Check-In List: a lista rola dentro do quadro e o rodapé tem espaço próprio, então nunca cobre um residente. */
 .sheet-frame {
   --sheet-top: 68px; --sheet-bottom: calc(72px + env(safe-area-inset-bottom));

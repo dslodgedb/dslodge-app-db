@@ -19,7 +19,7 @@ export function initialTheme(): ThemeMode {
 
 export function applyTheme(mode: ThemeMode, remember = false): void {
   document.documentElement.dataset.theme = mode;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#000000" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0b121e" : "#f5f7fb");
   if (remember) {
     try {
       window.localStorage.setItem(KEY, mode);

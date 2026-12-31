@@ -10,23 +10,13 @@
 }
 body { -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-size:.9375rem;letter-spacing:-.003em }
 body,button,input,select,textarea { font-feature-settings:normal }
-h1 { font-size:1.75rem!important;font-weight:700!important;letter-spacing:-.022em!important }
 h2 { font-weight:600;letter-spacing:-.012em }
 .eyebrow { text-transform:none;letter-spacing:0;font-size:.8125rem;font-weight:500;color:var(--ink-3) }
 
-/* ---- cinzas do macOS ---- */
-:root[data-theme="light"], :root[data-theme="light"][data-house], :root[data-theme="light"][data-house="amiens"], :root[data-theme="light"][data-house="connolly"] {
-  --bg:#f2f2f4;--paper:#f2f2f4;--surface:#fff;--surface-2:#f0f0f2;--chrome:#fff;--house-soft:#f0f0f2;
-  --ink:#1d1d1f;--ink-2:#515154;--ink-3:#6e6e73;--line:rgb(0 0 0 / 7%);--line-strong:rgb(0 0 0 / 13%);
-  --sh-1:0 .5px 1px rgb(0 0 0 / 6%),0 0 0 .5px rgb(0 0 0 / 5%);--sh-2:0 3px 10px rgb(0 0 0 / 8%),0 0 0 .5px rgb(0 0 0 / 6%);--sh-3:0 22px 60px -8px rgb(0 0 0 / 28%),0 0 0 .5px rgb(0 0 0 / 12%) }
-:root[data-theme="dark"], :root[data-theme="dark"][data-house] {
-  --paper:#1c1c1e;--bg:#1c1c1e;--surface:#2a2a2c;--surface-2:#3a3a3c;--ink:#f5f5f7;--ink-2:#d1d1d6;--ink-3:#9a9aa0;--line:rgb(255 255 255 / 8%);--line-strong:rgb(255 255 255 / 15%) }
-:root[data-theme="dark"], :root[data-theme="dark"] body { background:#1c1c1e }
-
 /* ---- barra de título e menu lateral: material translúcido ---- */
-:root[data-theme="light"] .sidebar { background:rgb(246 246 248 / 74%)!important;border-right:1px solid var(--line) }
-:root[data-theme="light"] .topbar { background:rgb(246 246 248 / 74%)!important;border-bottom:1px solid var(--line)!important }
-:root[data-theme="dark"] .sidebar, :root[data-theme="dark"] .topbar { background:rgb(36 36 38 / 74%)!important;border-bottom:1px solid var(--line)!important }
+:root[data-theme="light"] .sidebar { background:color-mix(in srgb,var(--chrome) 96%,transparent)!important;border-right:1px solid var(--line) }
+:root[data-theme="light"] .topbar { background:color-mix(in srgb,var(--chrome) 96%,transparent)!important;border-bottom:1px solid var(--line)!important }
+:root[data-theme="dark"] .sidebar, :root[data-theme="dark"] .topbar { background:color-mix(in srgb,var(--chrome) 96%,transparent)!important;border-bottom:1px solid var(--line)!important }
 :root[data-theme="dark"] .sidebar { border-right:1px solid var(--line) }
 body::before { height:2px }
 :root[data-theme] .sidebar .nav-item { border-radius:8px!important;min-height:34px;font-size:.9375rem;font-weight:500 }
@@ -40,7 +30,7 @@ body::before { height:2px }
 :root[data-theme] :is(.dash-kpis div,.dash-maint a,.person-stats > div) { border-radius:10px!important }
 :root[data-theme] .today-head { border-radius:var(--r-card)!important }
 :root[data-theme] .dialog { border-radius:var(--r-sheet)!important;box-shadow:var(--sh-3)!important }
-:root[data-theme="dark"] .dialog { background:rgb(44 44 46 / 90%)!important;-webkit-backdrop-filter:saturate(1.8) blur(28px);backdrop-filter:saturate(1.8) blur(28px) }
+:root[data-theme="dark"] .dialog { background:var(--surface)!important }
 .dialog-header h2 { font-size:1.0625rem;font-weight:600;letter-spacing:-.01em }
 .dialog-header { box-shadow:none!important }
 .dialog-footer { border-top:1px solid var(--line);background:transparent }
@@ -61,8 +51,8 @@ body::before { height:2px }
 .icon-btn,.theme-toggle { border-radius:8px!important }
 
 /* ---- campos e foco ---- */
-:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { border-radius:var(--r-ctl);background:var(--surface);box-shadow:0 0 0 .5px var(--line-strong),inset 0 .5px 1px rgb(0 0 0 / 6%)!important }
-:root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { background:#1c1c1e }
+:root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { border-radius:var(--r-ctl);background:var(--surface);box-shadow:0 0 0 1px var(--line-control)!important }
+:root[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { background:var(--bg) }
 :root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea):focus { background:var(--surface);box-shadow:0 0 0 1px var(--hc),var(--mac-focus)!important }
 :root[data-theme] :is(button,a,[role="tab"],[role="option"]):focus-visible { outline:none!important;box-shadow:var(--mac-focus)!important }
 input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
@@ -70,7 +60,7 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 /* ---- abas = controle segmentado do macOS ---- */
 :root[data-theme] :is(.tabs,.segmented,.house-toggle,.period-filter) { border-radius:9px;padding:2px;background:rgb(120 120 128 / 14%) }
 :root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { border-radius:7px!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
-:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:#636366!important }
+:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:#3b4c5f!important }
 :root[data-theme] .tab { border-radius:7px;font-weight:500 }
 :root[data-theme] :is(.period-filter > button.selected,.segmented button.selected) { border-radius:7px!important }
 :root[data-theme] button.chip { border-radius:8px }
@@ -183,9 +173,9 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 /* ---- avisos (toast) como notificação do macOS: vidro, cantos 14, ícone à esquerda ---- */
 .toasts { bottom:calc(84px + env(safe-area-inset-bottom)) }
 @media (min-width:720px) { .toasts { left:auto;right:1.25rem;top:4rem;bottom:auto;transform:none;justify-items:end } }
-:root[data-theme] .toast { border-radius:14px;background:rgb(246 246 248 / 82%)!important;color:var(--ink)!important;-webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px);
+:root[data-theme] .toast { border-radius:14px;background:var(--surface)!important;color:var(--ink)!important;-webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px);
   box-shadow:0 8px 30px rgb(0 0 0 / 18%),0 0 0 .5px rgb(0 0 0 / 12%)!important;padding:.75rem 1rem;font-weight:500 }
-:root[data-theme="dark"] .toast { background:rgb(58 58 60 / 82%)!important }
+:root[data-theme="dark"] .toast { background:var(--surface-2)!important }
 :root[data-theme] .toast-error { background:rgb(255 235 233 / 90%)!important;color:#b42318!important }
 :root[data-theme="dark"] .toast-error { background:rgb(90 30 28 / 90%)!important;color:#ffb4ac!important }
 .toast-icon,.toast-success .toast-icon { color:#fff }
@@ -194,8 +184,8 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 
 /* ---- teclas, dicas e popovers ---- */
 kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1px 1px rgb(0 0 0 / 10%);background:var(--surface);font-family:var(--font-ui) }
-.user-menu-pop { border-radius:12px;background:rgb(250 250 252 / 86%) }
-:root[data-theme="dark"] .user-menu-pop { background:rgb(44 44 46 / 88%) }
+.user-menu-pop { border-radius:12px;background:var(--surface) }
+:root[data-theme="dark"] .user-menu-pop { background:var(--surface) }
 .user-menu-pop,.period-pop { -webkit-backdrop-filter:saturate(1.8) blur(24px);backdrop-filter:saturate(1.8) blur(24px) }
 
 /* ---- sheets: título centralizado, botão padrão à direita, ação de fechar discreta ---- */
@@ -214,7 +204,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme="dark"] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 30%,transparent)!important;color:var(--hc-vivid,var(--hc))!important;box-shadow:inset 0 .5px 0 rgb(255 255 255 / 10%)!important }
 :root[data-theme="dark"] .sidebar .nav-item.active svg { color:var(--hc-vivid,var(--hc))!important }
 :root[data-theme="dark"] .sidebar .nav-item.active .nav-badge { background:rgb(255 255 255 / 16%);color:inherit }
-:root[data-theme="dark"] :is(button.primary,a.button-link.primary) { color:#1c1c1e!important }
+:root[data-theme="dark"] :is(button.primary,a.button-link.primary) { color:var(--on-hc)!important }
 :root[data-theme="dark"] .today-head button.primary { color:var(--hc)!important }
 
 /* =====================  macOS · sistema único de botões  =====================
@@ -231,7 +221,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme] .tabs-sm .tab { min-height:var(--ctl-h-sm) }
 :root[data-theme] .period-filter > button { padding:0 .75rem }
 :root[data-theme] :is(.segmented button.selected,.period-filter > button.selected) { background:var(--surface)!important;background-image:none!important;color:var(--ink)!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
-:root[data-theme="dark"] :is(.segmented button.selected,.period-filter > button.selected) { background:#636366!important }
+:root[data-theme="dark"] :is(.segmented button.selected,.period-filter > button.selected) { background:#3b4c5f!important }
 
 /* botões de ação, filtros e pessoas */
 :root[data-theme] :is(.topbar-right button.link-button,.person-chip,.filter-chip,.filter-search,button.chip,.chip,.post-chip,.round-chip,.house-option) { border-radius:8px!important }
@@ -335,11 +325,9 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .hours-total td { font-weight:700 }
 
 /* Acessibilidade (WCAG 2.2 AA): contraste de texto e links que não dependem só da cor */
-:root,:root[data-theme="light"],:root[data-theme="light"][data-house] { --ink-3:#64646a }
-:root[data-theme="dark"],:root[data-theme="dark"][data-house] { --ink-3:#adadb3 }
 .nav-group.is-open > .nav-group-toggle .nav-badge { opacity:1 }
 :root[data-theme="light"] .avatar { color:color-mix(in srgb,var(--hc) 85%,#000)!important }
-:root[data-theme="dark"] .house-toggle-thumb { background:#3a3a3c!important }
+:root[data-theme="dark"] .house-toggle-thumb { background:#3b4c5f!important }
 :root[data-theme="dark"] :is(.sidebar .nav-item.active,.sidebar .nav-item.active .nav-label,.topbar-house) { color:color-mix(in srgb,var(--hc-vivid,var(--hc)) 55%,#fff)!important }
 :is(.notice,.hint) a { text-decoration:underline;text-underline-offset:2px }
 
