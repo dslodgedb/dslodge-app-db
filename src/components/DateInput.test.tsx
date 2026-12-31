@@ -80,6 +80,39 @@ it("a number pad is enough: the slashes are added, and deleting one is allowed",
   expect(field().value).toBe("04/05/2026");
   expect(seen.mock.calls.map((c) => c[0])).toEqual(["2026-05-04", "", "2026-05-04"]); // nada pela metade
 });
+it("typing a new day over the old one never passes through a wrong date", () => {
+  seen.mockClear();
+  render(<DayForm start="2026-05-04" />);
+  type(field(), "1/05/2026"); // "04" selecionado, tecla 1
+  expect(field().value).toBe("1/05/2026");
+  type(field(), "14/05/2026");
+  expect(field().value).toBe("14/05/2026");
+  type(field(), "14/1/2026");
+  expect(field().value).toBe("14/1/2026");
+  type(field(), "14/12/2026");
+  expect(seen.mock.calls.map((c) => c[0]).filter(Boolean)).toEqual(["2026-05-14", "2026-12-14"]);
+});
+it("a short date is completed on leaving the field or on Enter, and never saved half read", () => {
+  render(<DayForm />);
+  type(field(), "4/5/2026");
+  expect(kept()).toBe("");
+  expect(field().validationMessage).toBe("Use DD/MM/YYYY");
+  fireEvent.blur(field());
+  expect([field().value, kept(), field().validationMessage]).toEqual(["04/05/2026", "2026-05-04", ""]);
+  expect(screen.queryByRole("alert")).toBeNull();
+  type(field(), "6/5/2026");
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect([field().value, kept()]).toEqual(["06/05/2026", "2026-05-06"]);
+});
+it("typing a new hour over the old one never passes through a wrong hour", () => {
+  const out = vi.fn();
+  const Hour = () => { const [v, setV] = useState("19:00"); return <I18nProvider><label>Start<TimeInput value={v} onChange={(x) => { out(x); setV(x); }} /></label></I18nProvider>; };
+  render(<Hour />);
+  type(field("Start"), "0:00");
+  expect(field("Start").value).toBe("0:00");
+  type(field("Start"), "07:00");
+  expect(out.mock.calls.map((c) => c[0]).filter(Boolean)).toEqual(["07:00"]);
+});
 it("a value cleared by the screen empties the field", () => {
   render(<DayForm start="2026-05-04" />);
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));

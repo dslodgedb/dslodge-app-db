@@ -22,7 +22,7 @@ export function DateInput({ value, onChange, min, max, required, id, disabled, a
   return (
     <span className="date-input">
       <input {...field} id={id} aria-label={label} aria-describedby={error ? errorId : undefined} placeholder="DD/MM/YYYY" maxLength={10} required={required} disabled={disabled} autoFocus={autoFocus}
-        onKeyDown={(e) => { if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); open(); } }} />
+        onKeyDown={(e) => { field.onKeyDown(e); if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); open(); } }} />
       {/* Fora da leitura de tela e do Tab: a data se digita; com o teclado, Alt + seta para baixo abre o calendário. */}
       <button type="button" className="date-open" tabIndex={-1} aria-hidden="true" title={t("app.openCalendar")} disabled={disabled} onClick={open}><CalendarDays size={16} /></button>
       <input ref={native} className="date-native" type="date" tabIndex={-1} aria-hidden="true" value={value} min={min} max={max} disabled={disabled} onChange={(e) => pick(e.target.value)} />
