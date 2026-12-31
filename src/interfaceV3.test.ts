@@ -22,6 +22,10 @@ describe("interface v3", () => {
     expect(rule(":root[data-theme] .sheet-frame .sheet-table-wrap:focus-visible")).toMatch(/outline-offset:\s*-3px !important/);
   });
 
+  it("in the Check-In List the header sticks to its own frame, not over the first resident", () => {
+    expect(all).toMatch(/:is\([^)]*\.sheet-table-wrap[^)]*\) \.table thead th \{\s*top:\s*0/);
+  });
+
   const final = (theme: string, house: string) => {
     const sels = [":root", `:root[data-theme="${theme}"]`, `:root[data-theme="${theme}"][data-house]`, `:root[data-theme="${theme}"][data-house="${house}"]`];
     const out: Record<string, [number, string]> = {};

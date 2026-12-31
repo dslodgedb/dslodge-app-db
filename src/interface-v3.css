@@ -493,7 +493,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 :root { --topbar:60px }
 :root[data-theme] .table { overflow:clip;font-variant-numeric:tabular-nums }
 :root[data-theme] .table thead th { position:sticky;top:var(--topbar);z-index:2 }
-:root[data-theme] :is(.dialog,.table-wrap) .table thead th { top:0 }
+:root[data-theme] :is(.dialog,.table-wrap,.sheet-table-wrap) .table thead th { top:0 }
 @media (min-width:1100px) { .table-scroll { overflow:visible } }
 @media (max-width:1099px) { :root[data-theme] .table-scroll .table thead th { position:static } }
 
