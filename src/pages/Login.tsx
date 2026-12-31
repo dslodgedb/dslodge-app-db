@@ -61,7 +61,7 @@ export function AuthCard({ title, children }: { title: string; children: React.R
         <ThemeToggle />
       </div>
       <div className="auth-card">
-        <img className="auth-logo" src="/logo.png" alt={t("app.name")} width={120} height={89} />
+        <img className="auth-logo" src="/logo.png" alt={t("app.name")} width={72} height={53} />
         <h1>{title}</h1>
         {children}
         <LegalLinks />

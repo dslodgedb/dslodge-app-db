@@ -80,6 +80,8 @@ export function EmailCode() {
           <label>
             {t("auth.code")}
             <input
+              className="code-input"
+              aria-describedby="code-valid"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={10}
@@ -89,6 +91,7 @@ export function EmailCode() {
               autoFocus
             />
           </label>
+          <p className="hint auth-rules" id="code-valid">{t("auth.codeValid")}</p>
           <Notice kind="error">{error}</Notice>
           <button type="submit" className="primary" disabled={busy || code.trim().length < 6}>
             {t("auth.mfaVerify")}
