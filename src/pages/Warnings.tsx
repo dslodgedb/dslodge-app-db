@@ -121,7 +121,7 @@ export function Warnings() {
       ) : shown.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("warnings.empty")}</p></div>
       ) : (
-        <table className="table warnings-table">
+        <div className="table-scroll"><table className="table warnings-table">
           <thead>
             <tr><th>{t("sheet.resident")}</th><th>{t("warnings.type")}</th><th>{t("warnings.note")}</th><th>{t("warnings.code")}</th><th>{t("warnings.recordedAt")}</th><th /></tr>
           </thead>
@@ -154,7 +154,7 @@ export function Warnings() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       {recording && (

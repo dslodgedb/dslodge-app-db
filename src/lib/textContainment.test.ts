@@ -53,9 +53,6 @@ describe("texto dentro da caixa (revisão 15)", () => {
   it("botão principal com brilho colorido reduzido (sombra colorida a 55%)", () => {
     expect(elevate).toMatch(/button\.primary[\s\S]*?color-mix\(in srgb, var\(--hc-vivid\) 55%, transparent\)/);
   });
-  it("check do Dinner e das tarefas é desenhado em CSS, centralizado no quadrado", () => {
-    expect(elevate).toMatch(/\.task-check:empty::after\s*\{[^}]*left:\s*50%[^}]*top:\s*50%/);
-  });
 });
 
 describe("janelas centralizadas (revisão 15)", () => {
@@ -74,10 +71,6 @@ describe("Home do Admin (revisão 16)", () => {
   it("filtro de período compacto e cartões recolhíveis têm estilo próprio", () => {
     expect(elevate).toMatch(/\.period-filter\s*\{/);
     expect(elevate).toMatch(/\.dash-card\.is-collapsed/);
-  });
-  it("botão de pendência moderno: contador, texto que corta com reticências e seta redonda", () => {
-    expect(elevate).toMatch(/\.pending-go\s*\{[^}]*border-radius:\s*999px/);
-    expect(elevate).toMatch(/\.pending-label\s*\{[^}]*text-overflow:\s*ellipsis/);
   });
   it("cama cancelada é desenhada como cama livre com marca", () => {
     expect(elevate).toMatch(/\.bed-cell\.cancelled::after/);

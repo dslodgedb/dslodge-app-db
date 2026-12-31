@@ -42,7 +42,7 @@ body::before { height:2px }
 :root[data-theme] :is(button,a.button-link):not(.tab):not(.chip):not(.nav-item):not(.icon-btn):not(.theme-toggle):not(.user-menu-btn) { border-radius:var(--r-ctl)!important }
 :root[data-theme] :is(button:not([class]),button.small,button.filter-more,a.button-link:not(.primary),button.danger-outline,button.ghost,.topbar-right button.link-button) {
   box-shadow:0 .5px 1px rgb(0 0 0 / 10%),0 0 0 .5px var(--line-strong)!important;font-weight:500 }
-:root[data-theme="dark"] :is(button:not([class]),button.small,button.filter-more,a.button-link:not(.primary),button.ghost) { background-color:var(--surface-2)!important;box-shadow:0 0 0 .5px var(--line-strong)!important }
+:root[data-theme="dark"] :is(button:not([class]),button.small:not(.primary),button.filter-more,a.button-link:not(.primary),button.ghost) { background-color:var(--surface-2)!important;box-shadow:0 0 0 .5px var(--line-strong)!important }
 :root[data-theme] :is(button.primary,a.button-link.primary) {font-weight:550 }
 :root[data-theme] :is(button.primary,a.button-link.primary):hover:not(:disabled) { filter:brightness(1.06) }
 :root[data-theme] :is(button,a.button-link):active:not(:disabled) { transform:scale(.985)!important;filter:brightness(.96) }
@@ -140,7 +140,7 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 /* ---- caixas de seleção, botões de opção e pop-ups ao estilo do sistema ---- */
 :root[data-theme] input[type="checkbox"]:not([role="switch"]),:root[data-theme] input[type="radio"] { appearance:none;-webkit-appearance:none;width:18px;height:18px;min-height:18px;flex:none;margin:0;cursor:pointer;
   background:var(--surface)!important;box-shadow:0 0 0 .5px var(--line-strong),inset 0 .5px 1px rgb(0 0 0 / 8%)!important;display:inline-grid;place-items:center;transition:background-color 120ms,box-shadow 120ms }
-:root[data-theme] input[type="checkbox"]:not([role="switch"]) { border-radius:5px!important }
+:root[data-theme] input[type="checkbox"]:not([role="switch"]) { width:18px;min-width:18px;height:18px;padding:0;border-radius:5px!important }
 :root[data-theme] input[type="radio"] { border-radius:999px!important }
 :root[data-theme] input[type="checkbox"]:not([role="switch"]):checked,:root[data-theme] input[type="radio"]:checked { background:var(--hc)!important;box-shadow:0 .5px 1px rgb(0 0 0 / 25%)!important }
 :root[data-theme] input[type="checkbox"]:not([role="switch"]):checked::after { content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg) }
@@ -349,7 +349,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 
 /* celular estreito (360–399px): a barra do topo do Admin e a Home não passam da largura da tela */
 @media (max-width:719px) {
-  :root[data-theme] :is(.bento,.alert-columns,.pending-list) { grid-template-columns:minmax(0,1fr) }
+  :root[data-theme] :is(.bento,.alert-columns) { grid-template-columns:minmax(0,1fr) }
   :root[data-theme] .dash { grid-template-columns:minmax(0,1fr) }
   :root[data-theme] .dash-houses { grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)) }
   :root[data-theme] .dash-charts { grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)) }

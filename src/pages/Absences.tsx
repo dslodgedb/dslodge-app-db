@@ -90,7 +90,7 @@ export function Absences() {
 
       {bedsError && !failed ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
       {failed ? <LoadFailed onRetry={() => Promise.all([load(), bedsError ? reloadBeds() : null])} /> : loading ? <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div> : (
-      <table className="table">
+      <div className="table-scroll"><table className="table">
         <thead>
           <tr>
             <th>{t("sheet.resident")}</th>
@@ -134,7 +134,7 @@ export function Absences() {
             <tr><td colSpan={6} className="muted">{t("absences.empty")}</td></tr>
           )}
         </tbody>
-      </table>
+      </table></div>
       )}
 
       {registering && (

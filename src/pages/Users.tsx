@@ -113,7 +113,7 @@ export function Users() {
         </Notice>
       )}
 
-      {failed ? <LoadFailed onRetry={() => load()} /> : <table className="table table-stack people-table">
+      {failed ? <LoadFailed onRetry={() => load()} /> : <div className="table-scroll"><table className="table table-stack people-table">
         <thead>
           <tr>
             <th>{t("users.name")}</th>
@@ -151,7 +151,7 @@ export function Users() {
             </tr>
           ))}
         </tbody>
-      </table>}
+      </table></div>}
 
       {creating && (
         <StaffForm

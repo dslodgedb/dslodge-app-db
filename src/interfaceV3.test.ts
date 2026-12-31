@@ -84,6 +84,24 @@ describe("interface v3", () => {
     });
     it("legal pages keep a readable line", () => expect(rule(".legal-page")).toMatch(/max-width:\s*72ch/));
   });
+  describe("tablet, 720 to 1099 px", () => {
+    it("table cells never break a word, a date or a button in two", () => {
+      expect(all).not.toMatch(/\.table td, \.table th \{[^}]*overflow-wrap:\s*anywhere/);
+      expect(all).toMatch(/\.table :is\(td,th\) button \{[^}]*white-space:\s*nowrap/);
+    });
+    it.each(["Absences", "Warnings", "Deliveries", "Users"])("%s: a table wider than the screen scrolls in its own frame, never the page", (page) => {
+      expect(readFileSync(`src/pages/${page}.tsx`, "utf8")).toMatch(/<div className="table-scroll"><table className="table/);
+    });
+    it("the small main button keeps the house colour in the dark theme", () => {
+      expect(all).not.toMatch(/:root\[data-theme="dark"\] :is\([^{]*button\.small[,)][^{]*\{[^}]*background-color/);
+    });
+    it("a checkbox is a square in every label", () => {
+      expect(rule(':root[data-theme] input[type="checkbox"]:not([role="switch"])')).toMatch(/width:\s*18px;min-width:\s*18px;height:\s*18px;padding:\s*0/);
+    });
+    it("the six welfare checks share the line, none alone below", () => {
+      expect(rule(".rounds-strip .rounds-list")).toMatch(/repeat\(6,/);
+    });
+  });
   it("no more !important than today, and no rules for the old date fields", () => {
     expect(all.match(/!important/g)!.length).toBeLessThanOrEqual(636);
     expect(all).not.toMatch(/input\[type="(date|time|datetime-local)"\]/);

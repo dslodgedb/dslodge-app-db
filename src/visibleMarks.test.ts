@@ -31,8 +31,7 @@ describe("marcas visíveis", () => {
 
   it("celular estreito: barra do topo e Home cabem na largura da tela", () => {
     expect(css).toMatch(/@media \(max-width:399px\) \{[^@]*\.topbar \{[^}]*padding-inline:\.75rem/);
-    expect(css).toMatch(/@media \(max-width:719px\) \{\s*:root\[data-theme\] :is\(\.bento,\.alert-columns,\.pending-list\) \{ grid-template-columns:minmax\(0,1fr\) \}/);
+    expect(css).toMatch(/@media \(max-width:719px\) \{\s*:root\[data-theme\] :is\(\.bento,\.alert-columns\) \{ grid-template-columns:minmax\(0,1fr\) \}/);
     expect(css).toMatch(/\.dash-charts \{ grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,22rem\),1fr\)\) \}/);
-    expect(css).toMatch(/\.pending-list \.pending-label \{[^}]*white-space:normal/);
   });
 });

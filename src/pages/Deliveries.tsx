@@ -116,7 +116,7 @@ export function Deliveries() {
       ) : rows.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("deliveries.empty")}</p></div>
       ) : (
-        <table className="table table-cards">
+        <div className="table-scroll"><table className="table table-cards">
           <thead>
             <tr>
               <th>{t("deliveries.supplier")}</th>
@@ -149,7 +149,7 @@ export function Deliveries() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {correcting && (
         <CorrectDialog
