@@ -659,7 +659,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 
 @media (min-width:720px) { .table .when { width:152px;white-space:nowrap } }
 @media (min-width:1100px) { .warnings-table th:nth-child(1) { width:168px } .warnings-table th:nth-child(2) { width:128px } .warnings-table th:nth-child(4) { width:208px } .warnings-table th:nth-child(5) { width:160px } .warnings-table th:nth-child(6) { width:216px } .warnings-table td:last-child button { white-space:nowrap } }
-.table td > .tag:first-child { margin-left:0 }
+.warnings-table td > .tag:first-child { margin-left:0 }
 .warning-code small { display:block;line-height:1.125rem }
 :root[data-theme] .warning-code button.tag { margin-top:4px;white-space:normal;text-align:left }
 
@@ -682,3 +682,58 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   :root[data-theme] .continuity-table > tbody > tr > td.roll { grid-column:3;grid-row:2;width:auto }
   :root[data-theme] .continuity-table > tbody > tr:has(.cont-room:empty) > td.roll { grid-row:1 }
 }
+
+/* ---- Entrega 4: serviços, relatórios e ajustes ---- */
+:root[data-theme] .temp-tile .big-number { font-size:1.5rem;line-height:1.875rem;font-weight:600 }
+.temp-facts { margin:0;font-size:.8125rem;line-height:1.125rem;color:var(--ink-2) }
+.fridge-alert { display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 16px;padding:8px 16px;border:1px solid var(--danger);border-radius:12px;background:var(--danger-soft);color:var(--ink);font-size:.875rem;line-height:1.25rem }
+.fridge-alert svg { flex:none;color:var(--danger) }
+
+.dinner-totals { min-height:48px;align-items:center;gap:8px 32px;margin:0 0 16px }
+:root[data-theme] .dinner-totals .big-number { font-size:1.5rem;line-height:1.875rem }
+:root[data-theme] .took-btn { min-height:44px }
+:root[data-theme] .dinner-list .task-item:not(.no-check) { grid-template-columns:56px minmax(0,1fr) auto;align-items:center }
+
+.machine { border-radius:12px;gap:4px }
+:root[data-theme] .machine-code { font-family:inherit;font-size:1rem;line-height:1.375rem;font-weight:600 }
+.machine button { margin-top:12px;min-height:40px }
+
+.price-chart { display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin-bottom:16px }
+.price-chart svg { width:100%;height:220px;overflow:visible }
+.price-chart .grid { stroke:var(--line);fill:none;vector-effect:non-scaling-stroke }
+.price-chart polyline { fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke }
+.price-chart .dot { stroke:var(--accent);stroke-width:8;stroke-linecap:round;vector-effect:non-scaling-stroke }
+.chart-scale { display:flex;flex-direction:column;justify-content:space-between }
+.chart-days { grid-column:2;display:flex;justify-content:space-between }
+.chart-scale,.chart-days { font-size:.8125rem;line-height:1.125rem;color:var(--ink-2);font-variant-numeric:tabular-nums }
+
+.report-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,288px),1fr)) }
+:root[data-theme] .report-metric dd,:root[data-theme] .report-metric dd .metric-link { font-family:inherit;font-size:1.375rem;line-height:1.75rem;font-weight:600;font-variant-numeric:tabular-nums }
+.report-range { font-size:.875rem;line-height:1.25rem;font-weight:500 }
+
+.state-cell { min-width:120px }
+.action-apart { display:inline-flex;margin-left:24px }
+
+.settings-grid { gap:24px }
+.settings-list { max-width:720px }
+.settings-group .switch-row { min-height:56px;padding:0 }
+.settings-list + .settings-list { margin-top:24px }
+.tag-admin-list li > .tag { font-size:.75rem;line-height:1rem;justify-self:start }
+.system-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)) }
+.system-section { max-width:680px }
+.unit-field { display:flex;align-items:center;gap:8px;font-weight:400 }
+.unit-field input { width:120px }
+@media (min-width:720px) { .tag-admin-list li { grid-template-columns:minmax(9rem,1fr) 104px 184px auto } }
+@media (max-width:719px) {
+  .action-apart { margin-left:16px }
+  :root[data-theme] .registers button.small,:root[data-theme] .people-table button.small { min-height:44px }
+  :root[data-theme] .machine button { min-height:44px }
+}
+/* Nomes que abrem uma ficha: texto sublinhado ao passar, sem caixa. */
+:root[data-theme] .table .person-link { padding:0;border:0;border-radius:2px;background:transparent!important;box-shadow:none!important;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px }
+:root[data-theme] .table .person-link:hover { text-decoration-color:currentColor }
+:root[data-theme] .report-split { font-family:inherit;font-size:.8125rem;line-height:1.125rem;font-weight:400 }
+:root[data-theme] .settings-group legend { font-family:inherit;font-weight:600 }
+:root[data-theme] .card .section-title { margin-inline:0;padding-inline:0 }
+@media (min-width:720px) { .people-table td.actions { display:table-cell } .people-table td.actions > * { margin-block:2px } .people-table td.actions > button + button { margin-left:8px } }
+@media (min-width:1100px) { .people-table td.actions { white-space:nowrap;width:1% } }
