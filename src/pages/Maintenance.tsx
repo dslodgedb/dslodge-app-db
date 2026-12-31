@@ -89,6 +89,9 @@ export function Maintenance() {
     .filter((x) => !fv.priority || x.priority === fv.priority)
     .filter((x) => fv.overdue !== "1" || x.overdue)
     .filter((x) => (!fv.from || x.created_at.slice(0, 10) >= fv.from) && (!fv.to || x.created_at.slice(0, 10) <= fv.to));
+  // Vencidas, depois urgentes, depois o prazo mais próximo; as resolvidas seguem a ordem do banco.
+  const rank = { urgent: 0, normal: 1, low: 2 };
+  if (tab === "open") list.sort((a, b) => Number(b.overdue) - Number(a.overdue) || rank[a.priority] - rank[b.priority] || a.deadline_at.localeCompare(b.deadline_at));
 
   return (
     <section className="page">
@@ -121,19 +124,16 @@ export function Maintenance() {
         <ul className="ticket-list">
           {list.map((x) => (
             <li key={x.id}>
-              <button type="button" className={`ticket prio-${x.priority}${x.overdue ? " is-overdue" : ""}`} onClick={() => setSelected(x)}>
+              <div className={`ticket prio-${x.priority}${x.overdue ? " is-overdue" : ""}`}>
                 <span className="ticket-prio">{t(PRIORITY_LABEL[x.priority])}</span>
-                <span className="ticket-main">
-                  <strong>{x.location}</strong>
-                  <span className="muted">{x.description}</span>
+                <button type="button" className="ticket-open" onClick={() => setSelected(x)}><strong>{x.location}</strong></button>
+                <TicketText text={x.description} />
+                <span className="ticket-state">
+                  {x.overdue && <span className="tag tag-danger">{t("maintenance.overdue")}</span>}
+                  <span className={`tag${x.status === "resolved" ? " tag-ok" : ""}`}>{t(STATUS_LABEL[x.status])}</span>
                 </span>
-                <span className="ticket-side">
-                  <span className={`tag${x.overdue ? " tag-danger" : x.status === "resolved" ? " tag-ok" : ""}`}>
-                    {x.overdue ? t("maintenance.overdue") : t(STATUS_LABEL[x.status])}
-                  </span>
-                  <small className="muted">{t("maintenance.deadline")}: {formatDateTime(x.deadline_at, locale)}</small>
-                </span>
-              </button>
+                <span className="ticket-deadline"><small className="muted">{t("maintenance.deadline")}</small> {formatDateTime(x.deadline_at, locale)}</span>
+              </div>
             </li>
           ))}
         </ul>
@@ -162,6 +162,28 @@ export function Maintenance() {
         />
       )}
     </section>
+  );
+}
+
+/** Duas linhas; "Show more" só quando o texto não coube. */
+function TicketText({ text }: { text: string }) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [text, open]);
+  return (
+    <div className="ticket-desc">
+      <p ref={ref} className={`ticket-text${open ? " is-open" : ""}`}>{text}</p>
+      {(cut || open) && <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen(!open)}>{t(open ? "app.showLess" : "app.showMore")}</button>}
+    </div>
   );
 }
 

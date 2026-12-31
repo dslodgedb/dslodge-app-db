@@ -124,3 +124,14 @@ describe("tabelas em tablet (Food Delivery)", () => {
     expect(m![1]).toMatch(/\.row-actions\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });
+
+describe("tabelas de gestão (interface v3)", () => {
+  const v3 = readFileSync("src/interface-v3.css", "utf8");
+  it("o cabeçalho fica à vista ao rolar: nada em volta da tabela o prende", () => {
+    expect(v3).toMatch(/:root\[data-theme\] \.table \{[^}]*overflow:clip/);
+    expect(v3).toMatch(/\.table thead th \{[^}]*position:sticky;top:var\(--topbar\)/);
+  });
+  it("números de tabela têm largura fixa", () => {
+    expect(v3).toMatch(/\.table \{[^}]*font-variant-numeric:tabular-nums/);
+  });
+});
