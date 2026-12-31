@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("src/elevate.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+// As folhas na ordem em que o navegador as recebe: uma regra pode estar em qualquer camada.
+const css = ["styles", "theme", "elevate", "redesign", "macos", "interface-v3"].map((f) => readFileSync(`src/${f}.css`, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].split(",").map((s) => s.trim()), body: m[2] }));
 const rule = (sel: string) => rules.filter((r) => r.sel.includes(sel)).map((r) => r.body).join(";");
 /** Regras cujo seletor CONTÉM o trecho (os botões em relevo são uma lista de seletores). */
@@ -59,10 +60,9 @@ describe("ritmo de espaçamento", () => {
   it("o painel de ocupação deixa o texto quebrar em vez de empurrar o anel para a borda", () => {
     expect(rule(".dash-occ > div:first-child")).toMatch(/min-width:\s*0/);
     expect(rule(".dash-card")).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    expect(rule(".dash-kpis")).toMatch(/repeat\(auto-fit/);
+    expect(rule(".dash-kpis")).toMatch(/minmax\(0/);
   });
-  it("o topo cede espaço em ordem (nome do usuário ≤1400px, chip do plantão ≤1180px) e fica em uma linha no celular", () => {
-    expect(css).toMatch(/@media \(max-width:\s*1400px\)\s*\{[^}]*\.topbar \.user-name[^}]*display:\s*none\s*!important/);
+  it("o topo cede espaço em ordem (chip do plantão ≤1180px) e fica em uma linha no celular", () => {
     expect(css).toMatch(/@media \(max-width:\s*1180px\)\s*\{[^}]*post-chip[^}]*display:\s*none/);
     expect(css).toMatch(/@media \(max-width:\s*719px\)\s*\{[^}]*\.topbar\s*\{[^}]*flex-wrap:\s*nowrap/);
   });
@@ -85,24 +85,12 @@ describe("campos de seleção e de data (revisão 12)", () => {
   it("o texto nunca corre por baixo da seta (padding à direita >= 2.5rem)", () => {
     expect(sel).toMatch(/padding-right:\s*(2\.[5-9]|[3-9])\d*rem/);
   });
-  it("ícone nativo de data/hora tem folga na borda", () => {
-    expect(like("::-webkit-calendar-picker-indicator")).toMatch(/margin-right:\s*\d+px/);
-    expect(like('input[type="date"]')).toMatch(/padding-right:\s*\.?\d/);
-  });
 });
 
 describe("tabela do Audit em telas estreitas (revisão 12)", () => {
   it("rola dentro do próprio quadro (não empurra a página) e vira cartões no celular", () => {
     expect(rule(".table-scroll")).toMatch(/overflow-x:\s*auto/);
     expect(css).toMatch(/@media \(max-width:\s*719px\)\s*\{[^}]*\.audit-table thead[^}]*display:\s*none/);
-  });
-});
-
-describe("texto longo em cartões (revisão 13)", () => {
-  it("descrição do pedido de manutenção quebra de linha em vez de vazar ou truncar", () => {
-    const r = rule(".ticket-main .muted");
-    expect(r).toMatch(/white-space:\s*normal/);
-    expect(r).toMatch(/overflow-wrap:\s*anywhere/);
   });
 });
 

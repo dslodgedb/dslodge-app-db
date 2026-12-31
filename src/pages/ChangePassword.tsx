@@ -38,14 +38,14 @@ export function ChangePassword() {
       <form onSubmit={submit} className="form">
         <label>
           {t("auth.newPassword")}
-          <input type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+          <input type="password" autoComplete="new-password" aria-describedby="password-rules" required value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
         </label>
+        <p className="hint auth-rules" id="password-rules">{t("auth.passwordRules")}</p>
         <label>
           {t("auth.repeatPassword")}
           <input type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         </label>
-        <p className="hint">{t("auth.passwordRules")}</p>
-        <Notice kind="error">{error}</Notice>
+        <div className="auth-feedback"><Notice kind="error">{error}</Notice></div>
         <button type="submit" className="primary" disabled={busy}>
           {busy ? t("app.saving") : t("app.save")}
         </button>

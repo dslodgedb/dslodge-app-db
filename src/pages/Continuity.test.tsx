@@ -66,6 +66,6 @@ describe("folha de continuidade", () => {
     cleanup();
     window.localStorage.clear();
     render(<I18nProvider><ContinuityOffline /></I18nProvider>);
-    expect(screen.getByText(/No copy saved on this device yet/)).toBeTruthy();
+    expect(screen.getByText(/This device has no saved copy/)).toBeTruthy();
   });
 });

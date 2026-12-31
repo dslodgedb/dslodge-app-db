@@ -1,4 +1,5 @@
 import { LoadFailed } from "@/components/LoadFailed";
+import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -19,12 +20,18 @@ import { ReportCodeDialog } from "@/components/ReportCodeDialog";
 import { useToast } from "@/components/Toast";
 
 type FridgeRow = { id: string; lodge_id: string; name: string; sort_order: number };
-type Reading = { corrected_at?: string | null; id: string; fridge_id: string; temperature: string; range_min: string; range_max: string; out_of_range: boolean; note: string | null; recorded_by: string; recorded_at: string };
+type Reading = { corrected_at?: string | null; id: string; fridge_id: string; temperature: string; range_min: string; range_max: string; out_of_range: boolean; note: string | null; recorded_by: string; recorded_at: string; alert_status?: "open" | "handled" | null; alert_handled_by?: string | null; alert_handled_at?: string | null };
+
+/** Alerta aberto fica à vista; o que voltou à faixa sem ninguém tratar, por mais um dia a contar da volta. */
+function pendingAlert(readings: Reading[], now: Date): Reading | undefined {
+  return readings.find((r) => r.alert_status === "open")
+    ?? readings.find((r) => r.out_of_range && r.alert_status === "handled" && !r.alert_handled_by && now.getTime() - new Date(r.alert_handled_at ?? r.recorded_at).getTime() < 86_400_000);
+}
 
 /** Fridge / Temperatura (s.8): só a geladeira; fora de 0–5 °C alerta o Manager; salvar conclui a tarefa. */
 export function Fridge() {
   const { t, locale } = useI18n();
-  const { canWriteLodge } = useAuth();
+  const { canWriteLodge, serverOffsetMs } = useAuth();
   const toast = useToast();
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
@@ -47,7 +54,7 @@ export function Fridge() {
     setFailed(false);
     const [{ data: f, error: e1 }, { data, error: e2 }, { data: r, error: e3 }] = await Promise.all([
       supabase.from("fridges").select("id, lodge_id, name, sort_order").eq("lodge_id", lodgeId).eq("active", true).order("sort_order"),
-      supabase.from("fridge_readings").select("id, fridge_id, temperature, range_min, range_max, out_of_range, note, recorded_by, recorded_at, corrected_at").eq("lodge_id", lodgeId).order("recorded_at", { ascending: false }).limit(120),
+      supabase.from("fridge_readings").select("id, fridge_id, temperature, range_min, range_max, out_of_range, note, recorded_by, recorded_at, corrected_at, alert_status, alert_handled_by, alert_handled_at").eq("lodge_id", lodgeId).order("recorded_at", { ascending: false }).limit(120),
       supabase.rpc("param_value", { p_key: "fridge.range_celsius", p_lodge: lodgeId }),
     ]);
     if (!isLatest()) return;
@@ -67,6 +74,7 @@ export function Fridge() {
   const parsed = parseTemperature(value);
   const readings = allReadings?.filter((r) => r.fridge_id === fridgeId) ?? null;
   const last = readings?.[0];
+  const alert = pendingAlert(readings ?? [], new Date(Date.now() + serverOffsetMs));
   const fridge = fridges.find((x) => x.id === fridgeId);
 
   async function submit(e: FormEvent) {
@@ -116,6 +124,12 @@ export function Fridge() {
         />
       )}
 
+      {alert && (
+        <p className="fridge-alert" role="status" aria-label={t("fridge.alert")}>
+          <TriangleAlert size={18} aria-hidden="true" />
+          <span><strong>{fridge?.name}</strong> · {t(alert.alert_status === "open" ? "fridge.alertOpen" : "fridge.alertBack", { temp: Number(alert.temperature).toFixed(1), time: formatDateTime(alert.recorded_at, locale) })}</span>
+        </p>
+      )}
       <div className="bento">
         <article className={`bento-tile span-3 temp-tile${last?.out_of_range ? " is-out" : ""}`}>
           <span className="eyebrow">{fridge?.name} · {t("fridge.last")}</span>
@@ -125,12 +139,11 @@ export function Fridge() {
             <>
               <div className="big-number">{Number(last.temperature).toFixed(1)}<small>°C</small></div>
               <p className={last.out_of_range ? "warn-text" : "ok-text"}>{last.out_of_range ? t("fridge.outOfRange") : t("fridge.inRange")}</p>
-              <p className="muted small-text">{formatDateTime(last.recorded_at, locale)} · {staffName(staffList.find((s) => s.id === last.recorded_by))}</p>
+              <p className="temp-facts">{t("fridge.range", { min: range.min, max: range.max })} · {formatDateTime(last.recorded_at, locale)} · {staffName(staffList.find((s) => s.id === last.recorded_by))}</p>
             </>
           ) : (
-            <p className="muted">{t("fridge.none")}</p>
+            <p className="muted">{t("fridge.none")} {t("fridge.range", { min: range.min, max: range.max })}</p>
           )}
-          <p className="hint">{t("fridge.range", { min: range.min, max: range.max })}</p>
         </article>
 
         {canWriteLodge(lodgeId) && (

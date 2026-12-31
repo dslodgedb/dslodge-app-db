@@ -10,6 +10,7 @@ import { roomLabel } from "@/lib/rooms";
 import { formatCivilDate } from "@/lib/time";
 import { residentName, type BedOccupancy } from "@/lib/types";
 import { groupByRoom, summarise, useOccupancy } from "@/lib/useOccupancy";
+import { Ban, BedDouble, UserRound } from "lucide-react";
 import { AdmitDialog } from "@/components/AdmitDialog";
 import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
@@ -85,10 +86,12 @@ export function BedMap() {
                   : b.bed_status === "out_of_service"
                     ? "oos"
                     : "free";
+                const Icon = state === "occupied" ? UserRound : state === "oos" ? Ban : BedDouble;
                 return (
                   <li key={b.bed_id} {...mark(b.bed_id)}>
                     <button type="button" className={`bed bed-${state === "cancelled" ? "free bed-cancelled" : state}`} onClick={() => open(b)}>
                       <span className="bed-number">{b.bed_label}</span>
+                      <Icon size={16} aria-hidden="true" />
                       <span className="bed-body">
                         {state === "cancelled" ? (
                           <>
@@ -97,6 +100,7 @@ export function BedMap() {
                           </>
                         ) : b.resident_id ? (
                           <>
+                            <span className="sr-only">{t("beds.occupied")}</span>
                             <strong title={residentName(b)}>{residentName(b)}</strong>
                             <small>
                               {b.final_warning && <span className="tag tag-danger fw-tag fw-inline">FW</span>}

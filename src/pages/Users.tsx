@@ -113,7 +113,7 @@ export function Users() {
         </Notice>
       )}
 
-      {failed ? <LoadFailed onRetry={() => load()} /> : <table className="table table-stack">
+      {failed ? <LoadFailed onRetry={() => load()} /> : <div className="table-scroll"><table className="table table-stack people-table">
         <thead>
           <tr>
             <th>{t("users.name")}</th>
@@ -134,24 +134,24 @@ export function Users() {
               <td data-label={t("users.role")}>{t(`users.roles.${s.role}`)}</td>
               <td data-label={t("users.email")}>{s.user_id ? s.email : <span className="muted">{t("users.noLogin")}</span>}</td>
               <td data-label={t("users.homeLodge")}>{s.role === "station" ? lodgeName(s.home_lodge_id) : <span className="muted">{t("users.bothHouses")}</span>}</td>
-              <td data-label={t("users.status")}>{s.active ? t("users.active") : `${t("users.inactive")} ${s.deactivated_at ? formatDate(s.deactivated_at, locale) : ""}`}</td>
+              <td className="state-cell" data-label={t("users.status")}>{s.active ? t("users.active") : `${t("users.inactive")} ${s.deactivated_at ? formatDate(s.deactivated_at, locale) : ""}`}</td>
               <td className="actions">
                 {s.role !== "developer" && s.id !== me?.id && (
                   <>
                     <button className="small" onClick={() => setEditing(s)}>{t("app.edit")}</button>
                     {s.user_id && s.active && <button className="small" onClick={() => void resetPassword(s)}>{t("users.resetPassword")}</button>}
-                    {s.active ? (
+                    <span className="action-apart">{s.active ? (
                       <button className="small danger-outline" onClick={() => setConfirmDeactivate(s)}>{t("users.deactivate")}</button>
                     ) : (
                       <button className="small" onClick={() => void setActive(s, true)}>{t("users.reactivate")}</button>
-                    )}
+                    )}</span>
                   </>
                 )}
               </td>
             </tr>
           ))}
         </tbody>
-      </table>}
+      </table></div>}
 
       {creating && (
         <StaffForm

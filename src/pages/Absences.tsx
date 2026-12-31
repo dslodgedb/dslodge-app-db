@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { errorKey } from "@/lib/errors";
-import { formatDateTime } from "@/lib/time";
+import { formatNamedDate, formatTime } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { DateTimeInput } from "@/components/DateTimeInput";
@@ -69,6 +69,7 @@ export function Absences() {
     void load();
   }, [load]);
 
+  const when = (at: string) => `${formatNamedDate(at)} ${formatTime(at, locale)}`;
   const roomOf = (stayId: string) => {
     const b = beds.find((x) => x.stay_id === stayId);
     return b ? b.bed_label : "";
@@ -89,13 +90,13 @@ export function Absences() {
 
       {bedsError && !failed ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
       {failed ? <LoadFailed onRetry={() => Promise.all([load(), bedsError ? reloadBeds() : null])} /> : loading ? <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div> : (
-      <table className="table">
+      <div className="table-scroll"><table className="table">
         <thead>
           <tr>
             <th>{t("sheet.resident")}</th>
             <th>{t("sheet.room")}</th>
-            <th>{t("absences.startsAt")}</th>
-            <th>{t("absences.expectedReturn")}</th>
+            <th className="when">{t("absences.startsAt")}</th>
+            <th className="when">{t("absences.expectedReturn")}</th>
             <th>{t("residents.filterStatus")}</th>
             <th />
           </tr>
@@ -105,20 +106,20 @@ export function Absences() {
             const state = absenceState(a, now);
             return (
               <tr key={a.id} className={state === "ended" ? "row-inactive" : ""}>
-                <td>
+                <td className="cell-main">
                   <Link to={`/residents/${a.resident_id}`}>{a.residents ? residentName(a.residents) : ""}</Link>
                   {a.notes && <div className="muted small-text">{a.notes}</div>}
                 </td>
-                <td className="room-cell">{roomOf(a.stay_id)}</td>
-                <td>{formatDateTime(a.starts_at, locale)}</td>
-                <td>{formatDateTime(a.expected_return_at, locale)}</td>
-                <td>
+                <td className="room-cell" data-label={t("sheet.room")}>{roomOf(a.stay_id)}</td>
+                <td className="when" data-label={t("absences.startsAt")}>{when(a.starts_at)}</td>
+                <td className="when" data-label={t("absences.expectedReturn")}>{when(a.expected_return_at)}</td>
+                <td data-label={t("residents.filterStatus")}>
                   {state === "overdue" ? (
                     <span className="tag tag-danger">{t("absences.overdue")}</span>
                   ) : state === "active" ? (
                     t("absences.active")
                   ) : (
-                    `${t("absences.returned")} ${formatDateTime(a.ended_at!, locale)}`
+                    `${t("absences.returned")} ${when(a.ended_at!)}`
                   )}
                 </td>
                 <td>
@@ -133,7 +134,7 @@ export function Absences() {
             <tr><td colSpan={6} className="muted">{t("absences.empty")}</td></tr>
           )}
         </tbody>
-      </table>
+      </table></div>
       )}
 
       {registering && (

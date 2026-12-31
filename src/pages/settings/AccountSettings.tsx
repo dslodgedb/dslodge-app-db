@@ -76,7 +76,7 @@ export function AccountSettings() {
   }
 
   return (
-    <div className="settings-grid">
+    <div className="settings-grid account-grid">
       {isManagement && (
       <article className="card">
         <h2 className="section-title">{t("settings.profile")}</h2>
@@ -93,29 +93,6 @@ export function AccountSettings() {
           </label>
           <button type="button" onClick={() => void saveName()}>{t("settings.saveName")}</button>
         </div>
-      </article>
-      )}
-
-      {isManagement && (
-      <article className="card">
-        <h2 className="section-title">{t("settings.password")}</h2>
-        <form className="form" onSubmit={(e) => void changePassword(e)}>
-          <label>
-            {t("settings.currentPassword")}
-            <input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
-          </label>
-          <label>
-            {t("auth.newPassword")}
-            <input type="password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} />
-          </label>
-          <label>
-            {t("auth.repeatPassword")}
-            <input type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
-          </label>
-          <p className="hint">{t("settings.passwordHint")}</p>
-          <Notice kind="error">{error}</Notice>
-          <button type="submit" className="primary" disabled={busy}>{busy ? t("app.saving") : t("settings.changePassword")}</button>
-        </form>
       </article>
       )}
 
@@ -139,6 +116,29 @@ export function AccountSettings() {
           ))}
         </div>
       </article>
+
+      {isManagement && (
+      <article className="card">
+        <h2 className="section-title">{t("settings.password")}</h2>
+        <form className="form" onSubmit={(e) => void changePassword(e)}>
+          <label>
+            {t("settings.currentPassword")}
+            <input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+          </label>
+          <label>
+            {t("auth.newPassword")}
+            <input type="password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} />
+          </label>
+          <label>
+            {t("auth.repeatPassword")}
+            <input type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+          </label>
+          <p className="hint">{t("settings.passwordHint")}</p>
+          <Notice kind="error">{error}</Notice>
+          <button type="submit" className="primary" disabled={busy}>{busy ? t("app.saving") : t("settings.changePassword")}</button>
+        </form>
+      </article>
+      )}
 
       {isManagement && (
       <article className="card">

@@ -113,12 +113,12 @@ describe("Minha conta", () => {
 describe("Sistema (Admin)", () => {
   it("não oferece encerrar a sessão por inatividade", async () => {
     show("/settings?tab=system");
-    await screen.findByLabelText("Fridge maximum (°C)");
+    await screen.findByLabelText(/Fridge maximum/);
     expect(screen.queryByLabelText("Sign out after inactivity (minutes)")).toBeNull();
   });
   it("faixa das geladeiras e horários de Welfare Check (adicionar e remover)", async () => {
     show("/settings?tab=system");
-    const max = (await screen.findByLabelText("Fridge maximum (°C)")) as HTMLInputElement;
+    const max = (await screen.findByLabelText(/Fridge maximum/)) as HTMLInputElement;
     fireEvent.change(max, { target: { value: "6" } });
     fireEvent.click(within(max.closest("section")!).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_system_parameter", { p_key: "fridge.range_celsius", p_value: { min: 0, max: 6 } }));
@@ -132,7 +132,7 @@ describe("Sistema (Admin)", () => {
   it("erro do servidor aparece em linguagem clara", async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { message: "invalid_parameter" } });
     show("/settings?tab=system");
-    const max = (await screen.findByLabelText("Fridge maximum (°C)")) as HTMLInputElement;
+    const max = (await screen.findByLabelText(/Fridge maximum/)) as HTMLInputElement;
     fireEvent.change(max, { target: { value: "99" } });
     fireEvent.click(within(max.closest("section")!).getByRole("button", { name: "Save" }));
     expect(await screen.findByText("That value is not allowed for this setting.")).toBeTruthy();
@@ -164,7 +164,7 @@ describe("Mais configurações (revisão 12)", () => {
   });
   it("Sistema: janela do Welfare Check (minutos) salva junto com os horários; link para o histórico", async () => {
     show("/settings?tab=system");
-    const win = (await screen.findByLabelText("Check-In window (minutes)")) as HTMLInputElement;
+    const win = (await screen.findByLabelText(/Check-In window/)) as HTMLInputElement;
     expect(win.value).toBe("60");
     fireEvent.change(win, { target: { value: "45" } });
     fireEvent.click(within(win.closest("section")!).getByRole("button", { name: "Save" }));

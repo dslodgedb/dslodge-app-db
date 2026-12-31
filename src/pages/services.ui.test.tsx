@@ -158,12 +158,12 @@ describe("Laundry", () => {
     ];
     wrap(<Laundry />);
     const free = (await screen.findByText("A · Wash")).closest("article")!;
-    fireEvent.click(within(free).getByRole("button", { name: "Start" }));
+    fireEvent.click(within(free).getByRole("button", { name: "Start A · Wash" }));
     fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", { name: "Start" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("start_laundry", { p_machine: "m1", p_stay: null }));
     const busy = screen.getByText("A · Dry").closest("article")!;
     expect(within(busy).getByText("Caio Y")).toBeTruthy();
-    fireEvent.click(within(busy).getByRole("button", { name: "Finish" }));
+    fireEvent.click(within(busy).getByRole("button", { name: "Finish A · Dry" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("finish_laundry", { p_use: "u2" }));
   });
 });

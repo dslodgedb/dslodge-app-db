@@ -88,7 +88,7 @@ const PAGES: Case[] = [
   ["Bed map", <BedMap />, /^0 occupied/],
   ["Food Delivery", <Deliveries />, "No deliveries recorded."],
   ["Dinner", <Dinner />, "0"],
-  ["Fridge", <Fridge />, "No reading yet."],
+  ["Fridge", <Fridge />, /No reading yet\./],
   ["Handover", <Handover />, "Nothing recorded for this day."],
   ["Hours", <Hours />, null],
   ["Laundry", <Laundry />, null],

@@ -7,7 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { errorKey } from "@/lib/errors";
-import { operationalDay, shiftOf } from "@/lib/time";
+import { lastSeenTimes, type LastSeen } from "@/lib/seenTimes";
+import { formatTime, operationalDay, shiftOf } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import { AnticipateDialog } from "@/components/AnticipateDialog";
 import { DateTimeInput } from "@/components/DateTimeInput";
@@ -48,7 +49,7 @@ const SOURCE_KEY: Record<string, MessageKey> = {
  * Quem não for visto no dia vira candidato a No Show.
  */
 export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [params] = useSearchParams();
   const { canWriteLodge, serverOffsetMs } = useAuth();
   const now = new Date(Date.now() + serverOffsetMs);
@@ -58,6 +59,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
   const [shift, setShift] = useState<"day" | "night">(() => (params.get("shift") === "night" ? "night" : params.get("shift") === "day" ? "day" : shiftOf(now)));
   const [onlyMissing, setOnlyMissing] = useState(true);
   const [rows, setRows] = useState<SeenRow[]>([]);
+  const [times, setTimes] = useState<Map<string, LastSeen>>(new Map());
   const [recording, setRecording] = useState(false);
   const [anticipate, setAnticipate] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -74,6 +76,8 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
     setLoading(false);
     setFailed(!!e);
     setRows(e ? [] : (data ?? []) as SeenRow[]);
+    const last = await lastSeenTimes(lodgeId, day).catch(() => new Map<string, LastSeen>());
+    if (isLatest()) setTimes(last);
   }, [lodgeId, day, begin]);
 
   useEffect(() => {
@@ -118,16 +122,16 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
           {t("sheet.day")}
           <DateInput value={day} onChange={(v) => v && setDay(v)} />
         </label>
-        <label className="inline check-toggle">
-          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
-          {t("seen.onlyMissing")}
-        </label>
         {canWriteLodge(lodgeId) && <button onClick={() => setRecording(true)}>{t("seen.record")}</button>}
       </div>
 
       {!failed && <div className="seen-meter card">
         <div>
           <span className="big-number">{seenCount}</span><span className="muted"> / {rows.length} {t("seen.seenThisShift")}</span>
+          <label className="inline check-toggle">
+            <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
+            {t("seen.onlyMissing")}
+          </label>
           <div className="meter" aria-hidden="true"><span style={{ width: `${rows.length ? (seenCount / rows.length) * 100 : 0}%` }} /></div>
         </div>
         <div className="seen-meter-side">
@@ -141,19 +145,25 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="card empty-state"><p>{t("seen.allSeen")}</p></div>
       ) : (
         <ul className="seen-list">
-          {list.map((r) => (
+          {list.map((r) => {
+            const last = times.get(`${r.resident_id}|${shift}`);
+            return (
             <li key={r.stay_id} className={`seen-row${isSeen(r) ? " is-seen" : ""}`}>
               <span className="seen-room mono">{r.bed_label}</span>
               <Link className="seen-name" to={`/residents/${r.resident_id}`}>{residentName(r)}</Link>
               {isSeen(r) ? (
-                <span className="seen-state ok-text">✓ {sources(srcOf(r))}</span>
+                <span className="seen-state ok-text">
+                  <span className="seen-time">{last ? formatTime(last.at, locale) : "✓"}</span>
+                  <span className="seen-source" title={sources(srcOf(r))}>{last ? t(SOURCE_KEY[last.source]) : sources(srcOf(r))}</span>
+                </span>
               ) : (
                 <button type="button" className="seen-btn" disabled={!live || busy === r.stay_id} onClick={() => void markSeen(r)} aria-label={`${t("seen.markSeen")} — ${residentName(r)}`}>
                   {t("seen.markSeen")}
                 </button>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

@@ -63,4 +63,47 @@ describe("interface v3", () => {
     const src = readFileSync("src/lib/theme.ts", "utf8");
     expect(src).toContain("#0b121e"); expect(src).toContain("#f5f7fb");
   });
+  describe("print and legal pages", () => {
+    const print = [...all.matchAll(/@media print\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map((m) => m[1]).join("\n");
+    it("the table header repeats on each page and no row is cut in two", () => {
+      expect(print).toMatch(/thead[^{}]*\{[^}]*display:\s*table-header-group/);
+      expect(print).toMatch(/tr[^{}]*\{[^}]*break-inside:\s*avoid/);
+    });
+    it("prints black on white, without the controls, in both themes", () => {
+      expect(print).toMatch(/:root:not\(#p\) :is\(body,body \*\)[^{}]*\{[^}]*color:#000!important[^}]*background:transparent!important/);
+      expect(print).toMatch(/\.toolbar button[^{}]*\{[^}]*display:\s*none/);
+    });
+    it("a house longer than a page starts right under the title", () => {
+      expect(print).toMatch(/\.continuity-house\s*\{[^}]*break-inside:\s*auto/);
+      expect(print).not.toMatch(/\.continuity-house\s*\{[^}]*break-inside:\s*avoid/);
+    });
+    it("the paper keeps its own measures: title 16 pt, body 11 pt, 4 mm above the table", () => {
+      expect(rule(".print-sheet")).toMatch(/font-size:\s*11pt/);
+      expect(rule(".print-header h1")).toMatch(/font-size:\s*16pt/);
+      expect(rule(":root[data-theme] .print-table")).toMatch(/margin-top:\s*4mm/);
+    });
+    it("legal pages keep a readable line", () => expect(rule(".legal-page")).toMatch(/max-width:\s*72ch/));
+  });
+  describe("tablet, 720 to 1099 px", () => {
+    it("table cells never break a word, a date or a button in two", () => {
+      expect(all).not.toMatch(/\.table td, \.table th \{[^}]*overflow-wrap:\s*anywhere/);
+      expect(all).toMatch(/\.table :is\(td,th\) button \{[^}]*white-space:\s*nowrap/);
+    });
+    it.each(["Absences", "Warnings", "Deliveries", "Users"])("%s: a table wider than the screen scrolls in its own frame, never the page", (page) => {
+      expect(readFileSync(`src/pages/${page}.tsx`, "utf8")).toMatch(/<div className="table-scroll"><table className="table/);
+    });
+    it("the small main button keeps the house colour in the dark theme", () => {
+      expect(all).not.toMatch(/:root\[data-theme="dark"\] :is\([^{]*button\.small[,)][^{]*\{[^}]*background-color/);
+    });
+    it("a checkbox is a square in every label", () => {
+      expect(rule(':root[data-theme] input[type="checkbox"]:not([role="switch"])')).toMatch(/width:\s*18px;min-width:\s*18px;height:\s*18px;padding:\s*0/);
+    });
+    it("the six welfare checks share the line, none alone below", () => {
+      expect(rule(".rounds-strip .rounds-list")).toMatch(/repeat\(6,/);
+    });
+  });
+  it("no more !important than today, and no rules for the old date fields", () => {
+    expect(all.match(/!important/g)!.length).toBeLessThanOrEqual(636);
+    expect(all).not.toMatch(/input\[type="(date|time|datetime-local)"\]/);
+  });
 });

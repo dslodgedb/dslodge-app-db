@@ -10,6 +10,8 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
+import { LodgeTabs } from "@/components/LodgeTabs";
+import { useLodgeState } from "@/lib/activeLodge";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
@@ -102,6 +104,7 @@ export function Settings() {
       { value: "registers", label: t("settings.tabRegisters") },
     ] : []),
   ];
+  const [lodgeId, setLodgeId] = useLodgeState();
   const wanted = params.get("tab") ?? "account";
   const tab = tabs.some((x) => x.value === wanted) ? wanted : "account";
   return (
@@ -111,6 +114,7 @@ export function Settings() {
           <span className="eyebrow">{t("settings.eyebrow")}</span>
           <h1>{t("settings.title")}</h1>
         </div>
+        {isManagement && tab === "registers" && !["houses", "suppliers"].includes(params.get("reg") ?? "") && <LodgeTabs value={lodgeId} onChange={setLodgeId} />}
       </header>
       {tabs.length > 1 && (
         <Tabs label={t("settings.title")} value={tab} onChange={(v) => setParams(v === "account" ? {} : { tab: v }, { replace: true })} items={tabs} />
@@ -128,7 +132,7 @@ function NotificationSettings() {
   const { t, prefs, push, error, failed, togglePref, switchPush, reload } = useSettingsData();
   return (
     <>
-      <article className="card settings-push">
+      <article className="card settings-push settings-list">
         <div>
           <h2 className="section-title">{t("settings.thisDevice")}</h2>
           <p className="hint">
@@ -146,7 +150,7 @@ function NotificationSettings() {
       </article>
       <Notice kind="error">{error}</Notice>
 
-      <div className="settings-grid">
+      <div className="settings-list">
         <article className="card">
           <h2 className="section-title">{t("settings.myNotifications")}</h2>
           <p className="hint">{t("settings.myNotificationsHint")}</p>

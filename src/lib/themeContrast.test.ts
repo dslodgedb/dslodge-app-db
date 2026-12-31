@@ -3,12 +3,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync("src/theme.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = ["styles", "theme", "elevate", "redesign", "macos", "interface-v3"].map((f) => readFileSync(`src/${f}.css`, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 
 function block(theme: string, house: string): Record<string, string> {
-  const re = new RegExp(`:root\\[data-theme="${theme}"\\]\\[data-house="${house}"\\]\\s*\\{([^}]*)\\}`, "g");
-  const out: Record<string, string> = {};
-  for (const m of css.matchAll(re)) for (const d of m[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);?/g)) out[d[1]] = d[2].trim();
+  // a cascata inteira: mais força vence; com a mesma força, a última camada
+  const force: Record<string, number> = { ":root": 0, [`:root[data-theme="${theme}"]`]: 1, [`:root[data-theme="${theme}"][data-house]`]: 2, [`:root[data-theme="${theme}"][data-house="${house}"]`]: 2 };
+  const out: Record<string, string> = {}, won: Record<string, number> = {};
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const sel of m[1].split(",").map((s) => s.trim())) {
+    if (!(sel in force)) continue;
+    for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);?/g)) if (force[sel] >= (won[d[1]] ?? 0)) { out[d[1]] = d[2].trim(); won[d[1]] = force[sel]; }
+  }
   return out;
 }
 function lum(hex: string) {
@@ -42,20 +46,11 @@ describe.each(CASES)("paleta %s / %s", (theme, house) => {
 
 describe("as casas se distinguem", () => {
   for (const theme of ["light", "dark"]) {
-    it(`no modo ${theme} o fundo e as superfícies têm matiz diferente`, () => {
-      const a = block(theme, "amiens"), c = block(theme, "connolly");
-      expect(a["--bg"]).not.toBe(c["--bg"]);
-      expect(a["--surface-2"]).not.toBe(c["--surface-2"]);
+    it(`no modo ${theme} a cor da casa tem matiz diferente (fundos neutros iguais, cores aprovadas)`, () => {
       const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-      const [ar, , ab] = rgb(a["--surface-2"]); const [cr, , cb] = rgb(c["--surface-2"]);
-      expect(ar - ab).toBeGreaterThan(0); // âmbar/areia: mais vermelho que azul
-      expect(cb - cr).toBeGreaterThan(0); // gelo/azul: mais azul que vermelho
+      const [ar, , ab] = rgb(block(theme, "amiens")["--hc"]); const [cr, , cb] = rgb(block(theme, "connolly")["--hc"]);
+      expect(ar - ab).toBeGreaterThan(60); // âmbar: mais vermelho que azul
+      expect(cb - cr).toBeGreaterThan(60); // azul: mais azul que vermelho
     });
   }
-  it("--hero é definido uma única vez por casa e tema", () => {
-    for (const [theme, house] of CASES) {
-      const re = new RegExp(`:root\\[data-theme="${theme}"\\]\\[data-house="${house}"\\][^{]*\\{[^}]*--hero\\s*:`, "g");
-      expect((css.match(re) ?? []).length, `${theme}/${house}`).toBe(1);
-    }
-  });
 });

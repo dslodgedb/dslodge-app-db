@@ -123,7 +123,7 @@ export function PriceHistory() {
           <ul className="plain-list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {drafts.map((d) => (
               <li key={d.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                <span>{d.draft.purchased_on ? formatCivilDate(d.draft.purchased_on, locale) : t("priceHistory.noDate")} · {d.draft.external_ref ?? "–"} · {t("priceHistory.nProducts", { n: d.draft.lines.length })}</span>
+                <span>{d.draft.purchased_on ? formatCivilDate(d.draft.purchased_on, locale) : t("priceHistory.noDate")} · {d.draft.external_ref ?? t("priceHistory.notRecorded")} · {t("priceHistory.nProducts", { n: d.draft.lines.length })}</span>
                 <span style={{ display: "flex", gap: 8 }}>
                   <button className="ghost" onClick={() => void discard(d.id)}>{t("priceHistory.discard")}</button>
                   <button className="primary" onClick={() => setRecording({ draft: d.draft, importId: d.id })}>{t("priceHistory.review")}</button>
@@ -140,7 +140,7 @@ export function PriceHistory() {
       ) : (
         <>
           <div style={{ maxWidth: "24rem" }}><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("priceHistory.search")} aria-label={t("priceHistory.search")} /></div>
-          <table className="table table-stack">
+          <table className="table table-stack price-table">
             <thead><tr><th>{t("priceHistory.product")}</th><th>{t("priceHistory.pack")}</th><th>{t("priceHistory.lastPaid")}</th><th>{t("priceHistory.average")}</th><th>{t("priceHistory.change")}</th><th>{t("priceHistory.purchases")}</th></tr></thead>
             <tbody>
               {shown.map((s) => {
@@ -151,10 +151,10 @@ export function PriceHistory() {
                 const avg = weightedAverageCents(s.points);
                 return (
                   <tr key={s.key} aria-selected={current?.key === s.key} onClick={() => setSelected(s.key)} style={{ cursor: "pointer" }}>
-                    <td data-label={t("priceHistory.product")}>{s.name}</td>
-                    <td data-label={t("priceHistory.pack")}>{s.pack || "–"}</td>
-                    <td data-label={t("priceHistory.lastPaid")}>{lp ? formatCents(lp.unitCents) : "–"}{lp && lp.sameDay > 1 && <small> ({t("priceHistory.sameDay")})</small>}</td>
-                    <td data-label={t("priceHistory.average")}>{avg == null ? "–" : formatCents(avg)}</td>
+                    <td data-label={t("priceHistory.product")}><button type="button" className="link-button person-link" aria-pressed={current?.key === s.key}>{s.name}</button></td>
+                    <td data-label={t("priceHistory.pack")}>{s.pack || t("priceHistory.notRecorded")}</td>
+                    <td data-label={t("priceHistory.lastPaid")}>{lp ? formatCents(lp.unitCents) : t("priceHistory.notRecorded")}{lp && lp.sameDay > 1 && <small> ({t("priceHistory.sameDay")})</small>}</td>
+                    <td data-label={t("priceHistory.average")}>{avg == null ? t("priceHistory.notRecorded") : formatCents(avg)}</td>
                     <td data-label={t("priceHistory.change")}>{ch == null ? t("priceHistory.na") : `${ch > 0 ? "+" : ""}${ch.toFixed(1)}%`}</td>
                     <td data-label={t("priceHistory.purchases")}>{s.points.length}</td>
                   </tr>
@@ -170,7 +170,7 @@ export function PriceHistory() {
       <ul className="plain-list" style={{ listStyle: "none", padding: 0, maxWidth: "40rem" }}>
         {purchases.map((p) => (
           <li key={p.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-            <span>{formatCivilDate(p.purchased_on, locale)} · {p.external_ref ?? "–"} · r{p.revision}{p.status === "voided" ? ` · ${t("priceHistory.voided")}` : ""}</span>
+            <span>{formatCivilDate(p.purchased_on, locale)} · {p.external_ref ?? t("priceHistory.notRecorded")} · r{p.revision}{p.status === "voided" ? ` · ${t("priceHistory.voided")}` : ""}</span>
             {p.status === "confirmed" && <button className="ghost" onClick={() => setVoiding(p)}><Ban size={14} aria-hidden="true" /> {t("priceHistory.void")}</button>}
           </li>
         ))}
@@ -187,16 +187,22 @@ function Detail({ name, pack, points }: { name: string; pack: string; points: Pr
   const sorted = [...points].sort((a, b) => a.purchasedOn.localeCompare(b.purchasedOn));
   const vals = sorted.map((p) => p.netCents / p.quantity);
   const max = Math.max(...vals), min = Math.min(...vals);
-  const W = 560, H = 140, pad = 8;
-  const x = (i: number) => (vals.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (vals.length - 1));
-  const y = (v: number) => (max === min ? H / 2 : H - pad - ((v - min) / (max - min)) * (H - 2 * pad));
+  // Desenho em percentagem: o gráfico estica com a tela e mantém 220 px de altura.
+  const x = (i: number) => (vals.length === 1 ? 50 : 2 + (i * 96) / (vals.length - 1));
+  const y = (v: number) => (max === min ? 50 : 96 - ((v - min) / (max - min)) * 92);
+  const days = [...new Set([sorted[0].purchasedOn, sorted[sorted.length - 1].purchasedOn])];
   return (
     <div className="card">
       <h2>{name}{pack ? ` · ${pack}` : ""}</h2>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("priceHistory.chartLabel", { name })} style={{ width: "100%", height: "auto" }}>
-        <polyline fill="none" stroke="var(--accent, currentColor)" strokeWidth="2" points={vals.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
-        {vals.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill="var(--accent, currentColor)" />)}
-      </svg>
+      <div className="price-chart">
+        <div className="chart-scale" aria-hidden="true">{[...new Set([max, min])].map((v) => <span key={v}>{formatCents(v)}</span>)}</div>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={t("priceHistory.chartLabel", { name })}>
+          {[4, 50, 96].map((g) => <path key={g} className="grid" d={`M0 ${g}H100`} />)}
+          <polyline points={vals.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
+          {vals.map((v, i) => <path key={i} className="dot" d={`M${x(i)} ${y(v)}h0`} />)}
+        </svg>
+        <div className="chart-days" aria-hidden="true">{days.map((d) => <span key={d}>{formatCivilDate(d, locale)}</span>)}</div>
+      </div>
       <table className="table">
         <thead><tr><th>{t("priceHistory.date")}</th><th>{t("priceHistory.qty")}</th><th>{t("priceHistory.paid")}</th><th>{t("priceHistory.unit")}</th></tr></thead>
         <tbody>{[...sorted].reverse().map((p, i) => <tr key={i}><td>{formatCivilDate(p.purchasedOn, locale)}</td><td>{p.quantity}</td><td>{formatCents(p.netCents)}</td><td>{formatCents(p.netCents / p.quantity)}</td></tr>)}</tbody>

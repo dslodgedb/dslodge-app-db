@@ -1,5 +1,5 @@
 import { LoadFailed } from "@/components/LoadFailed";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +13,7 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { LodgeTabs } from "@/components/LodgeTabs";
 import { useLodgeState } from "@/lib/activeLodge";
 import { ResidentPicker } from "@/components/ResidentPicker";
+import { Tabs } from "@/components/Tabs";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
@@ -44,6 +45,8 @@ export function Dinner() {
   const [earlyOk, setEarlyOk] = useState(false);
   const [pending, setPending] = useState<{ row: DinnerRow; served: boolean } | null>(null);
   const [pick, setPick] = useState("");
+  const [view, setView] = useState("all");
+  const saving = useRef(new Set<string>()); // marca ainda a gravar: o segundo toque não a desfaz
   const finished = slotInstant(day, "22:00").getTime() <= now.getTime();
   const canWrite = canWriteLodge(lodgeId) && (!summary?.closed_at || isManagement);
 
@@ -72,8 +75,11 @@ export function Dinner() {
   }
 
   async function save(row: DinnerRow, served: boolean) {
+    if (saving.current.has(row.stay_id)) return;
+    saving.current.add(row.stay_id);
     setRows((list) => list?.map((r) => (r.stay_id === row.stay_id ? { ...r, served } : r)) ?? null);
     const { error } = await supabase.rpc("mark_dinner", { p_lodge: lodgeId, p_day: day, p_stay: row.stay_id, p_served: served });
+    saving.current.delete(row.stay_id);
     if (error) {
       toast.error(t(errorKey(error)));
       return load();
@@ -104,9 +110,9 @@ export function Dinner() {
       </div>
 
       {failed && <LoadFailed onRetry={() => load()} />}
-      {!failed && <div className="stat-row">
-        <div><span className="big-number">{served}</span><span className="muted"> {t("dinner.served")}</span></div>
-        <div><span className="big-number">{notServed}</span><span className="muted"> {t("dinner.notServed")}</span></div>
+      {!failed && <div className="stat-row dinner-totals">
+        <div><span className="big-number">{rows ? served : "–"}</span><span className="muted"> {t("dinner.served")}</span></div>
+        <div><span className="big-number">{rows ? notServed : "–"}</span><span className="muted"> {t("dinner.notServed")}</span></div>
         {canClose && (
           <button className="primary" onClick={() => setClosing(true)}>{summary?.closed_at ? t("dinner.edit") : t("dinner.close")}</button>
         )}
@@ -139,19 +145,21 @@ export function Dinner() {
         </Notice>
       )}
 
+      {rows && rows.length > 0 && (
+        <Tabs label={t("dinner.title")} value={view} onChange={setView} items={[{ value: "all", label: t("app.all") }, { value: "pending", label: t("dinner.pending", { n: notServed }) }]} />
+      )}
       {rows === null ? !failed && (
         <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
       ) : (
-        <ul className="task-list">
-          {rows.map((r) => (
+        <ul className="task-list dinner-list">
+          {rows.filter((r) => view === "all" || !r.served).map((r) => (
             <li key={r.stay_id} className={`task-item${r.served ? " is-done" : ""}`}>
-              <span className="task-check" aria-hidden="true" />
+              <span className="room-cell">{r.bed_label}</span>
               <div className="task-main">
                 <span className="task-title">
                   {residentName(r)}
                   {r.final_warning && <span className="tag tag-danger fw-tag">FW</span>}
                 </span>
-                <span className="task-meta"><span className="room-cell">{r.bed_label}</span></span>
               </div>
               <button type="button" className={`took-btn${r.served === true ? " is-on" : ""}`} aria-pressed={r.served === true}
                 aria-label={`${t("dinner.took")} — ${residentName(r)}`} disabled={!canWrite} onClick={() => mark(r, r.served !== true)}>
