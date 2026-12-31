@@ -138,7 +138,51 @@ export function Tasks() {
   // Função de quem assinou: Office / Float (termos de trabalho) ou o perfil.
   const functionLabel = (f: string) =>
     f === "office" ? "Office" : f === "float" ? "Float" : ["manager", "owner", "developer", "porter"].includes(f) ? t(`users.roles.${f as "manager"}`) : f;
-  const done = tasks?.filter((x) => x.signatures.length > 0).length ?? 0;
+  const isStationAccount = (id: string) => staffList.find((p) => p.id === id)?.role === "station";
+  const signedTasks = (tasks ?? []).filter((x) => x.signatures.length > 0);
+  const left = (tasks ?? []).filter((x) => x.signatures.length === 0);
+  const taskRow = (task: ShiftTask) => {
+    const signed = task.signatures.length > 0;
+    const byFridge = task.signatures.some((s) => isStationAccount(s.staff_id)); // sign_task recusa a conta da casa: só a leitura da geladeira assina por ela
+    return (
+      <li key={`${task.kind}-${task.task_id}`} className={`task-item${signed ? " is-done" : ""}`}>
+        <span className="task-time">{task.suggested_time ?? "—"}</span>
+        <div className="task-main">
+          <span className="task-title">{pickTitle(task.title, locale)}</span>
+          <span className="task-meta">
+            {task.staff_id && <span className="tag tag-kind">{t("tasks.forPerson", { name: nameOf(task.staff_id) })}</span>}
+            {task.signatures.map((s) => (
+              <span key={s.staff_id} className="sig">
+                {isStationAccount(s.staff_id) ? t("tasks.byFridge", { time: formatTime(s.signed_at, locale) }) : t("tasks.signedBy", { name: nameOf(s.staff_id), function: functionLabel(s.duty_function), time: formatTime(s.signed_at, locale) })}
+              </span>
+            ))}
+          </span>
+        </div>
+        <div className="task-actions">
+          {isManagement && task.kind === "extra" && task.staff_id && !signed && (
+            <button className="small ghost" onClick={() => void reassign(task.task_id)}>{t("tasks.reassign")}</button>
+          )}
+          {isManagement && task.kind === "template" && (
+            <>
+              <button className="small ghost" onClick={() => setEditingTemplate(templateOf(task))}>{t("tasks.edit")}</button>
+              <button className="small ghost" onClick={() => void deactivate(task.task_id)}>{t("tasks.deactivate")}</button>
+            </>
+          )}
+          {isManagement && task.kind === "extra" && (
+            <>
+              <button className="small ghost" onClick={() => setEditingExtra(task)}>{t("tasks.edit")}</button>
+              <button className="small ghost" onClick={() => setCancellingExtra(task)}>{t("tasks.cancelTask")}</button>
+            </>
+          )}
+          {canWrite && !byFridge && (
+            <button className={signed ? "small task-sign" : "small primary task-sign"} disabled={busyId === task.task_id} onClick={() => void sign(task.kind, task.task_id)}>
+              {t("tasks.sign")}
+            </button>
+          )}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <section className="page">
@@ -162,7 +206,7 @@ export function Tasks() {
             { value: "night", label: t("tasks.shiftNight") },
           ]}
         />
-        {tasks && <span className="progress-text">{done}/{tasks.length}</span>}
+        {tasks && <span className="progress-text">{signedTasks.length}/{tasks.length}</span>}
         {canWrite && !isManagement && (
           <label className="inline">
             {t("tasks.signingAs")}
@@ -177,65 +221,13 @@ export function Tasks() {
         {isManagement && <button className="primary" onClick={() => setAdding(true)}>{t("tasks.addExtra")}</button>}
       </div>
 
-      {(failed || templatesFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (templatesFailed) void loadTemplates(); }} />}
-      {tasks === null ? !failed && (
-        <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
-      ) : tasks.length === 0 ? (
-        <div className="card empty-state"><p className="muted">{t("tasks.none")}</p></div>
-      ) : (
-        <ul className="task-list">
-          {tasks.map((task) => {
-            const signed = task.signatures.length > 0;
-            return (
-              <li key={`${task.kind}-${task.task_id}`} className={`task-item${signed ? " is-done" : ""}`}>
-                <span className="task-check" aria-hidden="true" />
-                <div className="task-main">
-                  <span className="task-title">{pickTitle(task.title, locale)}</span>
-                  <span className="task-meta">
-                    {task.suggested_time && t("tasks.suggested", { time: task.suggested_time })}
-                    {task.staff_id && <span className="tag tag-kind">{t("tasks.forPerson", { name: nameOf(task.staff_id) })}</span>}
-                    {task.signatures.map((s) => (
-                      <span key={s.staff_id} className="sig">
-                        {t("tasks.signedBy", { name: nameOf(s.staff_id), function: functionLabel(s.duty_function), time: formatTime(s.signed_at, locale) })}
-                      </span>
-                    ))}
-                  </span>
-                </div>
-                <div className="task-actions">
-                  {isManagement && task.kind === "extra" && task.staff_id && !signed && (
-                    <button className="small ghost" onClick={() => void reassign(task.task_id)}>{t("tasks.reassign")}</button>
-                  )}
-                  {isManagement && task.kind === "template" && (
-                    <>
-                      <button className="small ghost" onClick={() => setEditingTemplate(templateOf(task))}>{t("tasks.edit")}</button>
-                      <button className="small ghost" onClick={() => void deactivate(task.task_id)}>{t("tasks.deactivate")}</button>
-                    </>
-                  )}
-                  {isManagement && task.kind === "extra" && (
-                    <>
-                      <button className="small ghost" onClick={() => setEditingExtra(task)}>{t("tasks.edit")}</button>
-                      <button className="small ghost" onClick={() => setCancellingExtra(task)}>{t("tasks.cancelTask")}</button>
-                    </>
-                  )}
-                  {canWrite && (
-                    <button className={signed ? "small" : "small primary"} disabled={busyId === task.task_id} onClick={() => void sign(task.kind, task.task_id)}>
-                      {t("tasks.sign")}
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
       {pending.length > 0 && (
         <>
           <h2 className="section-title">{t("tasks.pending")}</h2>
           <ul className="task-list">
             {pending.map((p) => (
               <li key={`${p.task_id}-${p.operational_day}-${p.shift}`} className="task-item is-late">
-                <span className="task-check" aria-hidden="true">!</span>
+                <span className="task-time">{p.operational_day.slice(8)}/{p.operational_day.slice(5, 7)}</span>
                 <div className="task-main">
                   <span className="task-title">{pickTitle(p.title, locale)}</span>
                   <span className="task-meta">
@@ -245,12 +237,31 @@ export function Tasks() {
                 </div>
                 {canWrite && (
                   <div className="task-actions">
-                    <button className="small primary" onClick={() => void sign(p.kind, p.task_id, p.operational_day, p.shift)}>{t("tasks.sign")}</button>
+                    <button className="small primary task-sign" onClick={() => void sign(p.kind, p.task_id, p.operational_day, p.shift)}>{t("tasks.sign")}</button>
                   </div>
                 )}
               </li>
             ))}
           </ul>
+        </>
+      )}
+
+      {(failed || templatesFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (templatesFailed) void loadTemplates(); }} />}
+      {tasks === null ? !failed && (
+        <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
+      ) : tasks.length === 0 ? (
+        <div className="card empty-state"><p className="muted">{t("tasks.none")}</p></div>
+      ) : (
+        <>
+          {left.length === 0 ? (
+            <div className="card empty-state"><p className="muted">{t("tasks.allDone")}</p></div>
+          ) : <ul className="task-list">{left.map(taskRow)}</ul>}
+          {signedTasks.length > 0 && (
+            <details className="task-done">
+              <summary>{t("tasks.doneCount", { n: signedTasks.length })}</summary>
+              <ul className="task-list">{signedTasks.map(taskRow)}</ul>
+            </details>
+          )}
         </>
       )}
 
