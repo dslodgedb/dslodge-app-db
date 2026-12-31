@@ -30,10 +30,14 @@ export function ContinuitySheet({ snap, online, onRefresh, standalone = false }:
         <div className="card empty-state"><p className="muted">{t("continuity.none")}</p></div>
       ) : (
         <>
-          <p className="muted continuity-stamp">
+          <div className="status-strip continuity-stamp">
+            <strong>{snap.houses.map((h) => h.name).join(" · ")}</strong>
+            <span className={`tag ${online ? "tag-ok" : "tag-warning"}`}>{t(online ? "continuity.online" : "continuity.noInternet")}</span>
+            <span>
             {online ? t("continuity.liveCopy", { time: formatDateTime(snap.at, locale) }) : t("continuity.savedCopy", { time: formatDateTime(snap.at, locale) })}
             {snap.float ? ` · ${t("continuity.float", { name: snap.float })}` : ""}
-          </p>
+            </span>
+          </div>
           <p className="hint no-print">{t("continuity.hint")}</p>
           {snap.houses.map((h) => {
             const present = h.rooms.flatMap((r) => r.beds).filter((b) => b.status === "present" || b.status === "absent" || b.status === "cancelled").length;
@@ -50,12 +54,12 @@ export function ContinuitySheet({ snap, online, onRefresh, standalone = false }:
                   <tbody>
                     {h.rooms.flatMap((r) => r.beds.map((b, i) => (
                       <tr key={`${r.code}-${b.n}`} className={`st-${b.status}`}>
-                        <td>{i === 0 ? r.code : ""}</td>
-                        <td>{b.label ?? b.n}</td>
+                        <td className="cont-room" data-label={t("continuity.room")}>{i === 0 ? r.code : ""}</td>
+                        <td className="cont-bed">{b.label ?? b.n}</td>
                         <td className="cell-main">{b.name ?? "—"}{b.fw && <span className="tag tag-danger fw-tag" title={t("warnings.t_final_warning")}>FW</span>}</td>
-                        <td>{b.dob ? formatCivilDate(b.dob, locale) : "—"}</td>
-                        <td>{b.passId ?? "—"}</td>
-                        <td>{b.status === "present" ? "" : t(NOTE_KEY[b.status])}</td>
+                        <td data-label={t("continuity.dob")}>{b.dob ? formatCivilDate(b.dob, locale) : "—"}</td>
+                        <td data-label="PASS ID">{b.passId ?? "—"}</td>
+                        <td className="cont-note">{b.status === "present" ? "" : t(NOTE_KEY[b.status])}</td>
                         <td className="roll">{b.name && b.status !== "cancelled" ? <span className="rollbox" aria-hidden="true" /> : ""}</td>
                       </tr>
                     )))}
