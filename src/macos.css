@@ -58,9 +58,9 @@ body::before { height:2px }
 input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 
 /* ---- abas = controle segmentado do macOS ---- */
-:root[data-theme] :is(.tabs,.segmented,.house-toggle,.period-filter) { border-radius:9px;padding:2px;background:rgb(120 120 128 / 14%) }
-:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { border-radius:7px!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
-:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:#3b4c5f!important }
+:root[data-theme] :is(.tabs,.segmented,.period-filter) { border-radius:9px;padding:2px;background:rgb(120 120 128 / 14%) }
+:root[data-theme] :is(.tabs-indicator) { border-radius:7px!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
+:root[data-theme="dark"] :is(.tabs-indicator) { background:#3b4c5f!important }
 :root[data-theme] .tab { border-radius:7px;font-weight:500 }
 :root[data-theme] :is(.period-filter > button.selected,.segmented button.selected) { border-radius:7px!important }
 :root[data-theme] button.chip { border-radius:8px }
@@ -214,10 +214,9 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 @media (pointer:coarse) { :root { --ctl-h:36px;--ctl-h-sm:32px } }
 
 /* trilhos segmentados: abas, segmentado, período (7d/14d…), alternador de casa */
-:root[data-theme] :is(.tabs,.segmented,.period-filter,.house-toggle) { border-radius:var(--ctl-r)!important;padding:var(--ctl-pad)!important;gap:2px;box-shadow:none!important;background:rgb(120 120 128 / 14%) }
-:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { border-radius:var(--ctl-thumb-r)!important }
-:root[data-theme] .house-toggle { min-height:0 }
-:root[data-theme] :is(.tab,.segmented button,.period-filter > button,.house-toggle-opt,.house-toggle-option) { border-radius:var(--ctl-thumb-r)!important;min-height:var(--ctl-h);font-size:.875rem }
+:root[data-theme] :is(.tabs,.segmented,.period-filter) { border-radius:var(--ctl-r)!important;padding:var(--ctl-pad)!important;gap:2px;box-shadow:none!important;background:rgb(120 120 128 / 14%) }
+:root[data-theme] :is(.tabs-indicator) { border-radius:var(--ctl-thumb-r)!important }
+:root[data-theme] :is(.tab,.segmented button,.period-filter > button) { border-radius:var(--ctl-thumb-r)!important;min-height:var(--ctl-h);font-size:.875rem }
 :root[data-theme] .tabs-sm .tab { min-height:var(--ctl-h-sm) }
 :root[data-theme] .period-filter > button { padding:0 .75rem }
 :root[data-theme] :is(.segmented button.selected,.period-filter > button.selected) { background:var(--surface)!important;background-image:none!important;color:var(--ink)!important;box-shadow:0 .5px 1px rgb(0 0 0 / 14%),0 2px 5px rgb(0 0 0 / 8%)!important }
@@ -327,7 +326,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 /* Acessibilidade (WCAG 2.2 AA): contraste de texto e links que não dependem só da cor */
 .nav-group.is-open > .nav-group-toggle .nav-badge { opacity:1 }
 :root[data-theme="light"] .avatar { color:color-mix(in srgb,var(--hc) 85%,#000)!important }
-:root[data-theme="dark"] .house-toggle-thumb { background:#3b4c5f!important }
 :root[data-theme="dark"] :is(.sidebar .nav-item.active,.sidebar .nav-item.active .nav-label,.topbar-house) { color:color-mix(in srgb,var(--hc-vivid,var(--hc)) 55%,#fff)!important }
 :is(.notice,.hint) a { text-decoration:underline;text-underline-offset:2px }
 
@@ -383,7 +381,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 @media (max-width:399px) {
   :root[data-theme] .topbar { padding-inline:.75rem }
   :root[data-theme] :is(.topbar,.topbar-right) { gap:.375rem }
-  :root[data-theme] .topbar .house-toggle-opt { padding-inline:.5rem }
 }
 
 /* Residents: totais, filtros, lista e perfil em abas */

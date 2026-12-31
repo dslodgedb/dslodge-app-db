@@ -60,3 +60,18 @@ h1 { font-size:1.625rem!important;line-height:2rem!important;font-weight:600!imp
 :root[data-theme] .bottom-nav button { background:transparent!important;box-shadow:none!important;border:0!important }
 :root[data-theme] .bottom-nav a.active { color:var(--hc);background:color-mix(in srgb,var(--hc) 10%,transparent) }
 :root[data-theme] .bottom-nav a.active svg { color:var(--hc) }
+
+/* ---- Seletor de casa no topo ---- */
+.scope-select { position:relative;display:inline-flex;min-width:0 }
+:root[data-theme] .scope-btn { display:inline-flex;align-items:center;gap:.5rem;min-width:0;min-height:36px;padding:0 .625rem 0 .75rem;font-size:.875rem;font-weight:600;border-radius:8px!important;background:var(--surface)!important;border:1px solid var(--line-strong)!important;color:var(--ink)!important }
+.scope-name { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.scope-pop { position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:12rem;margin:0;padding:.3125rem;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-float) }
+.scope-pop li { display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:40px;padding:0 .75rem;border-radius:6px;cursor:pointer;font-weight:500;color:var(--ink) }
+.scope-pop li:is(:hover,:focus) { background:var(--surface-2);outline:none }
+.scope-pop li:focus-visible { outline:2px solid var(--hc);outline-offset:-2px }
+.scope-pop li svg { color:var(--hc) }
+@media (max-width:719px) {
+  :root[data-theme] .topbar .house-chip { display:inline-flex!important }
+  :root[data-theme] .scope-btn,.scope-pop li { min-height:44px }
+  .topbar:has(.scope-select) .clock { display:none }
+}

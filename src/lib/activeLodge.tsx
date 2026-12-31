@@ -8,7 +8,8 @@ import { ensureHouse } from "@/lib/theme";
  * (Amiens em ocre, Connolly em azul) e é a casa em que as telas lançam.
  * O seletor no topo troca a casa na hora (Float), sem sair do sistema.
  */
-type Ctx = { activeId: string; setActiveId: (id: string) => void };
+/** scope: o que a Home da gestão mostra — "all" (as duas casas) ou a casa ativa. */
+type Ctx = { activeId: string; setActiveId: (id: string) => void; scope: string; setScope: (s: string) => void };
 const ActiveLodgeContext = createContext<Ctx | null>(null);
 const STORAGE_KEY = "lodge.active";
 const START_KEY = "lodge.start";
@@ -40,24 +41,29 @@ function readStored(): string | null {
 
 export function ActiveLodgeProvider({ children }: { children: ReactNode }) {
   const { lodges, post, staff } = useAuth();
-  const { isManagement } = useAuth();
+  const { isManagement, isStation } = useAuth();
   const [chosen, setChosen] = useState<string | null>(() => readStartHouse() ?? readStored());
-  // A casa guardada no navegador só vale para Admin; conta de casa usa sempre a sua.
-  const activeId = pickInitialLodge(lodges, [isManagement ? chosen : null, post?.lodge_id, staff?.home_lodge_id]);
+  // A casa guardada no navegador só vale para Admin; quem cobre as duas casas escolhe só nesta sessão; conta de casa usa sempre a sua.
+  const [session, setSession] = useState<string | null>(null);
+  const activeId = pickInitialLodge(lodges, [isManagement ? chosen : isStation ? null : session, post?.lodge_id, staff?.home_lodge_id]);
   const setActiveId = useCallback((id: string) => {
     setChosen(id);
+    setSession(id);
     try {
       window.localStorage.setItem(STORAGE_KEY, id);
     } catch {
       /* armazenamento indisponível */
     }
   }, []);
+  const [one, setOne] = useState(false);
+  const scope = one && activeId ? activeId : "all";
+  const setScope = useCallback((s: string) => { setOne(s !== "all"); if (s !== "all") setActiveId(s); }, [setActiveId]);
   const house = houseOf(lodges.find((l) => l.id === activeId));
   useEffect(() => {
     if (house) document.documentElement.dataset.house = house;
     else ensureHouse();
   }, [house]);
-  const value = useMemo(() => ({ activeId, setActiveId }), [activeId, setActiveId]);
+  const value = useMemo(() => ({ activeId, setActiveId, scope, setScope }), [activeId, setActiveId, scope, setScope]);
   return <ActiveLodgeContext.Provider value={value}>{children}</ActiveLodgeContext.Provider>;
 }
 
@@ -66,7 +72,7 @@ export function useActiveLodge(): Ctx & { lodge: Lodge | undefined } {
   const { lodges } = useAuth();
   const fallback = useState("");
   const activeId = ctx?.activeId ?? fallback[0];
-  return { activeId, setActiveId: ctx?.setActiveId ?? fallback[1], lodge: lodges.find((l) => l.id === activeId) };
+  return { activeId, setActiveId: ctx?.setActiveId ?? fallback[1], scope: ctx?.scope ?? "all", setScope: ctx?.setScope ?? (() => {}), lodge: lodges.find((l) => l.id === activeId) };
 }
 
 /**

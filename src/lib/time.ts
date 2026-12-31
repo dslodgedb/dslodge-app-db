@@ -132,6 +132,11 @@ export function formatClock(date: Date, locale: string): { weekday: string; date
   return { weekday, date: formatDate(date, locale), time: formatTime(date, locale, true) };
 }
 
+/** Data curta com o mês por extenso, em Dublin: 30 Dec 2026. */
+export function formatShortDate(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: DUBLIN, day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
 /** Data civil (sem hora), ex.: data de nascimento. Não passa por fuso. */
 export function formatCivilDate(isoDate: string | null | undefined, locale: string): string {
   if (!isoDate) return "";

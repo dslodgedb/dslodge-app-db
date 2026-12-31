@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Skeleton } from "./Skeleton";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
@@ -15,6 +15,7 @@ import { badgeFor, badgeUrgent, groupBadgeTotal, usePendingCounts } from "@/lib/
 import { groupIndexOfPath, nextOpen, readOpen, writeOpen } from "@/lib/navGroups";
 import { supabase } from "@/lib/supabase";
 import { MaintenanceReminder } from "@/pages/Maintenance";
+import { ScopeSelect } from "./ScopeSelect";
 import { Clock } from "./Clock";
 import { Dialog } from "./Dialog";
 import { ThemeToggle } from "./ThemeToggle";
@@ -25,7 +26,7 @@ import { TaskDuePrompt } from "./TaskDuePrompt";
 import { SeenReviewPrompt } from "./SeenReviewPrompt";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { useContinuitySnapshot } from "@/lib/continuity";
-import { ActiveLodgeProvider, houseOf, useActiveLodge } from "@/lib/activeLodge";
+import { ActiveLodgeProvider, useActiveLodge } from "@/lib/activeLodge";
 
 type Item = { to: string; label: MessageKey; icon: LucideIcon; managementOnly?: boolean };
 type Group = { label: MessageKey; items: Item[]; phase?: number };
@@ -133,36 +134,6 @@ export function HouseMark({ name }: { name?: string }) {
       <img className="brand-logo" src="/logo.png" alt="" width={36} height={27} />
       {name && <span className="brand-house">{name}</span>}
     </span>
-  );
-}
-
-/** Troca a casa ativa na hora (Float): muda a cor do cabeçalho e a casa em que as telas lançam. */
-export function HouseSwitch() {
-  const { lodges, isManagement } = useAuth();
-  const { activeId, setActiveId } = useActiveLodge();
-  const { t } = useI18n();
-  // Só Admin alterna entre as casas; conta de casa (station) fica presa à sua.
-  if (!isManagement || lodges.length < 2) return null;
-  const active = lodges.find((l) => l.id === activeId);
-  const idx = Math.max(0, lodges.findIndex((l) => l.id === activeId));
-  const move = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-    e.preventDefault();
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-    const next = lodges[(idx + step + lodges.length) % lodges.length];
-    setActiveId(next.id);
-    (e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[lodges.indexOf(next)])?.focus();
-  };
-  return (
-    <div className="house-toggle" role="radiogroup" aria-label={t("nav.activeHouse")} data-active={houseOf(active)} style={{ "--n": lodges.length, "--i": idx } as CSSProperties}>
-      <span className="house-toggle-thumb" aria-hidden="true" />
-      {lodges.map((l) => (
-        <button key={l.id} type="button" role="radio" aria-checked={l.id === activeId} tabIndex={l.id === activeId ? 0 : -1}
-          className={`house-toggle-opt house-${houseOf(l)}`} onClick={() => setActiveId(l.id)} onKeyDown={move}>
-          {l.short_name}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -297,10 +268,9 @@ function Shell() {
       </nav>
 
       <header className={`topbar${scrolled ? " is-scrolled" : ""}`}>
-        <span className="hide-desktop"><HouseMark name={activeLodge?.short_name} /></span>
-        <span className="hide-mobile topbar-house house-chip"><span className="house-dot" aria-hidden="true" />{activeLodge?.name}</span>
+        <span className="hide-desktop"><HouseMark /></span>
+        <ScopeSelect />
         <Clock offsetMs={serverOffsetMs} />
-        <HouseSwitch />
         <div className="topbar-right">
           <button type="button" className="icon-btn search-btn" aria-label={t("nav.search")} title="Ctrl K" onClick={() => setPaletteOpen(true)}>
             <Search size={16} aria-hidden="true" />

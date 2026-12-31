@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -11,7 +10,6 @@ import { QuickActions } from "@/components/HomeQuickBar";
 import { NoticeBoard } from "@/components/NoticeBoard";
 import { PresenceAlertCard } from "@/components/PresenceAlertCard";
 import { ShiftRuler } from "@/components/ShiftRuler";
-import { Tabs } from "@/components/Tabs";
 import { useActiveLodge } from "@/lib/activeLodge";
 import { formatCivilDate, formatClock, operationalDay, shiftOf } from "@/lib/time";
 import { useOccupancy } from "@/lib/useOccupancy";
@@ -19,24 +17,18 @@ import { useOnDuty } from "@/lib/useOnDuty";
 import { useServerNow } from "@/lib/useRulerTicks";
 import { HouseHome } from "./HouseHome";
 
-const ALL = "all";
-
-/** Home do Admin: as duas casas, ou uma delas como a equipe vê. A casa escolhida é a mesma do seletor do topo. */
+/** Home do Admin: as duas casas, ou uma delas como a equipe vê. Quem escolhe é o seletor do topo. */
 export function ManagementHome() {
   const { t } = useI18n();
   const { lodges } = useAuth();
-  const { activeId, setActiveId } = useActiveLodge();
-  const [house, setHouse] = useState(false);
-  const value = house && activeId ? activeId : ALL;
-  const choose = (v: string) => { setHouse(v !== ALL); if (v !== ALL) setActiveId(v); };
+  const { scope, setScope } = useActiveLodge();
   return (
     <>
-      {value === ALL ? <NoticeBoard key="board" /> : <NoticeBoard key="board" lodgeId={value} readOnly />}
-      <Tabs label={t("home.view")} value={value} onChange={choose} items={[{ value: ALL, label: t("home.management") }, ...lodges.map((l) => ({ value: l.id, label: l.short_name }))]} />
-      {value === ALL ? <Overview onOpen={choose} /> : (
+      {scope === "all" ? <NoticeBoard key="board" /> : <NoticeBoard key="board" lodgeId={scope} readOnly />}
+      {scope === "all" ? <Overview onOpen={setScope} /> : (
         <>
-          <p className="home-preview"><strong>{t("home.viewAsHouse")}</strong> <span>{t("home.viewAsHint", { house: lodges.find((l) => l.id === value)?.short_name ?? "" })}</span></p>
-          <HouseHome key={value} lodgeId={value} preview />
+          <p className="home-preview"><strong>{t("home.viewAsHouse")}</strong> <span>{t("home.viewAsHint", { house: lodges.find((l) => l.id === scope)?.short_name ?? "" })}</span></p>
+          <HouseHome key={scope} lodgeId={scope} preview />
         </>
       )}
     </>

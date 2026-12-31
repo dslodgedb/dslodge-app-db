@@ -22,12 +22,14 @@ vi.mock("@/auth/AuthProvider", () => ({
 }));
 
 import { I18nProvider } from "@/i18n";
+import { ActiveLodgeProvider } from "@/lib/activeLodge";
+import { ScopeSelect } from "@/components/ScopeSelect";
 import { BedMap } from "./BedMap";
 
 const scroll = vi.fn();
 beforeEach(() => { offline = false; Element.prototype.scrollIntoView = scroll; });
 afterEach(() => { cleanup(); scroll.mockClear(); });
-const open = (url: string) => render(<I18nProvider><MemoryRouter initialEntries={[url]}><BedMap /></MemoryRouter></I18nProvider>);
+const open = (url: string) => render(<I18nProvider><MemoryRouter initialEntries={[url]}><ActiveLodgeProvider><ScopeSelect /><BedMap /></ActiveLodgeProvider></MemoryRouter></I18nProvider>);
 
 describe("Bed map a partir de um vínculo", () => {
   it("/beds?bed= opens the right house, scrolls to the bed and highlights it", async () => {
@@ -52,7 +54,8 @@ describe("Bed map a partir de um vínculo", () => {
   it("after the link, the other house can still be chosen", async () => {
     open("/beds?bed=b9A");
     await waitFor(() => expect(scroll).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("tab", { name: /Amiens/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Active house/ }));
+    fireEvent.click(screen.getByRole("option", { name: /Amiens/ }));
     expect(await screen.findByText("4A")).toBeTruthy();
     expect(screen.queryByText("9A")).toBeNull();
   });

@@ -201,13 +201,7 @@ a { color: var(--hc, var(--accent)); }
 @media (prefers-reduced-motion:reduce) { .tabs-indicator { transition:none!important } }
 
 /* ---- Revisão 8: interruptor das casas (só Admin) — polegar desliza com o gradiente da casa ---- */
-.house-toggle { position:relative;display:inline-grid;grid-template-columns:repeat(var(--n,2),1fr);padding:3px;min-height:36px;border-radius:22px;background:var(--surface-2)!important;box-shadow:inset 0 0 0 1px var(--line) }
-.house-toggle-thumb { position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,2));border-radius:19px;background:var(--hero);box-shadow:0 2px 8px -2px var(--hc-vivid);transform:translateX(calc(var(--i,0) * 100%));transition:transform 320ms var(--ios-ease),background 320ms }
-:root[data-theme] .house-toggle-opt { position:relative;z-index:1;min-height:30px;padding:0 .875rem;border:none!important;background:transparent!important;color:var(--ink-2)!important;font-size:.8125rem;font-weight:600;white-space:nowrap;border-radius:19px!important }
-:root[data-theme] .house-toggle-opt[aria-checked="true"] { color:var(--on-hero)!important }
-.house-toggle-opt:focus-visible { outline:2px solid var(--hc);outline-offset:2px }
-@media (prefers-reduced-motion:reduce) { .house-toggle-thumb { transition:none } }
-@media print { .house-toggle,.tabs { display:none!important } }
+@media print { .scope-select,.tabs { display:none!important } }
 
 /* ---- Revisão 8: menu lateral em módulos retráteis ---- */
 :root[data-theme] .nav-group-toggle { width:100%;display:flex;align-items:center;gap:.5rem;min-height:40px;padding:0 .5rem;border:none!important;background:transparent!important;color:var(--ink-2)!important;font-weight:600;text-align:left;border-radius:12px!important }

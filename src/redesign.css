@@ -58,10 +58,9 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea):focus { background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--hc),0 0 0 4px var(--hc-soft)!important }
 
 /* ---- abas em pílula: trilho suave, polegar branco ---- */
-:root[data-theme] :is(.tabs,.segmented,.house-toggle,.period-filter) { background:var(--surface-2);box-shadow:none!important;border-radius:999px }
-:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { background:var(--surface)!important;background-image:none!important;box-shadow:var(--sh-2)!important;border:0 }
+:root[data-theme] :is(.tabs,.segmented,.period-filter) { background:var(--surface-2);box-shadow:none!important;border-radius:999px }
+:root[data-theme] :is(.tabs-indicator) { background:var(--surface)!important;background-image:none!important;box-shadow:var(--sh-2)!important;border:0 }
 :root[data-theme] .tab[aria-selected="true"], :root[data-theme] .tab[aria-selected="true"] .tab-hint { color:var(--ink)!important }
-:root[data-theme] .house-toggle-opt[aria-checked="true"] { color:var(--hc)!important }
 :root[data-theme] .period-filter > button.selected,:root[data-theme] .segmented button.selected { background:var(--surface)!important;background-image:none!important;color:var(--ink)!important;box-shadow:var(--sh-2)!important }
 :root[data-theme] button.chip.is-on,:root[data-theme] button.chip[aria-pressed="true"] { background-image:none!important;background-color:var(--hc)!important;color:#fff!important;box-shadow:none!important }
 .tab[aria-selected="true"] .status-dot { box-shadow:none }
@@ -173,7 +172,7 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme="dark"] .house-chip { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 18%,transparent);color:var(--hc-vivid,var(--hc))!important }
 :root[data-theme="dark"] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 16%,transparent)!important;color:var(--hc-vivid,var(--hc))!important }
 :root[data-theme="dark"] .sidebar .nav-item.active svg { color:var(--hc-vivid,var(--hc))!important }
-:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:var(--surface-2)!important }
+:root[data-theme="dark"] :is(.tabs-indicator) { background:var(--surface-2)!important }
 
 @media print { body::before { display:none } }
 
@@ -189,7 +188,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 
 /* O selo da casa no topo só existe no computador (no celular a casa aparece no logo). */
 @media (max-width:719px) { .topbar .house-chip { display:none!important } }
-@media (max-width:719px) { .topbar:has(.house-toggle) .clock { display:none } }
 
 /* =====================  Redesign 2: referências Midday/Mercury + iOS  ===================== */
 

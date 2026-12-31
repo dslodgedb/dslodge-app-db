@@ -9,6 +9,7 @@ let auth: Record<string, unknown> = {};
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
 import { I18nProvider } from "@/i18n";
 import { ActiveLodgeProvider, useActiveLodge } from "@/lib/activeLodge";
+import { ScopeSelect } from "@/components/ScopeSelect";
 import { Today } from "../Today";
 import { A, C, db, READS, resetDb } from "./homeMocks";
 
@@ -18,10 +19,12 @@ beforeEach(() => {
   auth = { lodges: [A, C], post: null, staff: { full_name: "Seán Murphy", display_name: null, role: "manager", home_lodge_id: null }, isManagement: true, isStation: false, serverOffsetMs: 0 };
 });
 afterEach(cleanup);
-const Top = () => { const { activeId, setActiveId } = useActiveLodge(); return <><output data-testid="active">{activeId}</output><button onClick={() => setActiveId("c")}>top Connolly</button></>; };
+const Top = () => { const { activeId, setActiveId } = useActiveLodge(); return <><output data-testid="active">{activeId}</output><button onClick={() => setActiveId("c")}>top Connolly</button><ScopeSelect /></>; };
 const show = () => render(<I18nProvider><MemoryRouter><ActiveLodgeProvider><Top /><Today /></ActiveLodgeProvider></MemoryRouter></I18nProvider>);
 const tab = (name: string) => screen.getByRole("tab", { name });
-const selected = () => screen.getAllByRole("tab").find((x) => x.getAttribute("aria-selected") === "true")?.textContent;
+const scope = () => screen.getByRole("button", { name: /Active house/ });
+const selected = () => scope().textContent;
+const choose = (name: string) => { fireEvent.click(scope()); fireEvent.click(screen.getByRole("option", { name })); };
 
 describe("Home do Admin", () => {
   it("abre em Management com as duas casas", async () => {
@@ -38,23 +41,23 @@ describe("Home do Admin", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open Connolly" }));
     expect(screen.getByTestId("active").textContent).toBe("c");
     expect(selected()).toBe("Connolly");
-    fireEvent.click(tab("Amiens"));
+    choose("Amiens St.");
     expect(screen.getByTestId("active").textContent).toBe("a");
     expect(screen.getByText("View as house")).toBeTruthy();
     expect(await screen.findByText("4 of 7 complete")).toBeTruthy();
   });
-  it("trocar a casa no topo com uma casa aberta troca a aba; em Management fica em Management", async () => {
+  it("trocar a casa no topo com uma casa aberta troca a visão; em Management fica em Management", async () => {
     show();
     fireEvent.click(screen.getByText("top Connolly"));
     expect(selected()).toBe("Management");
-    fireEvent.click(tab("Amiens"));
+    choose("Amiens St.");
     fireEvent.click(screen.getByText("top Connolly"));
     expect(selected()).toBe("Connolly");
   });
   it("a visão da casa não assina nada: só leituras, e só daquela casa", async () => {
     show();
     await screen.findByRole("article", { name: "Connolly" });
-    fireEvent.click(tab("Connolly"));
+    choose("Connolly");
     await screen.findByText("4 of 7 complete");
     db.calls.length = 0;
     fireEvent(window, new Event("focus"));
@@ -130,7 +133,7 @@ describe("Home do Admin", () => {
     };
     let { container } = show();
     check(container);
-    fireEvent.click(tab("Amiens"));
+    choose("Amiens St.");
     check(container);
     cleanup();
     resetDb([A]);
