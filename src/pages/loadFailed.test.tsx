@@ -160,9 +160,9 @@ describe("part of the page failed", () => {
     h.fails = (n) => n === "round_slots";
     open(<Handover />);
     expect(await screen.findByText(TEXT)).toBeTruthy();
-    h.fails = () => false; h.rows = { round_slots: ["07:00"] };
+    h.fails = () => false; h.rows = { round_slots: ["07:00", "19:00"] };
     retry();
-    expect(await screen.findByRole("button", { name: /07:00/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /07:00|19:00/ })).toBeTruthy(); // só aparece o horário do turno atual
     await recovered();
   });
   it("Roster keeps the week but warns when the uncovered shifts could not be checked", async () => {
