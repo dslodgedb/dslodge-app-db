@@ -36,7 +36,6 @@ export function useSuppliers(onlyActive = true) {
   useEffect(() => { void reload(); }, [reload]);
   return { suppliers: list, failed, reload };
 }
-const kitchen = (l: { has_dinner: boolean }) => l.has_dinner;
 
 /** Food Delivery (s.8): produto, fornecedor, lote, validade e temperatura obrigatórios; sem alerta. */
 export function Deliveries() {
@@ -44,7 +43,7 @@ export function Deliveries() {
   const { canWriteLodge, serverOffsetMs, isManagement } = useAuth();
   const toast = useToast();
   const staffList = useStaffList();
-  const [lodgeId, setLodgeId] = useLodgeState(kitchen);
+  const [lodgeId, setLodgeId] = useLodgeState();
   const [rows, setRows] = useState<Delivery[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -93,9 +92,8 @@ export function Deliveries() {
           <span className="eyebrow">{t("deliveries.eyebrow")}</span>
           <h1>{t("deliveries.title")}</h1>
         </div>
-        <LodgeTabs value={lodgeId} onChange={setLodgeId} only={kitchen} />
+        <LodgeTabs value={lodgeId} onChange={setLodgeId} />
       </header>
-      {!lodgeId && <Notice kind="info">{t("deliveries.onlyKitchen")}</Notice>}
       {lodgeId && canWriteLodge(lodgeId) && (
         <div className="toolbar">
           <button className="primary" onClick={() => setAdding(true)}>{t("deliveries.new")}</button>
@@ -116,7 +114,7 @@ export function Deliveries() {
       ) : rows.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("deliveries.empty")}</p></div>
       ) : (
-        <div className="table-scroll"><table className="table table-cards">
+        <div className="table-scroll"><table className="table table-cards deliveries-table">
           <thead>
             <tr>
               <th>{t("deliveries.supplier")}</th>
@@ -131,11 +129,11 @@ export function Deliveries() {
           <tbody>
             {rows.filter((d) => supFilter === "all" || d.supplier_id === supFilter).map((d) => (
               <tr key={d.id}>
-                <td className="cell-main">{d.supplier}{linksOrder(d) && <span className={`tag${d.order_id ? "" : " tag-warn"}`}>{d.order_id ? t("deliveries.linked") : t("deliveries.awaitingLink")}</span>}</td>
+                <td className="cell-main">{d.supplier}{" "}{linksOrder(d) && <span className={`tag${d.order_id ? "" : " tag-warn"}`}>{d.order_id ? t("deliveries.linked") : t("deliveries.awaitingLink")}</span>}</td>
                 <td data-label={t("deliveries.product")}>{d.product}</td>
                 <td data-label={t("deliveries.batch")}>{d.batch ?? "—"}</td>
                 <td data-label={t("deliveries.expiry")}>
-                  {d.expiry_date ? formatCivilDate(d.expiry_date, locale) : "—"}
+                  {d.expiry_date ? formatCivilDate(d.expiry_date, locale) : "—"}{" "}
                   {d.expiry_date && expiresSoon(d.expiry_date, today, alertDays) && <span className="tag">{t("deliveries.expiresSoon")}</span>}
                 </td>
                 <td data-label="°C">{d.temperature === null ? "—" : Number(d.temperature).toFixed(1)}</td>

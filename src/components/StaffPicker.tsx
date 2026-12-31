@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { useI18n, type MessageKey } from "@/i18n";
 import { filterResidents } from "./ResidentPicker";
 
@@ -90,6 +90,7 @@ export function StaffPicker({ people, author, defaultId, hintKey, coAuthors, onA
           ) : (
             <span className="person-name">{t(required ? "handover.filledByChoose" : "handover.filledByMe")}</span>
           )}
+          <ChevronDown size={14} aria-hidden="true" />
         </button>
         {coAuthors.map((id) => {
           const p = byId(id);
@@ -109,6 +110,7 @@ export function StaffPicker({ people, author, defaultId, hintKey, coAuthors, onA
             <Plus size={14} aria-hidden="true" />
             <span>{t("handover.addColleague")}</span>
             <span className="person-hint">{t("handover.authorsCount", { n: total })}</span>
+            <ChevronDown size={14} aria-hidden="true" />
           </button>
         ) : (
           <span className="person-hint" role="status">{t("handover.authorsMax")}</span>

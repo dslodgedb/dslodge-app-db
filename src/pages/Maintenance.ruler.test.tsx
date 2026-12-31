@@ -75,7 +75,7 @@ describe("régua do pedido", () => {
     open();
     fireEvent.click(step(2));
     expect(within(ruler()).queryAllByRole("button")).toHaveLength(0);
-    expect((screen.getByLabelText("Status") as HTMLSelectElement).value).toBe("open");
+    expect((screen.getByLabelText("Change status") as HTMLSelectElement).value).toBe("open");
     expect(rpc).not.toHaveBeenCalledWith("maintenance_set_status", expect.anything());
   });
 });
@@ -113,7 +113,7 @@ describe("prioridade do pedido", () => {
   it("status changed together goes in the same call", async () => {
     open();
     fireEvent.change(priority(), { target: { value: "low" } });
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "on_hold" } });
+    fireEvent.change(screen.getByLabelText("Change status"), { target: { value: "on_hold" } });
     save();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("maintenance_set_priority", expect.objectContaining({ p_priority: "low", p_status: "on_hold" })));
   });
@@ -126,7 +126,7 @@ describe("prioridade do pedido", () => {
   it("no deadline hint when the request ends resolved", () => {
     open();
     fireEvent.change(priority(), { target: { value: "urgent" } });
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "resolved" } });
+    fireEvent.change(screen.getByLabelText("Change status"), { target: { value: "resolved" } });
     expect(screen.queryByText(/Leave the deadline empty/)).toBeNull();
   });
   it("the history says the new priority", async () => {

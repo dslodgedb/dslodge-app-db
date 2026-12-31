@@ -69,7 +69,7 @@ export function Handover() {
     { key: "q", label: t("handover.search"), type: "search" },
     { key: "kind", label: t("filters.type"), type: "select", options: [
       { value: "note", label: t("handover.filterNotes") }, { value: "round", label: t("handover.filterRounds") }, { value: "maintenance", label: t("handover.filterMaintenance") },
-      { value: "warning", label: t("handover.filterWarnings") }, { value: "laundry", label: t("handover.filterLaundry") }] },
+      { value: "warning", label: t("handover.filterWarnings") }, { value: "laundry", label: t("handover.filterLaundry") }, { value: "task", label: t("handover.filterTasks") }] },
     { key: "tags", label: t("filters.tags"), type: "multi", options: allTags.map((g) => ({ value: g.id, label: g.label })) },
     { key: "staff", label: t("filters.author"), type: "select", options: fillerList.map((x) => ({ value: x.id, label: staffName(x) })) },
     { key: "resident", label: t("filters.resident"), type: "select", options: beds.filter((b) => b.resident_id).map((b) => ({ value: b.resident_id!, label: residentName(b) })) },

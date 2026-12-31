@@ -69,6 +69,7 @@ export function Purchases() {
   const [editing, setEditing] = useState<ShopItem | "new" | null>(null);
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const staffList = useStaffList();
   const [unlinked, setUnlinked] = useState<Unlinked[]>([]);
 
@@ -259,7 +260,10 @@ export function Purchases() {
                 </label>
                 <div className="order-moves">
                   {order.cancelled_at ? (
+                    <>
                     <button type="button" className="primary" onClick={() => void restore()}>{t("purchases.restoreOrder")}</button>
+                      <button type="button" className="danger" onClick={() => setDeleting(true)}>{t("purchases.deleteOrder")}</button>
+                    </>
                   ) : (
                     <>
                       {order.status === "created" && <button className="primary" onClick={() => void setStatus("placed")}>{t("purchases.markPlaced")}</button>}
@@ -324,6 +328,17 @@ export function Purchases() {
           }}
         />
       )}
+      {deleting && order && (
+        <DeleteOrderDialog
+          order={order}
+          onClose={() => setDeleting(false)}
+          onDone={() => {
+            setDeleting(false);
+            toast.success(t("purchases.deletedOk"));
+            void loadBase();
+          }}
+        />
+      )}
       {cancelling && order && (
         <CancelOrderDialog
           orderId={order.id}
@@ -380,6 +395,26 @@ function NewOrderDialog({ onClose, onDone }: { onClose: () => void; onDone: (id:
         <p className="hint">{t("purchases.newOrderHint")}</p>
         <Notice kind="error">{error}</Notice>
       </div>
+    </Dialog>
+  );
+}
+
+/** Só pedido cancelado; some de vez, por isso a confirmação mostra o código. */
+function DeleteOrderDialog({ order, onClose, onDone }: { order: ShopOrder; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    setBusy(true);
+    const { error: err } = await supabase.rpc("delete_shop_order", { p_order: order.id });
+    setBusy(false);
+    if (err) return setError(t(errorKey(err)));
+    onDone();
+  }
+  return (
+    <Dialog title={t("purchases.deleteOrder")} onClose={onClose} footer={<><DialogCancel>{t("purchases.keepIt")}</DialogCancel><button className="danger" disabled={busy} onClick={() => void submit()}>{t("purchases.deleteOrder")}</button></>}>
+      <p>{t("purchases.deleteHint", { code: order.order_code })}</p>
+      <Notice kind="error">{error}</Notice>
     </Dialog>
   );
 }

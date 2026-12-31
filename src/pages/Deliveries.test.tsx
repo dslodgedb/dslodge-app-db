@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+let house = "a";
 const rpc = vi.fn(async (_n: string, _a?: unknown) => ({ data: "d1", error: null }));
 const tables: Record<string, unknown[]> = {
   suppliers: [
@@ -24,7 +25,9 @@ vi.mock("@/lib/supabase", () => ({ supabaseConfigured: true, supabase: { rpc: (n
 vi.mock("@/auth/AuthProvider", () => ({
   useAuth: () => ({
     isManagement: false, serverOffsetMs: 0, staff: { id: "me", role: "station" },
-    lodges: [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens", has_dinner: true, has_laundry: false }],
+    lodges: house === "c"
+      ? [{ id: "c", code: "CONNOLLY", name: "Connolly", short_name: "Connolly", has_dinner: false, has_laundry: true }]
+      : [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens", has_dinner: true, has_laundry: false }],
     canWriteLodge: () => true, post: null,
   }),
 }));
@@ -37,7 +40,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); house = "a"; });
 
 const open = async () => {
   render(<I18nProvider><ToastProvider><MemoryRouter><Deliveries /></MemoryRouter></ToastProvider></I18nProvider>);
@@ -84,5 +87,20 @@ describe("New Delivery", () => {
   it("entrega do Tesco aparece marcada como aguardando vínculo com o pedido", async () => {
     render(<I18nProvider><ToastProvider><MemoryRouter><Deliveries /></MemoryRouter></ToastProvider></I18nProvider>);
     expect(await screen.findByText("Awaiting order link")).toBeTruthy();
+  });
+});
+
+describe("Connolly (casa sem jantar)", () => {
+  it("abre a mesma tela, com New Delivery e a lista, e grava na própria casa", async () => {
+    house = "c";
+    const d = await open();
+    expect(screen.queryByText(/house with a kitchen/)).toBeNull();
+    expect(await screen.findByText("Milk")).toBeTruthy();
+    await waitFor(() => expect(field(d, "Supplier").querySelectorAll("option").length).toBe(3));
+    for (const l of ["Product", "Batch code", "Best before", "Temperature"]) expect(field(d, l)).toBeTruthy();
+    fireEvent.change(field(d, "Supplier"), { target: { value: "tesco" } });
+    fireEvent.change(field(d, "Product"), { target: { value: "Ham" } });
+    fireEvent.click(save(d));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("record_food_delivery", expect.objectContaining({ p_lodge: "c", p_product: "Ham" })));
   });
 });

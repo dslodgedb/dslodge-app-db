@@ -19,6 +19,7 @@ import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { DateInput } from "@/components/DateInput";
 import { TimeInput } from "@/components/TimeInput";
+import { Check } from "lucide-react";
 
 type Signature = { staff_id: string; duty_function: string; signed_at: string };
 export type ShiftTask = {
@@ -150,6 +151,7 @@ export function Tasks() {
         <div className="task-main">
           <span className="task-title">{pickTitle(task.title, locale)}</span>
           <span className="task-meta">
+            {signed && <span className="tag tag-ok task-done"><Check size={14} aria-hidden="true" />{t("tasks.done")}</span>}
             {task.staff_id && <span className="tag tag-kind">{t("tasks.forPerson", { name: nameOf(task.staff_id) })}</span>}
             {task.signatures.map((s) => (
               <span key={s.staff_id} className="sig">
@@ -253,15 +255,8 @@ export function Tasks() {
         <div className="card empty-state"><p className="muted">{t("tasks.none")}</p></div>
       ) : (
         <>
-          {left.length === 0 ? (
-            <div className="card empty-state"><p className="muted">{t("tasks.allDone")}</p></div>
-          ) : <ul className="task-list">{left.map(taskRow)}</ul>}
-          {signedTasks.length > 0 && (
-            <details className="task-done">
-              <summary>{t("tasks.doneCount", { n: signedTasks.length })}</summary>
-              <ul className="task-list">{signedTasks.map(taskRow)}</ul>
-            </details>
-          )}
+          {left.length === 0 && <Notice kind="success">{t("tasks.allDone")}</Notice>}
+          <ul className="task-list">{tasks.map(taskRow)}</ul>
         </>
       )}
 

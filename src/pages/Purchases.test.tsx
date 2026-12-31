@@ -316,3 +316,26 @@ describe("Purchases — régua e tabela (Etapa 3)", () => {
     expect(milk.textContent).toContain("Buy standard");
   });
 });
+
+describe("Purchases — apagar pedido cancelado", () => {
+  const base = tables.shop_orders[0] as Record<string, unknown>;
+  afterEach(() => { tables.shop_orders = [base]; rpc.mockClear(); });
+
+  it("o botão só existe no pedido cancelado, pede confirmação e só então apaga", async () => {
+    tables.shop_orders = [{ ...base, order_code: "TSC-1", cancelled_at: "2026-11-25T10:00:00Z", cancel_reason: null }];
+    wrap();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete order" }));
+    const dialog = document.querySelector("dialog[open]") as HTMLElement;
+    expect(within(dialog).getByText(/TSC-1/)).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalledWith("delete_shop_order", expect.anything());
+    tables.shop_orders = [];
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete order" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("delete_shop_order", { p_order: "o1" }));
+    expect(await screen.findByText(/No order yet/)).toBeTruthy();
+  });
+  it("pedido em andamento não mostra Delete order", async () => {
+    wrap();
+    expect(await screen.findByRole("button", { name: "Cancel order" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete order" })).toBeNull();
+  });
+});
