@@ -21,6 +21,7 @@ const enIE = {
     exported: "File downloaded. Check it before you hand it over.",
   },
   app: {
+    printOnePage: "Prints on one A4 page, portrait.",
     name: "47/48 Amiens & Connolly Lodge",
     loading: "Loading…",
     showMore: "Show more",
@@ -583,8 +584,8 @@ const enIE = {
     lastBed: "Last bed",
     lastExit: "Last exit",
     order: "Order",
-    orderExit: "Last exit first",
-    orderName: "Surname",
+    ascending: "Ascending",
+    descending: "Descending",
     readmit: "Readmit",
     readmitName: "Readmit {name}",
     readmitTitle: "Readmit resident",

@@ -76,3 +76,19 @@ describe("Home do Admin (revisão 16)", () => {
     expect(elevate).toMatch(/\.bed-cell\.cancelled::after/);
   });
 });
+
+describe("menu lateral e datas (31/12/2026)", () => {
+  const all = ["src/theme.css", "src/styles.css", "src/interface-v3.css"].map((f) => readFileSync(f, "utf8")).join("\n");
+  const body = (sel: string) => rules(all).filter((r) => r.sel.includes(sel)).map((r) => r.body).join(";");
+  it("título do grupo fica numa linha: quebrado, o Safari guardava a altura ao reabrir o menu", () => {
+    expect(body(".nav-group-title")).toMatch(/white-space:\s*nowrap/);
+    expect(body(".nav-group-title")).toMatch(/text-overflow:\s*ellipsis/);
+    expect(body(".nav-group-title")).not.toMatch(/overflow-wrap:\s*anywhere/);
+    expect(body(".sidebar .nav-label")).toMatch(/white-space:\s*nowrap/);
+  });
+  it("grupo do menu não estica para preencher espaço", () => expect(body(".nav-group")).toMatch(/align-content:\s*start/));
+  it("data da notificação nunca quebra", () => {
+    expect(body(".notif-time")).toMatch(/white-space:\s*nowrap/);
+    expect(body(":root[data-theme] button.ticket.notification")).toMatch(/grid-template-columns:\s*8px 96px/);
+  });
+});

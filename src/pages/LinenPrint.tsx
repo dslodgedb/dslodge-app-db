@@ -1,9 +1,11 @@
 import { LoadFailed } from "@/components/LoadFailed";
+import { PrintPage } from "@/components/PrintPage";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
+import { fitPage } from "@/lib/printFit";
 import { roomLabel } from "@/lib/rooms";
 import { formatCivilDate } from "@/lib/time";
 import { residentName } from "@/lib/types";
@@ -36,8 +38,9 @@ export function LinenPrint() {
   }, [rows]);
   if (!lodge) return null;
   if (failed) return <LoadFailed onRetry={() => load()} />;
+  const fit = fitPage(rows.length + LINEN_ITEMS.length + 1, 34); // camas, itens e o título dos totais
   return (
-    <div className="print-sheet">
+    <PrintPage rowMm={fit.rowMm} fontPt={fit.fontPt}>
       <header className="print-header">
         <div>
           <h1>{t("linen.printTitle", { lodge: lodge.name })}</h1>
@@ -45,7 +48,8 @@ export function LinenPrint() {
         </div>
       </header>
       <p className="print-note">{t("linen.printNote")}</p>
-      <table className="print-table">
+      <table className="print-table print-beds">
+        <colgroup><col style={{ width: "16mm" }} /><col />{LINEN_ITEMS.map((i) => <col key={i} style={{ width: "24mm" }} />)}</colgroup>
         <thead>
           <tr>
             <th>{t("linen.bed")}</th>
@@ -57,14 +61,14 @@ export function LinenPrint() {
           {rows.map((r, idx) => (
             <tr key={r.linen_bed_id} className={idx === 0 || rows[idx - 1].room_code !== r.room_code ? "room-start" : ""}>
               <td className="print-room" title={roomLabel(t, r.room_kind, r.room_code)}>{r.bed_label}</td>
-              <td>{r.resident_id ? <strong>{residentName({ first_name: r.first_name ?? "", last_name: r.last_name ?? "" })}</strong> : <em>{t("linen.emptyBed")}</em>}</td>
+              <td>{r.resident_id ? <span className="print-name"><strong>{residentName({ first_name: r.first_name ?? "", last_name: r.last_name ?? "" })}</strong></span> : <em>{t("linen.emptyBed")}</em>}</td>
               {LINEN_ITEMS.map((i) => <td key={i} className="print-box" />)}
             </tr>
           ))}
         </tbody>
       </table>
       <h2 className="print-subtitle">{t("linen.totals")}</h2>
-      <table className="print-table">
+      <table className="print-table print-totals">
         <thead>
           <tr><th>{t("linen.item")}</th><th>{t("linen.received")}</th><th>{t("linen.sent")}</th></tr>
         </thead>
@@ -72,6 +76,6 @@ export function LinenPrint() {
           {LINEN_ITEMS.map((i) => <tr key={i}><td>{t(ITEM_LABEL[i])}</td><td className="print-blank" /><td className="print-blank" /></tr>)}
         </tbody>
       </table>
-    </div>
+    </PrintPage>
   );
 }

@@ -1,4 +1,5 @@
 import { LoadFailed } from "@/components/LoadFailed";
+import { PrintPage } from "@/components/PrintPage";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
@@ -6,6 +7,7 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { roomLabel } from "@/lib/rooms";
 import { formatCivilDate, operationalDay } from "@/lib/time";
+import { fitPage } from "@/lib/printFit";
 import { resolveDayParam, resolveLodgeParam } from "@/lib/presence";
 import { residentName } from "@/lib/types";
 import { groupByRoom, useOccupancy } from "@/lib/useOccupancy";
@@ -61,8 +63,16 @@ export function PrintSheet() {
   const hasDinner = lodge.has_dinner;
   const columns = slots.length + 2 + (hasDinner ? 1 : 0);
 
+  const fit = fitPage(beds.length, 34, 5);
+  const cols = (
+    <colgroup>
+      <col style={{ width: "23mm" }} /><col style={{ width: "13mm" }} /><col /><col style={{ width: "21mm" }} />
+      {Array.from({ length: columns }).map((_, k) => <col key={k} style={{ width: "13mm" }} />)}
+    </colgroup>
+  );
+
   return (
-    <div className="print-sheet">
+    <PrintPage rowMm={fit.rowMm} fontPt={fit.fontPt}>
       <header className="print-header">
         <div>
           <h1>{t("sheet.printTitle", { lodge: lodge.name })}</h1>
@@ -72,7 +82,8 @@ export function PrintSheet() {
       </header>
       <p className="print-note">{t("sheet.printNote")}</p>
 
-      <table className="print-table">
+      <table className="print-table print-beds">
+        {cols}
         <thead>
           <tr>
             <th>{t("sheet.room")}</th>
@@ -97,11 +108,11 @@ export function PrintSheet() {
                 <td>{b.bed_label}</td>
                 <td>
                   {b.resident_id ? (
-                    <>
+                    <span className="print-name">
                       <strong>{residentName(b)}</strong>
                       {b.final_warning && <span className="print-tag"> FW !</span>}
                       {b.stay_id && absent.has(b.stay_id) && <span className="print-tag"> [{t("sheet.absenceTag")}]</span>}
-                    </>
+                    </span>
                   ) : (
                     <em>{t("sheet.freeBed")}</em>
                   )}
@@ -114,10 +125,11 @@ export function PrintSheet() {
         </tbody>
       </table>
 
-      <h2 className="print-subtitle">{t("sheet.printNewAdmissions")}</h2>
-      <table className="print-table">
+      {fit.blanks > 0 && <h2 className="print-subtitle">{t("sheet.printNewAdmissions")}</h2>}
+      {fit.blanks > 0 && <table className="print-table print-admissions">
+        {cols}
         <tbody>
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: fit.blanks }).map((_, i) => (
             <tr key={i}>
               <td className="print-blank" />
               <td className="print-blank" />
@@ -127,7 +139,7 @@ export function PrintSheet() {
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+      </table>}
+    </PrintPage>
   );
 }

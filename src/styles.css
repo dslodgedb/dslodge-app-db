@@ -254,7 +254,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; min-height: 20px; hei
   .content { grid-column: 2; padding: 1.5rem 2rem 4rem; margin: 0 auto; width: 100%; max-width: 104rem; }
   .bottom-nav { display: none; }
 }
-.nav-group { display: grid; gap: 2px; }
+.nav-group { display: grid; gap: 2px; align-content: start; flex: none; }
 .nav-group-label { padding: 0 0.5rem 0.5rem; }
 .nav-item {
   position: relative; display: flex; align-items: center; gap: 0.625rem; padding: 0 0.5rem; color: var(--ink-2); font-size: 0.875rem; font-weight: 400; line-height: 1.25; text-decoration: none;
@@ -396,9 +396,27 @@ input[type="checkbox"], input[type="radio"] { width: 20px; min-height: 20px; hei
 .print-tag { font-size: 9pt; font-weight: 600; }
 .print-subtitle { font-size: 12pt; margin-top: 6mm; }
 .room-start td { border-top: 2px solid #000; }
+/* Uma página A4 em pé: a altura da linha (--row) e a letra (--font) saem do número de camas (lib/printFit). */
+.print-page { max-width: 218mm; margin: 0 auto; }
+.print-page .print-header { align-items: center; padding-bottom: 1mm; border-bottom-width: 1px; font-size: 9pt; }
+.print-page .print-header h1 { font-size: 12pt; }
+.print-page .print-number { font-size: 10pt; padding: 1mm 2mm; border-width: 1px; }
+.print-page .print-note { margin: 1mm 0; font-size: 8pt; line-height: 1.2; }
+.print-page .print-subtitle { margin: 1.5mm 0 1mm; font-size: 9pt; line-height: 1.2; }
+:root[data-theme] .print-page .print-table { table-layout: fixed; margin-top: 0; font-size: var(--font); line-height: 1.1; }
+:root .print-page .print-table tr { height: var(--row); }
+:root .print-page .print-table :is(th, td) { height: var(--row); padding: 0 1.2mm; }
+:root .print-page .print-table td { width: auto; white-space: nowrap; overflow: hidden; }
+:root .print-page .print-table th { font-size: 7.5pt; line-height: 1.1; }
+:root .print-page .print-table .print-room { font-size: var(--font); }
+.print-page .print-tag { font-size: inherit; }
+.print-name { display: flex; gap: 1mm; min-width: 0; }
+.print-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.print-name .print-tag { flex: none; }
 @media print {
   .topbar, .sidebar, .bottom-nav, .toasts { display: none !important; }
   .print-sheet { padding: 0; }
+  .print-page { padding: 0 .5mm; } /* sem isto a borda da direita cai fora da área impressa */
   @page { size: A4 landscape; margin: 8mm; }
 }
 
