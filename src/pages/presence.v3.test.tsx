@@ -136,7 +136,7 @@ it("Absences: Return overdue in words, dates with the month written", async () =
 describe("No Shows", () => {
   const c = { stay_id: "s1", resident_id: "r1", first_name: "Ana", last_name: "X", room_kind: "room", room_code: "4", bed_label: "4A", month_count: 0 };
   it("before 06:30 it says why, links each sheet still to enter, and does not confirm", async () => {
-    h.rpc.no_show_review = { operational_day: "2026-12-27", day_finished: false, complete: false, pending_slots: ["18:00", "22:00"], candidates: [c], confirmed: [] };
+    h.rpc.no_show_review = { operational_day: "2026-12-27", day_finished: false, complete: false, reviews: { day: null, night: null }, pending_slots: ["18:00", "22:00"], candidates: [c], confirmed: [] };
     show(<NoShows />);
     const strip = (await screen.findByText(/opens at 06:30/)).closest(".status-strip") as HTMLElement;
     expect(within(strip).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([

@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 const h = vi.hoisted(() => ({ fails: (_name: string): boolean => false, rows: {} as Record<string, unknown>, calls: [] as string[], lodges: [] as unknown[] }));
 vi.mock("@/lib/supabase", () => {
   const RPC: Record<string, unknown> = {
-    no_show_review: { operational_day: "2026-12-28", day_finished: true, complete: true, pending_slots: [], candidates: [], confirmed: [] },
+    no_show_review: { operational_day: "2026-12-28", day_finished: true, complete: true, reviews: { day: null, night: null }, pending_slots: [], candidates: [], confirmed: [] },
     report_period: {}, report_purchases: null, param_value: null, open_linen_week: "w1", attention_items: {}, my_open_post: null, person_summary: null,
     linen_summary: null, report_by_code: null,
   };
@@ -186,7 +186,7 @@ describe("part of the page failed", () => {
     expect(document.querySelector(".shop-summary")).toBeNull();
   });
   it("No Shows never leaves another day's list on screen with the Confirm button", async () => {
-    h.rows = { no_show_review: { operational_day: "2026-12-27", day_finished: true, complete: true, pending_slots: [], confirmed: [], candidates: [{ stay_id: "s1", resident_id: "r1", first_name: "Ahmed", last_name: "Walsh", room_kind: "room", room_code: "1", bed_label: "1A", month_count: 0 }] } };
+    h.rows = { no_show_review: { operational_day: "2026-12-27", day_finished: true, complete: true, reviews: { day: null, night: null }, pending_slots: [], confirmed: [], candidates: [{ stay_id: "s1", resident_id: "r1", first_name: "Ahmed", last_name: "Walsh", room_kind: "room", room_code: "1", bed_label: "1A", month_count: 0 }] } };
     open(<NoShows />);
     expect(await screen.findByText("Ahmed Walsh")).toBeTruthy();
     h.fails = (n) => n === "no_show_review";

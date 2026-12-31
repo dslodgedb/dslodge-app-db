@@ -6,11 +6,12 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { errorKey } from "@/lib/errors";
-import { monthCountLabel, noShowReviewDay } from "@/lib/presence";
+import { monthCountLabel, noShowReviewDay, slotInstant, type NoShowConfirmed, type NoShowReview } from "@/lib/presence";
 import { roomLabel } from "@/lib/rooms";
-import { formatCivilDate } from "@/lib/time";
+import { formatCivilDate, formatTime, type Shift } from "@/lib/time";
 import { residentName } from "@/lib/types";
 import { Dialog, DialogCancel } from "@/components/Dialog";
+import { SeenReviewDialog } from "@/components/seen/SeenReviewDialog";
 import { LodgeTabs } from "@/components/LodgeTabs";
 import { useLodgeState } from "@/lib/activeLodge";
 import { Notice } from "@/components/Notice";
@@ -18,52 +19,22 @@ import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { DateInput } from "@/components/DateInput";
 
-type Candidate = {
-  stay_id: string;
-  resident_id: string;
-  first_name: string;
-  last_name: string;
-  room_kind: "room" | "apartment";
-  room_code: string;
-  bed_number: number;
-  bed_label: string;
-  month_count: number;
-};
-
-type Confirmed = {
-  id: string;
-  resident_id: string;
-  first_name: string;
-  last_name: string;
-  status: "confirmed" | "undone";
-  undo_reason: string | null;
-  month_count: number;
-};
-
-export type Review = {
-  operational_day: string;
-  day_finished: boolean;
-  complete: boolean;
-  pending_slots: string[];
-  candidates: Candidate[];
-  confirmed: Confirmed[];
-};
-
 /** Lista final das 06h30 (s.5): o Office revisa, edita e confirma; contador por mês do calendário. */
 export function NoShows() {
   const { t, locale } = useI18n();
   const { canWriteLodge, isManagement, serverOffsetMs } = useAuth();
   const [lodgeId, setLodgeId] = useLodgeState();
   const [day, setDay] = useState(() => noShowReviewDay(new Date(Date.now() + serverOffsetMs)));
-  const [review, setReview] = useState<Review | null>(null);
+  const [review, setReview] = useState<NoShowReview | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
-  const [undoing, setUndoing] = useState<Confirmed | null>(null);
+  const [undoing, setUndoing] = useState<NoShowConfirmed | null>(null);
   const [reason, setReason] = useState("");
   const [limit, setLimit] = useState(3);
+  const [reviewing, setReviewing] = useState<Shift | null>(null);
   const toast = useToast();
 
   const begin = useLatestRequest();
@@ -73,7 +44,7 @@ export function NoShows() {
     if (!isLatest()) return;
     setFailed(!!e);
     if (e) return setReview(null); // a lista de outro dia ou casa não pode ficar com o botão de confirmar
-    const r = data as Review;
+    const r = data as NoShowReview;
     setReview(r);
     setSelected(new Set(r.candidates.map((c) => c.stay_id)));
   }, [lodgeId, day, begin]);
@@ -152,33 +123,37 @@ export function NoShows() {
       {review && (
         <>
           <div className="status-strip" role="status">
-            <strong>{t(review.day_finished ? (review.complete ? "noShows.ready" : "noShows.pendingSheets") : "noShows.opensAt")}</strong>
-            {!review.complete && (
+            <strong>{t(!review.day_finished ? "noShows.opensAt" : review.complete ? "noShows.ready" : "noShows.blockedTitle")}</strong>
+            {review.day_finished && !review.reviews.night && <span className="muted">{t("noShows.nightFirst")}</span>}
+            {review.pending_slots.length > 0 && (
               <>
-                {!review.day_finished && <span>{t("noShows.pendingSheets")}:</span>}
+                <span>{t("noShows.pendingSheets")}:</span>
                 {review.pending_slots.map((s) => <Link key={s} className="tag" to={`/sheet?day=${review.operational_day}&slot=${s}`}>{s}</Link>)}
-                <span className="muted">{t("noShows.blocked")}</span>
               </>
             )}
           </div>
 
-          {/* Revisão 25/11: o No Show parte do Seen — primeiro o Seen do dia, depois quem não foi visto. */}
+          {/* O No Show parte do Seen: primeiro o do dia, depois o da noite. */}
           <ol className="steps">
-            <li className="step-card">
-              <span className="step-n mono">1</span>
-              <div>
-                <strong>{t("noShows.step1")}</strong>
-                <p className="muted small-text">{t("noShows.step1Hint")}</p>
-              </div>
-              <Link className="button-link" to="/sheet?view=seen">{t("noShows.openSeen")}</Link>
-            </li>
-            <li className="step-card">
-              <span className="step-n mono">2</span>
-              <div>
-                <strong>{t("noShows.step2", { n: review.candidates.length })}</strong>
-                <p className="muted small-text">{t("noShows.step2Hint")}</p>
-              </div>
-            </li>
+            {(["day", "night"] as const).map((shift, i) => {
+              const done = review.reviews[shift];
+              const opens = shift === "day" ? "18:30" : "06:30";
+              const isOpen = Date.now() + serverOffsetMs >= slotInstant(review.operational_day, opens).getTime();
+              return (
+                <li className="step-card" key={shift}>
+                  <span className="step-n mono">{i + 1}</span>
+                  <div>
+                    <strong>{t(shift === "day" ? "seen.seenDay" : "seen.seenNight")}</strong>
+                    <p className="muted small-text">
+                      {done ? t("noShows.seenBy", { name: done.confirmed_by, time: formatTime(done.confirmed_at, locale) }) : isOpen ? t("noShows.seenPending") : t("noShows.seenOpens", { time: opens })}
+                    </p>
+                  </div>
+                  {!done && isOpen && canWriteLodge(lodgeId) && (
+                    <button onClick={() => setReviewing(shift)}>{t(shift === "day" ? "noShows.reviewDay" : "noShows.reviewNight")}</button>
+                  )}
+                </li>
+              );
+            })}
           </ol>
 
           <h2>{t("noShows.candidates")}</h2>
@@ -245,6 +220,10 @@ export function NoShows() {
         </>
       )}
 
+      {reviewing && review && (
+        <SeenReviewDialog key={`${lodgeId}:${review.operational_day}:${reviewing}`} lodgeId={lodgeId} day={review.operational_day} shift={reviewing}
+          onClose={() => { setReviewing(null); void load(); }} onDone={() => { setReviewing(null); void load(); }} />
+      )}
       {undoing && (
         <Dialog
           title={t("noShows.undoTitle")}

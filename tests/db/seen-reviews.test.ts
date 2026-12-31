@@ -8,7 +8,6 @@ let houseA: Actor;
 let houseC: Actor;
 let porter: Actor;
 let amiens: string;
-let connolly: string;
 
 const DAY = "2026-06-10"; // dia de verão inteiro no passado do sistema
 const at = (clock: string, plus = 0) => `((date '${DAY}' + ${plus}) + time '${clock}') at time zone 'Europe/Dublin'`;
@@ -20,7 +19,6 @@ beforeEach(async () => {
   houseC = await db.createStaff("station", "Casa Connolly", { home: "CONNOLLY" });
   porter = await db.createStaff("porter", "Pat");
   amiens = await db.lodgeId("AMIENS");
-  connolly = await db.lodgeId("CONNOLLY");
 });
 afterEach(async () => { await db.close(); });
 

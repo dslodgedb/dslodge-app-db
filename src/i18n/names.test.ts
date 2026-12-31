@@ -18,7 +18,7 @@ describe("nomes: Check-In List (12:00, 18:00, 22:00) e Welfare Check (checks de 
     expect(m["settings.sRounds"]).toBe("Welfare Checks");
   });
   it("nenhum texto da lista de presença fala em Welfare Check", () => {
-    const keys = ["nav.sheet", "sheet.title", "sheet.printTitle", "seen.eyebrow", "noShows.alertHint", "noShows.step1Hint", "noShows.step2Hint", "seen.source_check", "settings.sRoomCheck", "settings.newCheckTime", "settings.addCheckTime"];
+    const keys = ["nav.sheet", "sheet.title", "sheet.printTitle", "seen.eyebrow", "noShows.alertHint", "seen.source_check", "settings.sRoomCheck", "settings.newCheckTime", "settings.addCheckTime"];
     for (const k of keys) expect(m[k], k).not.toMatch(/Welfare/);
   });
 });

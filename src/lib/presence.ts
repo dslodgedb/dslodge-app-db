@@ -1,4 +1,45 @@
+import type { MessageKey } from "@/i18n";
 import { dublinWallTimeToDate, operationalDay, addDays, operationalDayBounds } from "./time";
+
+/** De onde vem o "visto" de cada turno, como o banco devolve. */
+export const SEEN_SOURCE: Record<string, MessageKey> = {
+  check: "seen.source_check",
+  manual: "seen.source_manual",
+  "check-in": "seen.source_check-in",
+  dinner: "seen.source_dinner",
+};
+
+export type NoShowCandidate = {
+  stay_id: string;
+  resident_id: string;
+  first_name: string;
+  last_name: string;
+  room_kind: "room" | "apartment";
+  room_code: string;
+  bed_number: number;
+  bed_label: string;
+  month_count: number;
+};
+export type NoShowConfirmed = {
+  id: string;
+  resident_id: string;
+  first_name: string;
+  last_name: string;
+  status: "confirmed" | "undone";
+  undo_reason: string | null;
+  month_count: number;
+};
+type SeenConfirmed = { confirmed_at: string; confirmed_by: string } | null;
+/** Resposta de no_show_review: só confirma com o Seen da noite e os Check-In Lists do dia (`complete`). */
+export type NoShowReview = {
+  operational_day: string;
+  day_finished: boolean;
+  complete: boolean;
+  reviews: { day: SeenConfirmed; night: SeenConfirmed };
+  pending_slots: string[];
+  candidates: NoShowCandidate[];
+  confirmed: NoShowConfirmed[];
+};
 
 export type CheckResult = "seen" | "not_seen" | "absent";
 
