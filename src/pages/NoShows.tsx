@@ -151,12 +151,16 @@ export function NoShows() {
 
       {review && (
         <>
-          {!review.day_finished && <Notice kind="info">{t("noShows.notFinished")}</Notice>}
-          {!review.complete && (
-            <Notice kind="warning">
-              {t("noShows.incomplete", { slots: review.pending_slots.join(", ") })} <Link to="/sheet">{t("nav.sheet")} →</Link>
-            </Notice>
-          )}
+          <div className="status-strip" role="status">
+            <strong>{t(review.day_finished ? (review.complete ? "noShows.ready" : "noShows.pendingSheets") : "noShows.opensAt")}</strong>
+            {!review.complete && (
+              <>
+                {!review.day_finished && <span>{t("noShows.pendingSheets")}:</span>}
+                {review.pending_slots.map((s) => <Link key={s} className="tag" to={`/sheet?day=${review.operational_day}&slot=${s}`}>{s}</Link>)}
+                <span className="muted">{t("noShows.blocked")}</span>
+              </>
+            )}
+          </div>
 
           {/* Revisão 25/11: o No Show parte do Seen — primeiro o Seen do dia, depois quem não foi visto. */}
           <ol className="steps">
