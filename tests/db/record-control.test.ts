@@ -76,6 +76,7 @@ describe("ausências", () => {
     const { stay } = await admit();
     const id = await absence(stay, "public.operational_day_start(public.operational_day(now()) - 1) + interval '5 hours'");
     const missing = async () => Number((await db.one("select public.pending_counts($1) as c", [amiens])).c.no_shows);
+    await db.query("select public.confirm_shift_seen($1, public.operational_day(now()) - 1, 'night', '{}', null)", [amiens]);
     const protectedBed = await missing();
     expect(await db.error("select public.cancel_absence($1, '  ')", [id])).toMatch(/reason_required/);
     await db.as(houseA);
