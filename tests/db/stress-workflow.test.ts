@@ -2,9 +2,8 @@
 // sobre a demo, no formato em que as telas chamam o banco. Duas coisas são conferidas:
 //  1. nenhuma ação termina em erro cru de SQL (só sucesso ou recusa por regra de negócio);
 //  2. as regras do sistema continuam valendo no fim (invariantes).
-import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Db, type Actor } from "./helpers";
+import { Db, type Actor, demoSeedSql } from "./helpers";
 
 let db: Db;
 const A: Record<string, Actor> = {};
@@ -42,8 +41,7 @@ const OPS: Record<string, { w: number; build: () => Promise<Call> }> = {
   transfer: { w: 3, build: async () => {
     const s = pick(await sup<{ id: string; lodge_id: string }>(`select id, lodge_id from public.stays where status='active' order by random() limit 10`));
     if (!s) return null;
-    const l = pick([amiens, connolly])!;
-    const bed = pick(await ids(`select b.id from public.beds b join public.rooms r on r.id=b.room_id where r.lodge_id=$1 and b.status='in_use' and not exists (select 1 from public.stays x where x.bed_id=b.id and x.status<>'ended')`, [l]));
+    const bed = pick(await ids(`select b.id from public.beds b join public.rooms r on r.id=b.room_id where r.lodge_id=$1 and b.status='in_use' and not exists (select 1 from public.stays x where x.bed_id=b.id and x.status<>'ended')`, [s.lodge_id]));
     if (!bed) return null;
     return { actor: pick([A.manager, A.owner, A.floater])!, sql: "select public.transfer_resident($1,$2,null)", params: [s.id, bed] };
   } },
@@ -154,7 +152,7 @@ beforeAll(async () => {
   A.officeC = await db.createStaff("porter", "Stress Office C");
   A.floater = await db.createStaff("porter", "Stress Float");
   await db.asSuperuser();
-  await db.query(readFileSync("supabase/seed/demo.sql", "utf8"));
+  await db.query(demoSeedSql());
   await db.query("select demo.seed()");
   amiens = await db.lodgeId("AMIENS");
   connolly = await db.lodgeId("CONNOLLY");

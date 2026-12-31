@@ -25,6 +25,13 @@ async function move(stay: string, bed: string, at = MOVED) {
   await db.as(admin);
   return (await db.one<{ id: string }>("select public.transfer_resident($1, $2, $3) as id", [stay, bed, at])).id;
 }
+/** Mudar de casa: a reserva de origem termina e outra começa, sem ligação. */
+async function moveHouse(stay: string, bed: string, lodge: string, at = MOVED) {
+  const resident = await residentOf(stay);
+  await db.as(admin);
+  await db.query("select public.decide_out($1, 'Moved house', false, $2)", [stay, at]);
+  return (await db.one<{ id: string }>("select public.admit_resident(p_lodge => $1, p_bed => $2, p_resident_id => $3, p_admitted_at => $4) as id", [lodge, bed, resident, at])).id;
+}
 async function residentOf(stay: string) {
   await db.asSuperuser();
   return (await db.one<{ r: string }>("select resident_id r from public.stays where id = $1", [stay])).r;
@@ -121,12 +128,12 @@ describe("Handover do residente", () => {
   it("conta de casa: entrada correta após mudar de casa, sem texto da outra casa", async () => {
     const [a1] = await db.freeBeds("AMIENS");
     const [c1] = await db.freeBeds("CONNOLLY");
-    const second = await move(await admit(c1, IN, connolly), a1);
+    const second = await moveHouse(await admit(c1, IN, connolly), a1, amiens);
     const resident = await residentOf(second);
     await note(connolly, resident, "2026-10-01T10:00:00Z");
     await note(amiens, resident, "2026-12-15T10:00:00Z");
     await db.as(station);
-    expect((await db.one<{ resident_since: Date }>("select resident_since from public.bed_occupancy where stay_id = $1", [second])).resident_since.toISOString()).toBe("2026-09-25T12:00:00.000Z");
+    expect((await db.one<{ resident_since: Date }>("select resident_since from public.bed_occupancy where stay_id = $1", [second])).resident_since.toISOString()).toBe("2026-12-14T12:00:00.000Z");
     expect((await db.query("select lodge_id from public.resident_handover($1)", [resident])).rows).toEqual([{ lodge_id: amiens }]);
     expect((await db.query("select lodge_id from public.resident_handover($1, $2)", [resident, connolly])).rows).toEqual([]);
     expect(await db.error("select * from public.current_stay_warnings($1)", [connolly])).toMatch(/not_authorised/);
@@ -148,20 +155,21 @@ describe("Handover do residente", () => {
 });
 
 describe("o que a conta de uma casa sabe da outra", () => {
-  it("Warnings dados na outra casa não entram na contagem da conta de casa; o Admin vê todos", async () => {
+  it("Warnings dados na outra casa não acompanham a reserva nova; o Final Warning continua no cadastro para o Admin", async () => {
     const [a1] = await db.freeBeds("AMIENS");
     const [c1] = await db.freeBeds("CONNOLLY");
     const first = await admit(c1, IN, connolly);
     await warn(first, "final_warning");
-    const second = await move(first, a1, new Date().toISOString());
-    expect((await counts()).find((r) => r.stay_id === second)).toMatchObject({ total: 1, final_active: true });
+    const second = await moveHouse(first, a1, amiens, new Date().toISOString());
+    expect((await counts()).find((r) => r.stay_id === second)).toBeUndefined();
+    expect((await db.one<{ v: boolean }>("select public.has_final_warning(resident_id) v from public.stays where id = $1", [second])).v).toBe(true);
     await db.as(station);
     expect((await counts()).find((r) => r.stay_id === second)).toBeUndefined();
   });
   it("diz quem saiu daqui e ainda mora na outra casa, sem revelar quem só esteve lá", async () => {
     const [a1] = await db.freeBeds("AMIENS");
     const [c1, c2] = await db.freeBeds("CONNOLLY", 2);
-    const moved = await residentOf(await move(await admit(a1), c1));
+    const moved = await residentOf(await moveHouse(await admit(a1), c1, connolly));
     const other = await residentOf(await admit(c2, IN, connolly));
     await db.as(station);
     const ids = (await db.query<{ id: string }>("select id from public.residents_living_elsewhere() as id")).rows.map((r) => r.id);

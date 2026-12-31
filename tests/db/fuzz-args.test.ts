@@ -2,9 +2,8 @@
 // (nulos, texto gigante, datas absurdas, injeção de SQL, ids inexistentes) como cada perfil.
 // Uma função pode recusar, mas só com um código de regra nosso (snake_case). Erro de SQL cru
 // (null value, invalid input syntax, overflow, divisão por zero…) é bug de validação.
-import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Db, type Actor } from "./helpers";
+import { Db, type Actor, demoSeedSql } from "./helpers";
 
 let db: Db;
 const actors: Record<string, Actor> = {};
@@ -89,7 +88,7 @@ beforeAll(async () => {
   actors.floater = await db.createStaff("porter", "Fuzz Float");
   actors.bare = await db.createStaff("porter", "Fuzz Sem Posto");
   await db.asSuperuser();
-  await db.query(readFileSync("supabase/seed/demo.sql", "utf8"));
+  await db.query(demoSeedSql());
   await db.query("select demo.seed()");
   const lodges = await db.query<{ id: string; code: string }>("select id, code from public.lodges");
   const A = lodges.rows.find((l) => l.code === "AMIENS")!.id;
