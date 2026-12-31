@@ -118,9 +118,10 @@ beforeAll(async () => {
   pools.any = [...pools.stay, ...pools.resident, ...pools.bed, ...pools.staff, ...pools.lodge];
 }, 120_000);
 
+// Desfazer uma transação com milhares de chamadas pode passar dos 10 s padrão.
 afterAll(async () => {
   await db.close();
-});
+}, 60_000);
 
 describe("varredura de entradas inválidas em todas as funções", () => {
   it("só recusa com códigos de regra (snake_case); nenhum erro cru de SQL", async () => {
