@@ -208,12 +208,13 @@ h1 { font-size:1.625rem!important;line-height:2rem!important;font-weight:600!imp
 .shift-dot { flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink-3) }
 .is-open > .shift-dot { border-color:var(--ok);background:var(--ok) }
 .shift-name { flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink-2) }
+.shift-name .muted { display:inline-block;white-space:nowrap }
 .shift-name strong { color:var(--ink);font-weight:600 }
 .shift-part > button { flex:none }
 :root[data-theme] .rounds-strip { display:flex;align-items:center;gap:.5rem 1.25rem;margin:0;padding:.5rem 1rem }
 .rounds-strip h2,.handover-entries h2,.composer h2 { margin:0;font-size:1.0625rem;line-height:1.5rem;font-weight:600;white-space:nowrap }
 .rounds-list { flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:.5rem }
-:root[data-theme] button.round-chip { position:relative;flex:1 0 4.75rem;display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:36px;padding:0 .75rem;border:1px solid var(--line-strong)!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--ink-2)!important;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;opacity:1 }
+:root[data-theme] button.round-chip { position:relative;flex:1 0 auto;min-width:4.75rem;overflow-wrap:normal!important;display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:36px;padding:0 .625rem;border:1px solid var(--line-strong)!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--ink-2)!important;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;opacity:1 }
 :root[data-theme] button.round-chip.is-done { border-color:color-mix(in srgb,var(--ok) 55%,transparent)!important;background:var(--ok-soft)!important;color:var(--ok)!important }
 :root[data-theme] button.round-chip.is-next { border-color:var(--hc)!important;color:var(--hc)!important }
 :root[data-theme] button.round-chip.is-late { border-color:var(--danger)!important;color:var(--danger)!important }
