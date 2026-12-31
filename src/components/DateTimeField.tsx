@@ -1,5 +1,5 @@
 import { useI18n, type MessageKey } from "@/i18n";
-import { fromDublinInputValue, toDublinInputValue } from "@/lib/time";
+import { DateTimeInput } from "./DateTimeInput";
 
 /** Data e hora sempre digitadas e mostradas no horário de Dublin. Vazio = agora (hora do servidor). */
 export function DateTimeField({
@@ -21,13 +21,7 @@ export function DateTimeField({
           {t("residents.admittedNow")}
         </label>
         {value !== null && (
-          <input
-            type="datetime-local"
-            aria-label={t(label)}
-            value={toDublinInputValue(value)}
-            onChange={(e) => onChange(fromDublinInputValue(e.target.value))}
-            required
-          />
+          <DateTimeInput aria-label={t(label)} value={value} onChange={(d) => d && onChange(d) /* pela metade não é "agora": fica a última hora válida */} required />
         )}
       </div>
     </div>

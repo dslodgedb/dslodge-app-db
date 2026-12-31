@@ -20,6 +20,7 @@ import { finalQty, orderTotal, type LineAction } from "@/lib/orderLines";
 import { purchaseSteps } from "@/lib/processSteps";
 import { downloadOrderXlsx, orderRows } from "@/lib/purchaseExport";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 export type ShopItem = { id: string; sort_order: number; category: string; name: string; default_qty: number; default_action: "buy" | "dont_buy"; tesco_url: string | null; image_path: string | null; version: number };
 export type OrderStatus = "created" | "placed" | "awaiting" | "delivered";
@@ -230,8 +231,8 @@ export function Purchases() {
                 ))}
               </div>
               <input type="search" className="order-pool-search" aria-label={t("purchases.searchCode")} placeholder={t("purchases.searchCode")} value={poolQuery} onChange={(e) => setPoolQuery(e.target.value)} />
-              <label className="inline">{t("filters.from")}<input type="date" value={poolFrom} onChange={(e) => setPoolFrom(e.target.value)} /></label>
-              <label className="inline">{t("filters.to")}<input type="date" value={poolTo} onChange={(e) => setPoolTo(e.target.value)} /></label>
+              <label className="inline">{t("filters.from")}<DateInput value={poolFrom} onChange={setPoolFrom} /></label>
+              <label className="inline">{t("filters.to")}<DateInput value={poolTo} onChange={setPoolTo} /></label>
             </div>
             <ul className="order-pool-list" role="listbox" aria-label={t("purchases.order")}>
               {pool.map((o) => (
@@ -254,7 +255,7 @@ export function Purchases() {
                 <h2 className="section-title order-title"><span className="mono">{order.order_code}</span></h2>
                 <label className="inline">
                   {t("purchases.delivery")}
-                  <input type="date" value={order.delivery_date} onChange={(e) => e.target.value && void saveOrder({ delivery: e.target.value })} />
+                  <DateInput value={order.delivery_date} onChange={(v) => v && void saveOrder({ delivery: v })} />
                 </label>
                 <div className="order-moves">
                   {order.cancelled_at ? (
@@ -374,7 +375,7 @@ function NewOrderDialog({ onClose, onDone }: { onClose: () => void; onDone: (id:
   return (
     <Dialog title={t("purchases.newOrder")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" disabled={!date} onClick={() => void submit()}>{t("purchases.create")}</button></>}>
       <div className="form">
-        <label>{t("purchases.delivery")}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} autoFocus /></label>
+        <label>{t("purchases.delivery")}<DateInput value={date} onChange={setDate} autoFocus /></label>
         <label>{t("purchases.notes")} <small>({t("app.optional")})</small><textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
         <p className="hint">{t("purchases.newOrderHint")}</p>
         <Notice kind="error">{error}</Notice>

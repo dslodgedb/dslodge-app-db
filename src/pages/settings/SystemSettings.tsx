@@ -7,6 +7,7 @@ import { errorKey } from "@/lib/errors";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { TimeInput } from "@/components/TimeInput";
 
 type Row = { key: string; value: unknown; valid_from: string; lodge_id: string | null };
 type Params = Record<string, unknown>;
@@ -72,7 +73,7 @@ function TimeField({ label, value, onChange }: { label: MessageKey; value: strin
   return (
     <label className="filter-field">
       <span>{t(label)}</span>
-      <input type="time" value={value} onChange={(e) => onChange(e.target.value)} />
+      <TimeInput value={value} onChange={onChange} />
     </label>
   );
 }
@@ -96,7 +97,7 @@ function TimeList({ times, onChange, inputLabel, addLabel }: { times: string[]; 
         ))}
       </div>
       <div className="inline">
-        <input type="time" aria-label={t(inputLabel)} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <TimeInput aria-label={t(inputLabel)} value={draft} onChange={setDraft} />
         <button type="button" aria-label={t(addLabel)} onClick={add}><Plus size={14} aria-hidden="true" /> {t("settings.addTime")}</button>
       </div>
     </div>

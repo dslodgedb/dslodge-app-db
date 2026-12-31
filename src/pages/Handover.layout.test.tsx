@@ -129,7 +129,7 @@ it("New Maintenance Request, New Warning, colleagues, late reason and all tags a
   fireEvent.click(within(tags).getByRole("button", { name: "Other" }));
   fireEvent.click(within(tags).getByRole("button", { name: "Fewer" }));
   expect(within(tags).getByRole("button", { name: "Other" }).getAttribute("aria-pressed")).toBe("true");
-  fireEvent.change(form.querySelector('input[type="datetime-local"]')!, { target: { value: "2026-12-10T10:00" } });
+  fireEvent.change(form.querySelector('.day-time input')!, { target: { value: "10/12/2026" } });
   expect(within(form).getByLabelText("Reason for late entry")).toBeTruthy();
 });
 it("a voided entry keeps its reason and has no active highlight", async () => {

@@ -17,6 +17,8 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
+import { DayTimeInput } from "@/components/DateTimeInput";
 
 type Row = { staff_id: string; full_name: string; role: string; planned_minutes: number; effective_minutes: number };
 const SOURCE_LABEL = { post: "hours.post", manual: "hours.manual", roster: "hours.roster", cover: "hours.cover", cancelled: "hours.cancelled" } as const;
@@ -152,7 +154,7 @@ export function Hours() {
           <button type="button" className="icon-btn" aria-label={t("hours.prevPeriod")} onClick={() => setAnchor(shiftPeriod(kind, anchor, -1))}><ChevronLeft size={18} aria-hidden="true" /></button>
           <button type="button" className="icon-btn" aria-label={t("hours.nextPeriod")} onClick={() => setAnchor(shiftPeriod(kind, anchor, 1))}><ChevronRight size={18} aria-hidden="true" /></button>
         </span>
-        <label className="inline">{t("reports.reference")}<input type="date" value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} /></label>
+        <label className="inline">{t("reports.reference")}<DateInput value={anchor} onChange={(v) => v && setAnchor(v)} /></label>
         <span className="muted" role="status">{formatCivilDate(days.from, locale)} → {formatCivilDate(addDays(days.to, -1), locale)}</span>
         <button type="button" className="small" onClick={exportCsv} disabled={!rows || rows.length === 0}>{t("audit.exportCsv")}</button>
       </div>
@@ -279,8 +281,8 @@ function IntervalDialog({ target, onClose, onDone }: { target: EditTarget; onClo
       <form id="interval-form" className="form" onSubmit={submit}>
         {target.hint && <p className="hint">{target.hint}</p>}
         <div className="form-grid">
-          <label>{t("rota.start")}<input type="datetime-local" required value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
-          <label>{t("rota.end")}<input type="datetime-local" required value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+          <label>{t("rota.start")}<DayTimeInput required value={start} onChange={setStart} /></label>
+          <label>{t("rota.end")}<DayTimeInput required value={end} onChange={setEnd} /></label>
           {target.lodge !== undefined && (
             <label>Lodge<select value={lodge} onChange={(ev) => setLodge(ev.target.value)}>{lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
           )}

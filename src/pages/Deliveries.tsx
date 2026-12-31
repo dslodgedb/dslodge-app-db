@@ -16,6 +16,7 @@ import { useLodgeState } from "@/lib/activeLodge";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 type Delivery = { id: string; product: string; supplier: string; supplier_id: string | null; order_id: string | null; batch: string | null; expiry_date: string | null; temperature: string | null; note: string | null; received_by: string; received_at: string };
 export type Supplier = { id: string; name: string; active: boolean; require_batch: boolean; require_best_before: boolean; require_temperature: boolean; links_order: boolean; sort_order: number };
@@ -222,7 +223,7 @@ function DeliveryDialog({ lodgeId, onClose, onDone }: { lodgeId: string; onClose
           </label>
           <label>{t("deliveries.product")}<input required value={f.product} onChange={set("product")} /></label>
           <label>{t("deliveries.batch")} {opt(!!sup?.require_batch)}<input required={!!sup?.require_batch} value={f.batch} onChange={set("batch")} /></label>
-          <label>{t("deliveries.expiry")} {opt(!!sup?.require_best_before)}<input type="date" required={!!sup?.require_best_before} value={f.expiry} onChange={set("expiry")} /></label>
+          <label>{t("deliveries.expiry")} {opt(!!sup?.require_best_before)}<DateInput required={!!sup?.require_best_before} value={f.expiry} onChange={(expiry) => setF({ ...f, expiry })} /></label>
           <label>{t("deliveries.temperature")} {opt(!!sup?.require_temperature)}<input inputMode="decimal" required={!!sup?.require_temperature} value={f.temperature} onChange={set("temperature")} placeholder="4.0" /></label>
         </div>
         {sup?.links_order && <p className="hint">{t("deliveries.linksOrderHint")}</p>}

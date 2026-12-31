@@ -219,7 +219,7 @@ describe("Check-In List: régua de passos", () => {
     expect(within(data).getByText("12:04")).toBeTruthy();
     expect(data.textContent).not.toMatch(/\d\s?(AM|PM)\b/);
     expect((within(data).getByLabelText("Check-In done by") as HTMLSelectElement).selectedOptions[0].textContent).toBe("Me");
-    expect(data.querySelector('input[type="datetime-local"]')).toBeNull();
+    expect(data.querySelector('.day-time input')).toBeNull();
   });
   it("a sheet never opened is late, in words", async () => {
     runs = [run("12:00", { status: "launched" })];
@@ -269,7 +269,7 @@ describe("Check-In List: régua de passos", () => {
     sheet = [...sheet, row(4)];
     runs = [run("12:00", { checked_at: "2026-12-28T12:30:00Z" })];
     fireEvent.click(screen.getByRole("button", { name: "Change real time" }));
-    fireEvent.change(document.querySelector('input[type="datetime-local"]')!, { target: { value: "2026-12-28T12:30" } });
+    fireEvent.change(document.querySelector('.day-time .time-input input')!, { target: { value: "12:30" } });
     expect(await screen.findByText("Resident4 X")).toBeTruthy();
   });
   it("the card follows the clock: Start appears when the time comes", async () => {

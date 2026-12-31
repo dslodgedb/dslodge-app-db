@@ -12,6 +12,7 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 export type HolidayStatus = "under_review" | "approved" | "locked";
 export type CalendarDay = {
@@ -238,8 +239,8 @@ function RegisterDialog({ people, onClose, onDone }: { people: Person[]; onClose
               <option value="approved">{t("vacations.approved")}</option>
             </select>
           </label>
-          <label>{t("vacations.from")}<input type="date" required value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>{t("vacations.until")}<input type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          <label>{t("vacations.from")}<DateInput required value={from} onChange={setFrom} /></label>
+          <label>{t("vacations.until")}<DateInput required value={to} min={from} onChange={setTo} /></label>
         </div>
         <label>{t("vacations.note")} <small>({t("app.optional")})</small><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <Notice kind="error">{error}</Notice>
@@ -264,8 +265,8 @@ function LockDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     <Dialog title={t("vacations.lock")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" onClick={() => void submit()}>{t("vacations.lock")}</button></>}>
       <div className="form">
         <div className="form-grid">
-          <label>{t("vacations.from")}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>{t("vacations.until")}<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          <label>{t("vacations.from")}<DateInput value={from} onChange={setFrom} /></label>
+          <label>{t("vacations.until")}<DateInput value={to} min={from} onChange={setTo} /></label>
         </div>
         <label>{t("vacations.note")} <small>({t("app.optional")})</small><input value={note} placeholder={t("vacations.lockHint")} onChange={(e) => setNote(e.target.value)} /></label>
         <Notice kind="error">{error}</Notice>

@@ -439,3 +439,52 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   .handover-cols > .handover-entries { display:block!important }
   .handover-cols > .handover-editor,.handover-switch { display:none!important }
 }
+
+/* ---- Datas DD/MM/YYYY e horas de 24 h, iguais em qualquer navegador ---- */
+.date-input,.time-input { position:relative;display:inline-flex;flex-direction:column;flex:none;min-width:0;max-width:100% }
+.date-input { display:inline-grid;grid-template-columns:minmax(0,1fr) 40px;width:10.5rem }
+.date-input > input[data-typed] { grid-area:1/1/2/3 }
+.date-input > .date-open { grid-area:1/2/2/3 }
+.date-input > .date-native { grid-area:1/1/2/3 }
+.date-input > .field-error { grid-column:1/-1 }
+.time-input { width:6.5rem }
+:root[data-theme] :is(.date-input,.time-input) > input[data-typed] { width:100%;min-width:0;min-height:40px;padding-block:0;font-weight:400;font-size:.9375rem;line-height:1.2;font-variant-numeric:tabular-nums }
+:root[data-theme] .date-input > input[data-typed] { padding-right:2.5rem }
+:root[data-theme] :is(.date-input,.time-input) > input[data-typed][aria-invalid="true"] { border-color:var(--danger)!important }
+.date-native { width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none }
+:root[data-theme] button.date-open { z-index:1;width:40px;height:auto;min-height:0;padding:0;display:grid;place-items:center;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink-2);transform:none!important }
+:root[data-theme] button.date-open:hover:not(:disabled) { color:var(--hc) }
+.day-time { display:flex;flex-wrap:wrap;gap:8px;min-width:0 }
+:root[data-theme] .inline-check > input[type="checkbox"] { width:18px;min-width:18px;height:18px;padding:0 }
+:root[data-theme] small.field-error { margin-top:4px;color:var(--danger)!important;font-size:.8125rem;line-height:1.125rem;font-weight:500 }
+:is(.form,.form-grid,.filter-field) label:not(.inline) > :is(.date-input,.time-input),label.filter-field > :is(.date-input,.time-input) { width:100% }
+@media (max-width:719px) {
+  :root[data-theme] :is(.date-input,.time-input) > input[data-typed] { min-height:44px;font-size:1rem }
+}
+
+/* ---- Roster: sete dias só quando cada um tem 148 px; antes disso, um dia por vez ---- */
+:root[data-theme] .rota-week { gap:8px }
+:root[data-theme] .rota-day { padding:12px;gap:8px;min-width:0 }
+:root[data-theme] .rota-shift { width:100%;min-height:44px;padding:8px;border-radius:8px!important;border-left:3px solid var(--ink-3)!important }
+:root[data-theme] .rota-shift[data-house="amiens"] { border-left-color:var(--dot-amiens)!important }
+:root[data-theme] .rota-shift[data-house="connolly"] { border-left-color:var(--dot-connolly)!important }
+:root[data-theme] .rota-shift .rota-time { font-size:.8125rem;line-height:1.125rem;font-weight:600;color:var(--ink) }
+:root[data-theme] .rota-shift .rota-who { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;line-height:1.25rem }
+:root[data-theme] .rota-shift .rota-fn { color:var(--ink-2)!important;line-height:1.125rem }
+.rota-gap { display:grid;gap:2px;border-left:3px solid var(--danger) }
+.rota-gap strong { display:flex;align-items:center;gap:8px;font-weight:600 }
+.rota-pick { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px }
+:root[data-theme] .rota-pick button { position:relative;display:grid;justify-items:center;gap:0;min-width:0;min-height:52px;padding:4px 0;font-size:.8125rem;line-height:1.125rem;font-weight:500 }
+.rota-pick button strong { font-size:1rem;line-height:1.25rem;font-weight:600;font-variant-numeric:tabular-nums }
+:root[data-theme] .rota-pick button[aria-pressed="true"] { background:var(--hc-soft)!important;border-color:var(--hc)!important;color:var(--hc)!important }
+.rota-pick button[aria-current="date"] strong { text-decoration:underline;text-underline-offset:3px }
+:root[data-theme] .rota-shift .rota-changed .tag { padding:0;background:none }
+.rota-pick button svg { position:absolute;top:26px;right:3px;color:var(--danger) }
+@media (max-width:1023px) {
+  .rota-week { grid-template-columns:minmax(0,1fr) }
+  .rota-day:not(.is-picked) { display:none }
+}
+@media (min-width:1024px) {
+  .rota-pick { display:none }
+  .rota-week { grid-template-columns:repeat(7,minmax(148px,1fr));overflow-x:auto;padding-bottom:4px }
+}

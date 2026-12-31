@@ -16,6 +16,7 @@ import { useLodgeState } from "@/lib/activeLodge";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 type Candidate = {
   stay_id: string;
@@ -136,7 +137,7 @@ export function NoShows() {
       <div className="toolbar">
         <label className="inline">
           {t("sheet.day")}
-          <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <DateInput value={day} onChange={(v) => v && setDay(v)} />
         </label>
         <strong>{t("noShows.reviewOf", { date: formatCivilDate(day, locale) })}</strong>
       </div>

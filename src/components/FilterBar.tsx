@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { activeFilters, csv, type FilterDef, type FilterValues } from "@/lib/filters";
+import { DateInput } from "./DateInput";
 
 /**
  * Barra de filtros reutilizável (revisão 8): busca, filtros principais, "More filters", chips dos filtros ativos,
@@ -52,7 +53,7 @@ export function FilterBar({ defs, values, onChange, onClear, count, moreLabel, e
       return (
         <label className="filter-field" key={d.key}>
           <span>{d.label}</span>
-          <input type="date" value={v} onChange={(e) => onChange({ [d.key]: e.target.value })} />
+          <DateInput value={v} onChange={(v) => onChange({ [d.key]: v })} />
         </label>
       );
     }

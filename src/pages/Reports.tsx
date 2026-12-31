@@ -10,6 +10,7 @@ import { Dialog } from "@/components/Dialog";
 import { Tabs } from "@/components/Tabs";
 import { Skeleton } from "@/components/Skeleton";
 import { STATUS_LABEL } from "./Purchases";
+import { DateInput } from "@/components/DateInput";
 
 type Detail = { ref_id: string; label: string; at: string | null; extra: string | null; lodge_id: string | null };
 type Report = Record<string, unknown>;
@@ -155,11 +156,11 @@ export function Reports() {
         />
         {kind === "custom" ? (
           <>
-            <label className="inline">{t("vacations.from")}<input type="date" value={custom.from} onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} /></label>
-            <label className="inline">{t("vacations.until")}<input type="date" value={custom.to} min={custom.from} onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} /></label>
+            <label className="inline">{t("vacations.from")}<DateInput value={custom.from} onChange={(v) => v && setCustom({ ...custom, from: v })} /></label>
+            <label className="inline">{t("vacations.until")}<DateInput value={custom.to} min={custom.from} onChange={(v) => v && setCustom({ ...custom, to: v })} /></label>
           </>
         ) : (
-          <label className="inline">{t("reports.reference")}<input type="date" value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} /></label>
+          <label className="inline">{t("reports.reference")}<DateInput value={anchor} onChange={(v) => v && setAnchor(v)} /></label>
         )}
       </div>
       <div className="toolbar">

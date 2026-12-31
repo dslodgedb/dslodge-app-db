@@ -97,7 +97,7 @@ describe("Rota", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: /Night 19–07/ }));
     fireEvent.change(within(dialog).getByLabelText("Person"), { target: { value: "s1" } });
-    fireEvent.change(dialog.querySelector('input[type="date"]')!, { target: { value: "2026-11-20" } });
+    fireEvent.change(dialog.querySelector(".date-input input")!, { target: { value: "20/11/2026" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("save_rota_shift", {
       p_id: null, p_staff: "s1", p_lodge: "a", p_function: "office",
@@ -182,8 +182,11 @@ describe("Manager edita turnos e horas", () => {
     return screen.findByRole("dialog");
   }
   const setTimes = (dialog: HTMLElement, start: string, end: string) => {
-    fireEvent.change(within(dialog).getByLabelText("Start"), { target: { value: start } });
-    fireEvent.change(within(dialog).getByLabelText("End"), { target: { value: end } });
+    [start, end].forEach((at, i) => {
+      const [day, time] = dialog.querySelectorAll(".day-time")[i].querySelectorAll<HTMLInputElement>("input[data-typed]");
+      fireEvent.change(day, { target: { value: at.slice(0, 10).split("-").reverse().join("/") } });
+      fireEvent.change(time, { target: { value: at.slice(11) } });
+    });
   };
 
   it("um turno a confirmar aceita horas digitadas, inclusive virando a meia-noite", async () => {
@@ -192,7 +195,7 @@ describe("Manager edita turnos e horas", () => {
     wrap(<Hours />);
     fireEvent.click(await screen.findByRole("button", { name: "Edit Hours" }));
     const dialog = await screen.findByRole("dialog");
-    expect((within(dialog).getByLabelText("Start") as HTMLInputElement).value).toBe("2026-11-23T19:00");
+    expect((within(dialog).getByLabelText("Start") as HTMLInputElement).value).toBe("23/11/2026");
     setTimes(dialog, "2026-11-23T19:15", "2026-11-24T06:45");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("confirm_shift_hours", { p_shift: "b1", p_start: "2026-11-23T19:15:00.000Z", p_end: "2026-11-24T06:45:00.000Z" }));
@@ -205,7 +208,7 @@ describe("Manager edita turnos e horas", () => {
     expect(screen.queryByText(/Shifts to confirm/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edit Hours" }));
     const dialog = await screen.findByRole("dialog");
-    expect((within(dialog).getByLabelText("End") as HTMLInputElement).value).toBe("2026-11-24T06:00");
+    expect((within(dialog).getByLabelText("End") as HTMLInputElement).value).toBe("24/11/2026");
     setTimes(dialog, "2026-11-23T19:00", "2026-11-24T08:00");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("confirm_shift_hours", { p_shift: "b1", p_start: "2026-11-23T19:00:00.000Z", p_end: "2026-11-24T08:00:00.000Z" }));

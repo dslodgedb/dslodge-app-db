@@ -11,6 +11,7 @@ import { useToast } from "@/components/Toast";
 import { formatCivilDate } from "@/lib/time";
 import { effectiveUnitCents, formatCents, lastPaid, parseEuroToCents, seriesKey, variationPct, weightedAverageCents, type PricePoint } from "@/lib/priceMath";
 import { draftHash, draftToForm, emptyForm, emptyRow, formToPayload, parseReceiptDraft, type CapturedDraft, type FormRow, type PurchaseForm } from "@/lib/receiptDraft";
+import { DateInput } from "@/components/DateInput";
 
 type Item = { id: string; name: string; category: string; tesco_url: string | null };
 type Import = { id: string; status: string; draft: unknown; created_at: string };
@@ -227,7 +228,7 @@ function RecordDialog({ items, editing, onClose, onDone }: { items: Item[]; edit
       <div className="form">
         {editing.draft && <p className="hint">{t("priceHistory.reviewHint")}</p>}
         <div className="form-grid">
-          <label>{t("priceHistory.date")}<input type="date" value={f.date} onChange={(e) => put({ date: e.target.value })} autoFocus /></label>
+          <label>{t("priceHistory.date")}<DateInput value={f.date} onChange={(v) => put({ date: v })} autoFocus /></label>
           <label>{t("priceHistory.reference")}<input value={f.ref} onChange={(e) => put({ ref: e.target.value })} /></label>
           <label>{t("priceHistory.basis")}
             <select value={f.basis} onChange={(e) => put({ basis: e.target.value as PurchaseForm["basis"] })}>

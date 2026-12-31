@@ -23,6 +23,13 @@ const enIE = {
   app: {
     name: "47/48 Amiens & Connolly Lodge",
     loading: "Loading…",
+    useDate: "Use DD/MM/YYYY",
+    useTime: "Use HH:MM, 24-hour clock",
+    dateMin: "Choose {date} or later",
+    dateMax: "Choose {date} or earlier",
+    openCalendar: "Open calendar",
+    time: "Time",
+    timeOf: "{label}: time",
     errorBoundary: {
       title: "Something went wrong on this screen",
       body: "Try again, or reload the page.",
@@ -1334,6 +1341,7 @@ const enIE = {
     cleaner: "Cleaner",
     managerFn: "Manager",
     uncovered: "Not covered",
+    dayGaps: "{n} not covered",
     cancelShift: "Remove shift",
     saved: "Shift saved.",
     teamHint: "You see the published Roster.",

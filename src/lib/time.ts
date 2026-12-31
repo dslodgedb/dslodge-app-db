@@ -166,3 +166,21 @@ export function formatNamedDate(value: string | null | undefined): string {
   const [y, m, d] = (value.length === 10 ? value : civilDay(new Date(value))).split("-");
   return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
 }
+
+/** Data digitada (DD/MM/YYYY, só os dígitos, ou ISO colado) → YYYY-MM-DD; null se não existir no calendário. */
+export function parseDay(text: string): string | null {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
+  const m = iso ? [iso[3], iso[2], iso[1]] : /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim())?.slice(1) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(text.trim())?.slice(1);
+  if (!m) return null;
+  const [d, mo, y] = m.map(Number);
+  const real = new Date(Date.UTC(y, mo - 1, d));
+  if (y < 1900 || y > 2199 || real.getUTCMonth() !== mo - 1 || real.getUTCDate() !== d) return null;
+  return isoDay(y, mo, d);
+}
+
+/** Hora digitada de 24 h (19:00, 7:05, 1900) → HH:MM; null se não existir. */
+export function parseTime(text: string): string | null {
+  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?$/.exec(text.trim()) ?? /^(\d{2})(\d{2})$/.exec(text.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}

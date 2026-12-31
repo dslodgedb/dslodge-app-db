@@ -14,6 +14,7 @@ import { useRefresh } from "@/lib/useRefresh";
 import { NoticeEditor, NoticeRuns, NoticeText } from "./NoticeEditor";
 import { joinNotice, noticeClass, plainNotice, serializeNotice, splitNotice, TITLE_MAX } from "@/lib/noticeText";
 import { useServerNow } from "@/lib/useRulerTicks";
+import { DateInput } from "./DateInput";
 
 const MAX = 1000; // limite do banco, contando a formatação
 
@@ -198,7 +199,7 @@ function NoticeDialog({ row, onClose, onDone }: { row: Row | null; onClose: () =
                   {lodges.map((l) => <option key={l.id} value={l.id}>{l.short_name}</option>)}
                 </select>
               </label>
-              <label>{t("notices.showUntil")} <small>({t("app.optional")})</small><input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+              <label>{t("notices.showUntil")} <small>({t("app.optional")})</small><DateInput value={until} onChange={setUntil} /></label>
             </div>
           )}
           <p className="hint">{t("notices.hint")}</p>
