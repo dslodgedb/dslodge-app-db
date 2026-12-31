@@ -11,7 +11,7 @@ import {
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { staffName } from "@/lib/types";
-import { badgeFor, groupBadgeTotal, usePendingCounts } from "@/lib/pending";
+import { badgeFor, badgeUrgent, groupBadgeTotal, usePendingCounts } from "@/lib/pending";
 import { groupIndexOfPath, nextOpen, readOpen, writeOpen } from "@/lib/navGroups";
 import { supabase } from "@/lib/supabase";
 import { MaintenanceReminder } from "@/pages/Maintenance";
@@ -57,6 +57,7 @@ export const GROUPS: Group[] = [
     items: [
       { to: "/handover", label: "nav.handover", icon: NotebookPen },
       { to: "/maintenance", label: "nav.maintenance", icon: Wrench },
+      { to: "/rota", label: "nav.rota", icon: CalendarDays, managementOnly: true },
     ],
   },
   {
@@ -72,7 +73,6 @@ export const GROUPS: Group[] = [
   {
     label: "nav.groupManagement",
     items: [
-      { to: "/rota", label: "nav.rota", icon: CalendarDays, managementOnly: true },
       { to: "/purchases", label: "nav.purchases", icon: ShoppingCart, managementOnly: true },
       { to: "/price-history", label: "nav.priceHistory", icon: TrendingUp, managementOnly: true },
       { to: "/hours", label: "nav.hours", icon: Timer, managementOnly: true },
@@ -233,7 +233,7 @@ function Shell() {
   }, [isManagement, location.pathname]);
   const badge = (to: string) => {
     const n = badgeFor(to, counts, unread);
-    return n > 0 ? <span className="nav-badge" aria-label={String(n)}>{n > 99 ? "99+" : n}</span> : null;
+    return n > 0 ? <span className="nav-badge" aria-label={String(n)} data-alert={badgeUrgent(to) || undefined}>{n > 99 ? "99+" : n}</span> : null;
   };
 
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.managementOnly || isManagement) }));
@@ -252,21 +252,23 @@ function Shell() {
       {groups.filter((g) => !only || g.label === only).map((group) => {
         if (group.items.length === 0 && !group.phase) return null;
         const id = `nav-${group.label.replace(/\W/g, "-")}`;
-        const open = !!only || openGroups.includes(group.label);
+        const first = group.label === "nav.groupToday"; // Home, Daily Tasks e Notifications ficam sempre à vista, sem título
+        const open = !!only || first || openGroups.includes(group.label);
+        const urgent = group.items.some((i) => badgeUrgent(i.to) && badgeFor(i.to, counts, unread) > 0);
         const total = groupBadgeTotal(group.items.map((i) => i.to), counts, unread);
         return (
           <div className={`nav-group${open ? " is-open" : ""}`} key={group.label}>
-            {only ? (
+            {first && !only ? null : only ? (
               <div className="nav-group-label eyebrow">{t(group.label)}</div>
             ) : (
               <button type="button" className="nav-group-toggle" id={`${id}-btn`} aria-expanded={open} aria-controls={`${id}-panel`}
                 onClick={() => setOpenGroups((o) => nextOpen(o, group.label))}>
                 <span className="nav-group-title">{t(group.label)}</span>
-                {total > 0 && <span className="nav-badge" aria-label={t("nav.pendingTotal", { n: total })}>{total > 99 ? "99+" : total}</span>}
+                {total > 0 && <span className="nav-badge" aria-label={t("nav.pendingTotal", { n: total })} data-alert={urgent || undefined}>{total > 99 ? "99+" : total}</span>}
                 <ChevronDown className="nav-chevron" size={16} aria-hidden="true" />
               </button>
             )}
-            <div className="nav-sub" id={`${id}-panel`} role="group" aria-labelledby={only ? undefined : `${id}-btn`}>
+            <div className="nav-sub" id={`${id}-panel`} role="group" aria-label={only || first ? t(group.label) : undefined} aria-labelledby={only || first ? undefined : `${id}-btn`}>
               <div className="nav-sub-inner">
                 {group.items.map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.to === "/"} className="nav-item" title={rail && !only ? t(item.label) : undefined}>

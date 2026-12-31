@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { groupIndexOfPath, nextOpen, readOpen, writeOpen } from "./navGroups";
+import { DEFAULT_OPEN, groupIndexOfPath, nextOpen, readOpen, writeOpen } from "./navGroups";
 
 const GROUPS = [["/", "/tasks", "/notifications"], ["/residents", "/sheet", "/no-shows"], ["/handover", "/maintenance"]];
 afterEach(() => { window.localStorage.clear(); vi.restoreAllMocks(); });
@@ -11,6 +11,11 @@ describe("menu lateral retraído", () => {
     expect(groupIndexOfPath(GROUPS, "/residents/123")).toBe(1);
     expect(groupIndexOfPath(GROUPS, "/")).toBe(0);
     expect(groupIndexOfPath(GROUPS, "/desconhecida")).toBe(-1);
+  });
+  it("sem escolha guardada, abre os grupos do plantão; tudo recolhido também é uma escolha", () => {
+    expect(readOpen()).toEqual(["nav.groupToday", "nav.groupResidents", "nav.groupOccurrences"]);
+    writeOpen([]);
+    expect(readOpen()).toEqual([]);
   });
   it("alterna abrir e fechar sem repetir", () => {
     expect(nextOpen([], "a")).toEqual(["a"]);
@@ -23,6 +28,6 @@ describe("menu lateral retraído", () => {
     expect(() => writeOpen(["x"])).not.toThrow();
     vi.restoreAllMocks();
     window.localStorage.setItem("nav.open", "{lixo");
-    expect(readOpen()).toEqual([]);
+    expect(readOpen()).toEqual(DEFAULT_OPEN);
   });
 });

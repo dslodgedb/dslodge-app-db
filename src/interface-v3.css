@@ -42,3 +42,21 @@ h1 { font-size:1.625rem!important;line-height:2rem!important;font-weight:600!imp
   min-height: 72px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface);
 }
 @media (min-width: 1024px) { .sheet-frame { --sheet-bottom: 16px; } }
+
+/* ---- Menu lateral ---- */
+@media (min-width:1024px) {
+  .shell { grid-template-columns:14rem minmax(0,1fr) }
+  .shell.is-rail { grid-template-columns:4rem minmax(0,1fr) }
+  :root[data-theme] .sidebar .nav-item { border-radius:8px!important;min-height:36px;padding-inline:.625rem;gap:.625rem }
+}
+.sidebar .brand + .nav-group { margin-top:0 }
+:root[data-theme] .nav-group-toggle { min-height:32px;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase }
+.nav-group.is-open > .nav-group-toggle .nav-badge { display:none } /* aberto, cada item já mostra a sua */
+:root[data-theme] :is(.sidebar,.bottom-nav,.drawer-list) .nav-badge { background:var(--surface-2)!important;color:var(--ink-2)!important }
+:root[data-theme="light"] :is(.sidebar,.bottom-nav,.drawer-list) .nav-badge[data-alert] { background:#fde4e4!important;color:#a11d1d!important }
+:root[data-theme="dark"] :is(.sidebar,.bottom-nav,.drawer-list) .nav-badge[data-alert] { background:#c62839!important;color:#fff!important }
+:root[data-theme] .shell.is-rail .sidebar .nav-badge:not([data-alert]) { background:var(--ink-3)!important }
+:root[data-theme] .sidebar :is(.nav-item,.nav-group-toggle,.rail-toggle):focus-visible { outline:2px solid var(--hc)!important;outline-offset:-2px!important;box-shadow:none!important }
+:root[data-theme] .bottom-nav button { background:transparent!important;box-shadow:none!important;border:0!important }
+:root[data-theme] .bottom-nav a.active { color:var(--hc);background:color-mix(in srgb,var(--hc) 10%,transparent) }
+:root[data-theme] .bottom-nav a.active svg { color:var(--hc) }
