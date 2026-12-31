@@ -29,6 +29,7 @@ export function Laundry() {
   const [machines, setMachines] = useState<Machine[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [starting, setStarting] = useState<Machine | null>(null);
+  const [busy, setBusy] = useState("");
   const begin = useLatestRequest();
   const canWrite = !!lodgeId && canWriteLodge(lodgeId);
 
@@ -47,7 +48,10 @@ export function Laundry() {
   }, [load]);
 
   async function finish(m: Machine) {
+    if (busy) return;
+    setBusy(m.machine_id);
     const { error } = await supabase.rpc("finish_laundry", { p_use: m.use_id });
+    setBusy("");
     if (error) return toast.error(t(errorKey(error)));
     toast.success(t("laundry.finished"));
     await load();
@@ -76,9 +80,9 @@ export function Laundry() {
               </span>
               {m.use_id && m.resident_id && <span className="machine-who">{residentName({ first_name: m.first_name, last_name: m.last_name })}</span>}
               {canWrite && (m.use_id ? (
-                <button className="primary" onClick={() => void finish(m)}>{t("laundry.finish")}</button>
+                <button className="primary" disabled={busy === m.machine_id} aria-label={`${t("laundry.finish")} ${m.label}`} onClick={() => void finish(m)}>{t("laundry.finish")}</button>
               ) : (
-                <button onClick={() => setStarting(m)}>{t("laundry.start")}</button>
+                <button aria-label={`${t("laundry.start")} ${m.label}`} onClick={() => setStarting(m)}>{t("laundry.start")}</button>
               ))}
             </article>
           ))}
