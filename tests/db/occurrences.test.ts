@@ -115,7 +115,8 @@ describe("Handover (Livro Ata)", () => {
 describe("Rondas de 2 em 2 horas", () => {
   it("B14: 'Welfare Check Done' gera uma só linha no Handover, mesmo com clique duplo", async () => {
     await db.as(officeA);
-    const day = (await db.one<{ d: string }>("select public.operational_day(now() - interval '3 hours')::text as d")).d;
+    // O dia é o da ronda, não o de "3 horas atrás": entre 10h e 11h, a ronda das 06:00 ainda é do dia anterior.
+    const day = (await db.one<{ d: string }>("select public.operational_day(date_trunc('hour', now() - interval '3 hours') - make_interval(hours => (extract(hour from (now() - interval '3 hours') at time zone 'Europe/Dublin')::int % 2)))::text as d")).d;
     const slot = (await db.one<{ s: string }>("select to_char(date_trunc('hour', (now() - interval '3 hours') at time zone 'Europe/Dublin') - make_interval(hours => (extract(hour from (now() - interval '3 hours') at time zone 'Europe/Dublin')::int % 2)), 'HH24:MI') as s")).s;
     const r1 = (await db.one("select public.room_check_done($1, $2::date, $3) as r", [amiens, day, slot])).r;
     const r2 = (await db.one("select public.room_check_done($1, $2::date, $3) as r", [amiens, day, slot])).r;
