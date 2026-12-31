@@ -119,8 +119,8 @@ export function Deliveries() {
         <table className="table table-cards">
           <thead>
             <tr>
-              <th>{t("deliveries.product")}</th>
               <th>{t("deliveries.supplier")}</th>
+              <th>{t("deliveries.product")}</th>
               <th>{t("deliveries.batch")}</th>
               <th>{t("deliveries.expiry")}</th>
               <th>°C</th>
@@ -131,15 +131,15 @@ export function Deliveries() {
           <tbody>
             {rows.filter((d) => supFilter === "all" || d.supplier_id === supFilter).map((d) => (
               <tr key={d.id}>
-                <td className="cell-main">{d.product}</td>
-                <td>{d.supplier}{linksOrder(d) && <span className={`tag${d.order_id ? "" : " tag-warn"}`}>{d.order_id ? t("deliveries.linked") : t("deliveries.awaitingLink")}</span>}</td>
-                <td>{d.batch ?? "—"}</td>
-                <td>
+                <td className="cell-main">{d.supplier}{linksOrder(d) && <span className={`tag${d.order_id ? "" : " tag-warn"}`}>{d.order_id ? t("deliveries.linked") : t("deliveries.awaitingLink")}</span>}</td>
+                <td data-label={t("deliveries.product")}>{d.product}</td>
+                <td data-label={t("deliveries.batch")}>{d.batch ?? "—"}</td>
+                <td data-label={t("deliveries.expiry")}>
                   {d.expiry_date ? formatCivilDate(d.expiry_date, locale) : "—"}
                   {d.expiry_date && expiresSoon(d.expiry_date, today, alertDays) && <span className="tag">{t("deliveries.expiresSoon")}</span>}
                 </td>
-                <td>{d.temperature === null ? "—" : Number(d.temperature).toFixed(1)}</td>
-                <td className="nowrap">{formatDateTime(d.received_at, locale)} · {staffName(staffList.find((s) => s.id === d.received_by))}</td>
+                <td data-label="°C">{d.temperature === null ? "—" : Number(d.temperature).toFixed(1)}</td>
+                <td data-label={t("audit.who")}>{formatDateTime(d.received_at, locale)} · {staffName(staffList.find((s) => s.id === d.received_by))}</td>
                 <td className="nowrap">
                   <div className="row-actions">
                     {canWriteLodge(lodgeId) && <button className="ghost small" onClick={() => setCorrecting(d)}>{t("corrections.correct")}</button>}
@@ -191,7 +191,7 @@ function DeliveryDialog({ lodgeId, onClose, onDone }: { lodgeId: string; onClose
     && (!sup.require_batch || f.batch.trim()) && (!sup.require_best_before || f.expiry)
     && (sup.require_temperature ? temp !== null : f.temperature.trim() === "" || temp !== null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const opt = (required: boolean) => (required ? null : <small>({t("app.optional")})</small>);
+  const opt = (required: boolean) => (<small>({required ? t("app.required") : t("app.optional")})</small>);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
