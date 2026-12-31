@@ -16,6 +16,9 @@ permissions:
 jobs:
   mass:
     runs-on: ubuntu-latest
+    env:
+      # Porta baixa: a faixa acima de 32768 é sorteada pelo sistema e pode estar ocupada.
+      LOCAL_PG_URL: postgresql://postgres@localhost:15432
     services:
       postgres:
         image: postgres:16
@@ -23,7 +26,7 @@ jobs:
           POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_USER: postgres
         ports:
-          - 54322:5432
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
@@ -38,8 +41,8 @@ jobs:
       - run: npm ci
       - name: Preparar o banco
         run: |
-          psql -h localhost -p 54322 -U postgres -c "alter system set max_locks_per_transaction = 512"
+          psql -h localhost -p 15432 -U postgres -c "alter system set max_locks_per_transaction = 512"
           docker restart "$(docker ps -q --filter ancestor=postgres:16)"
-          for i in $(seq 1 20); do pg_isready -h localhost -p 54322 -U postgres && break; sleep 2; done
+          for i in $(seq 1 20); do pg_isready -h localhost -p 15432 -U postgres && break; sleep 2; done
       - run: npm run db:reset
       - run: npm run test:mass
