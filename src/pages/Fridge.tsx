@@ -20,13 +20,12 @@ import { ReportCodeDialog } from "@/components/ReportCodeDialog";
 import { useToast } from "@/components/Toast";
 
 type FridgeRow = { id: string; lodge_id: string; name: string; sort_order: number };
-type Reading = { corrected_at?: string | null; id: string; fridge_id: string; temperature: string; range_min: string; range_max: string; out_of_range: boolean; note: string | null; recorded_by: string; recorded_at: string; alert_status?: "open" | "handled" | null; alert_handled_by?: string | null };
+type Reading = { corrected_at?: string | null; id: string; fridge_id: string; temperature: string; range_min: string; range_max: string; out_of_range: boolean; note: string | null; recorded_by: string; recorded_at: string; alert_status?: "open" | "handled" | null; alert_handled_by?: string | null; alert_handled_at?: string | null };
 
-/** Um alerta sem ninguém que o tratou continua à vista: por um dia, se a temperatura já voltou à faixa. */
+/** Alerta aberto fica à vista; o que voltou à faixa sem ninguém tratar, por mais um dia a contar da volta. */
 function pendingAlert(readings: Reading[], now: Date): Reading | undefined {
-  const last = readings.find((r) => r.out_of_range);
-  if (!last?.alert_status || last.alert_handled_by || last.corrected_at) return undefined;
-  return last.alert_status === "open" || now.getTime() - new Date(last.recorded_at).getTime() < 86_400_000 ? last : undefined;
+  return readings.find((r) => r.alert_status === "open")
+    ?? readings.find((r) => r.out_of_range && r.alert_status === "handled" && !r.alert_handled_by && now.getTime() - new Date(r.alert_handled_at ?? r.recorded_at).getTime() < 86_400_000);
 }
 
 /** Fridge / Temperatura (s.8): só a geladeira; fora de 0–5 °C alerta o Manager; salvar conclui a tarefa. */
@@ -55,7 +54,7 @@ export function Fridge() {
     setFailed(false);
     const [{ data: f, error: e1 }, { data, error: e2 }, { data: r, error: e3 }] = await Promise.all([
       supabase.from("fridges").select("id, lodge_id, name, sort_order").eq("lodge_id", lodgeId).eq("active", true).order("sort_order"),
-      supabase.from("fridge_readings").select("id, fridge_id, temperature, range_min, range_max, out_of_range, note, recorded_by, recorded_at, corrected_at, alert_status, alert_handled_by").eq("lodge_id", lodgeId).order("recorded_at", { ascending: false }).limit(120),
+      supabase.from("fridge_readings").select("id, fridge_id, temperature, range_min, range_max, out_of_range, note, recorded_by, recorded_at, corrected_at, alert_status, alert_handled_by, alert_handled_at").eq("lodge_id", lodgeId).order("recorded_at", { ascending: false }).limit(120),
       supabase.rpc("param_value", { p_key: "fridge.range_celsius", p_lodge: lodgeId }),
     ]);
     if (!isLatest()) return;

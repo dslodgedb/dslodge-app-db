@@ -61,6 +61,16 @@ describe("Fridge", () => {
     expect(alert.textContent).toMatch(/8\.4 °C/);
     expect(alert.textContent).toMatch(/no action recorded/);
   });
+  it("as 24 horas contam de quando voltou à faixa, não da leitura ruim", async () => {
+    h.tables.fridge_readings = [reading("2", "3.1", "2026-12-28T18:00:00Z"), reading("1", "8.4", "2026-12-27T08:00:00Z", { alert_status: "handled", alert_handled_at: "2026-12-28T18:00:00Z" })];
+    show(<Fridge />);
+    expect((await screen.findByRole("status", { name: "Fridge alert" })).textContent).toMatch(/8\.4 °C/);
+  });
+  it("alerta aberto continua à vista: leitura corrigida ainda fora da faixa, ou mais antiga que uma já tratada", async () => {
+    h.tables.fridge_readings = [reading("2", "9.9", "2026-12-28T18:00:00Z", { alert_status: "handled", alert_handled_by: "me" }), reading("1", "8.5", "2026-12-26T12:00:00Z", { alert_status: "open", corrected_at: "2026-12-26T13:00:00Z" })];
+    show(<Fridge />);
+    expect((await screen.findByRole("status", { name: "Fridge alert" })).textContent).toMatch(/8\.5 °C/);
+  });
   it("alerta tratado por alguém, ou com mais de 24 horas, não fica na tela", async () => {
     h.tables.fridge_readings = [reading("2", "3.1", "2026-12-28T18:00:00Z"), reading("1", "8.4", "2026-12-28T12:00:00Z", { alert_status: "handled", alert_handled_by: "me" }), reading("0", "9.1", "2026-12-26T12:00:00Z", { alert_status: "handled" })];
     show(<Fridge />);
