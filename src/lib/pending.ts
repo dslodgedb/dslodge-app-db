@@ -31,6 +31,9 @@ export function badgeFor(to: string, counts: PendingCounts, unread = 0): number 
   return key ? counts[key] : 0;
 }
 
+/** Só check atrasado fica vermelho; as outras contagens são neutras. */
+export const badgeUrgent = (to: string): boolean => to === "/sheet" || to === "/handover";
+
 /** Soma dos itens de um módulo (mostrada no cabeçalho do módulo retraído). */
 export function groupBadgeTotal(paths: string[], counts: PendingCounts, unread = 0): number {
   return paths.reduce((n, p) => n + badgeFor(p, counts, unread), 0);

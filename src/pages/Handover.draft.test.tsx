@@ -67,7 +67,7 @@ it("restores links, colleagues and the time of the event into what is saved", as
   writeDraft("station-a", "a", { ...draft, body: "Spoke to @Ana Lima", picked: [{ kind: "@", label: "Ana Lima", target: { staff_id: "ana" } }], occurredAt: new Date(Date.now() + 60_000).toISOString() });
   const at = readDraft("station-a", "a")!.occurredAt!;
   await open();
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   await waitFor(() => expect(posted()).toHaveLength(1));
   expect(posted()[0]).toMatchObject({ p_body: "Spoke to @Ana Lima", p_mentions: [{ staff_id: "ana" }], p_tags: ["t1"], p_co_authors: ["cara"], p_filled_by: "ana", p_occurred_at: at });
 });
@@ -94,11 +94,11 @@ it("a failed save keeps text and draft; a successful one clears both", async () 
   h.fail = true;
   await open();
   type("Boiler noise");
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   await waitFor(() => expect(readDraft("station-a", "a")?.body).toBe("Boiler noise"));
   expect(field().value).toBe("Boiler noise");
   h.fail = false;
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   await waitFor(() => expect(field().value).toBe(""));
   expect(readDraft("station-a", "a")).toBeNull();
 });
@@ -107,7 +107,7 @@ it("leaving while it is being saved does not bring the text back to be posted tw
   h.hold = new Promise<void>((ok) => { done = ok; });
   const { unmount } = await open();
   type("Boiler noise");
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   unmount();
   await open();
   expect(field().value).toBe("");
@@ -120,7 +120,7 @@ it("a save that fails after leaving is offered back, not lost", async () => {
   h.fail = true;
   const { unmount } = await open();
   type("Boiler noise");
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   unmount();
   await open();
   await act(async () => { done(); });
@@ -129,7 +129,7 @@ it("a save that fails after leaving is offered back, not lost", async () => {
 });
 it("the author chosen by hand stays for the next entry, but never the author of a restored one", async () => {
   const pick = (name: string) => { fireEvent.click(document.querySelector(".composer-bar button")!); fireEvent.click([...document.querySelectorAll(".composer .staff-options li")].find((x) => x.textContent!.includes(name))!); };
-  const save = async (text: string, n: number) => { type(text); fireEvent.click(screen.getByRole("button", { name: "Save Entry" })); await waitFor(() => expect(posted()).toHaveLength(n)); await waitFor(() => expect(field().value).toBe("")); };
+  const save = async (text: string, n: number) => { type(text); fireEvent.click(screen.getByRole("button", { name: "Save entry" })); await waitFor(() => expect(posted()).toHaveLength(n)); await waitFor(() => expect(field().value).toBe("")); };
   await open("ben");
   pick("Cara Daly");
   await save("one", 1); await save("two", 2);
@@ -138,7 +138,7 @@ it("the author chosen by hand stays for the next entry, but never the author of 
   writeDraft("station-a", "a", { ...draft, occurredAt: null, savedAt: new Date(Date.now() + 60_000).toISOString() });
   await open("ben");
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   await waitFor(() => expect(posted()).toHaveLength(3));
   await waitFor(() => expect(field().value).toBe(""));
   await save("four", 4);
@@ -149,7 +149,7 @@ it("a restored entry keeps the time it was written, not the time of Restore", as
   writeDraft("station-a", "a", { ...draft, occurredAt: null, savedAt });
   await open("ben");
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   await waitFor(() => expect(posted()).toHaveLength(1));
   expect(posted()[0].p_occurred_at).toBe(savedAt);
 });
@@ -157,7 +157,7 @@ it("restoring an entry from an earlier shift asks for the late reason", async ()
   writeDraft("station-a", "a", { ...draft, occurredAt: null, savedAt: new Date(Date.now() - 864e5).toISOString() });
   await open("ben");
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-  expect((screen.getByRole("button", { name: "Save Entry" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Save entry" }) as HTMLButtonElement).disabled).toBe(true);
 });
 it("a send that fails after the shift was handed over is offered, not left for the next person to sign", async () => {
   let done = () => {};
@@ -165,11 +165,11 @@ it("a send that fails after the shift was handed over is offered, not left for t
   h.fail = true;
   await open("ana");
   type("Ana was here");
-  fireEvent.click(screen.getByRole("button", { name: "Save Entry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
   h.shift = "ben";
   fireEvent.click(screen.getAllByRole("button", { name: "Hand Over Shift" })[0]);
   fireEvent.click(document.querySelector("dialog .primary")!);
-  await screen.findByText("Shift of Ben Ryan");
+  await screen.findByText((_, el) => el?.className === "shift-name" && el.textContent!.includes("Ben Ryan"));
   await act(async () => { done(); });
   expect(await screen.findByText("There is an unsaved entry from another shift.")).toBeTruthy();
   expect(field().value).toBe("");
@@ -187,6 +187,7 @@ it("a draft from another person's shift is offered, not filled in, and keeps its
   writeDraft("station-a", "a", draft);
   await open("ben");
   expect(await screen.findByText("There is an unsaved entry from another shift.")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "New entry · Unsaved" })).toBeTruthy(); // no celular o editor está escondido
   expect(field().value).toBe("");
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
   expect(field().value).toBe("Tap dripping");
@@ -230,7 +231,7 @@ it("offline says the text is kept, and the notice goes when the connection is ba
   act(() => { window.dispatchEvent(new Event("offline")); });
   expect(screen.getByText(text)).toBeTruthy();
   type("Boiler noise");
-  expect((screen.getByRole("button", { name: "Save Entry" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "Save entry" }) as HTMLButtonElement).disabled).toBe(false);
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
   act(() => { window.dispatchEvent(new Event("online")); });
   expect(screen.queryByText(text)).toBeNull();

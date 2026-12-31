@@ -35,7 +35,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme] :is(.card,.dash-card,.shift-bar,.composer,.duty-card,.bento-tile,.timeline,.table) {
   background-image:none!important;border-radius:var(--r-card)!important;border:0!important;box-shadow:var(--sh-1),0 0 0 1px var(--line)!important }
 :root[data-theme] :is(.dash-kpis div,.dash-maint a,.person-stats > div) { border-radius:16px!important;box-shadow:none!important;background:var(--surface-2) }
-:root[data-theme] .today-head { border-radius:24px;box-shadow:var(--sh-2)!important }
 :root[data-theme] .dialog { border-radius:24px!important;box-shadow:var(--sh-3)!important }
 .dash-card header .eyebrow { color:var(--ink-2)!important;font-weight:600 }
 .dash-kpis dd { font-weight:650;letter-spacing:-.02em }
@@ -50,7 +49,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
   box-shadow:0 1px 2px rgb(16 24 40 / 14%)!important }
 :root[data-theme] :is(button.primary,a.button-link.primary):hover:not(:disabled) { transform:none;filter:brightness(1.08) }
 :root[data-theme] button.danger { background-image:none!important;background-color:var(--danger)!important;box-shadow:0 1px 2px rgb(16 24 40 / 14%)!important }
-:root[data-theme] .today-head button.primary { background-image:none!important;background-color:#fff!important;color:var(--hc)!important }
 .icon-btn,.theme-toggle { width:36px;height:36px;min-height:36px!important;padding:0!important;display:inline-grid;place-items:center }
 
 /* ---- campos ---- */
@@ -58,10 +56,9 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea):focus { background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--hc),0 0 0 4px var(--hc-soft)!important }
 
 /* ---- abas em pílula: trilho suave, polegar branco ---- */
-:root[data-theme] :is(.tabs,.segmented,.house-toggle,.period-filter) { background:var(--surface-2);box-shadow:none!important;border-radius:999px }
-:root[data-theme] :is(.tabs-indicator,.house-toggle-thumb) { background:var(--surface)!important;background-image:none!important;box-shadow:var(--sh-2)!important;border:0 }
+:root[data-theme] :is(.tabs,.segmented,.period-filter) { background:var(--surface-2);box-shadow:none!important;border-radius:999px }
+:root[data-theme] :is(.tabs-indicator) { background:var(--surface)!important;background-image:none!important;box-shadow:var(--sh-2)!important;border:0 }
 :root[data-theme] .tab[aria-selected="true"], :root[data-theme] .tab[aria-selected="true"] .tab-hint { color:var(--ink)!important }
-:root[data-theme] .house-toggle-opt[aria-checked="true"] { color:var(--hc)!important }
 :root[data-theme] .period-filter > button.selected,:root[data-theme] .segmented button.selected { background:var(--surface)!important;background-image:none!important;color:var(--ink)!important;box-shadow:var(--sh-2)!important }
 :root[data-theme] button.chip.is-on,:root[data-theme] button.chip[aria-pressed="true"] { background-image:none!important;background-color:var(--hc)!important;color:#fff!important;box-shadow:none!important }
 .tab[aria-selected="true"] .status-dot { box-shadow:none }
@@ -173,23 +170,15 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme="dark"] .house-chip { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 18%,transparent);color:var(--hc-vivid,var(--hc))!important }
 :root[data-theme="dark"] .sidebar .nav-item.active { background:color-mix(in srgb,var(--hc-vivid,var(--hc)) 16%,transparent)!important;color:var(--hc-vivid,var(--hc))!important }
 :root[data-theme="dark"] .sidebar .nav-item.active svg { color:var(--hc-vivid,var(--hc))!important }
-:root[data-theme="dark"] :is(.tabs-indicator,.house-toggle-thumb) { background:var(--surface-2)!important }
+:root[data-theme="dark"] :is(.tabs-indicator) { background:var(--surface-2)!important }
 
 @media print { body::before { display:none } }
 
 /* ---- Home (tema claro): Notice Board vira cartão branco; o bloco "Today" fica sólido na cor da casa ---- */
 :root[data-theme] .topbar { box-shadow:none!important }
-:root[data-theme="light"] .notice-board { background:var(--surface)!important;color:var(--ink);border:0;box-shadow:var(--sh-1),0 0 0 1px var(--line) }
-:root[data-theme="light"] .notice-title { color:var(--ink-2);font-family:var(--font-ui);letter-spacing:0;text-transform:none;font-size:.8125rem;font-weight:600 }
-:root[data-theme="light"] .notice-board .notice-new { background:var(--hc)!important;border:0!important;color:#fff!important }
-:root[data-theme="light"] .notice-empty,:root[data-theme="light"] .notice-meta { color:var(--ink-3);font-family:var(--font-ui);letter-spacing:0 }
-:root[data-theme="light"] .notice-body { color:var(--ink) }
-:root[data-theme="light"] .notice-item { border-top-color:var(--line) }
-:root[data-theme="light"] .today-head { background:var(--hc)!important;background-image:none!important }
 
 /* O selo da casa no topo só existe no computador (no celular a casa aparece no logo). */
 @media (max-width:719px) { .topbar .house-chip { display:none!important } }
-@media (max-width:719px) { .topbar:has(.house-toggle) .clock { display:none } }
 
 /* =====================  Redesign 2: referências Midday/Mercury + iOS  ===================== */
 
@@ -211,22 +200,13 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
   :root[data-theme] :is(.sidebar,.topbar) { background:var(--surface)!important }
 }
 
-/* ---- abertura da Home: saudação, busca e atalhos em pílula ---- */
-.quickbar { display:grid;gap:.875rem;justify-items:start }
-.quickbar-greet { margin:0;font-size:1.625rem;font-weight:650;letter-spacing:-.025em }
-.quickbar-search { width:min(36rem,100%);display:flex;align-items:center;gap:.625rem;min-height:48px;padding:0 .75rem 0 1rem;border-radius:16px!important;
-  background:var(--surface)!important;color:var(--ink-3)!important;font-weight:400!important;text-align:left;justify-content:flex-start;
-  box-shadow:0 0 0 1px var(--line-strong),var(--sh-1)!important }
-.quickbar-search:hover:not(:disabled) { background:var(--surface)!important;box-shadow:0 0 0 1.5px var(--hc),var(--sh-2)!important }
-.quickbar-search span { flex:1 }
-.quickbar-search kbd { font:inherit;font-size:.75rem;padding:2px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-3) }
+/* ---- atalhos em pílula ---- */
 .quickbar-actions { display:flex;flex-wrap:wrap;gap:.5rem }
 .pill-action { display:inline-flex;align-items:center;gap:.4rem;min-height:36px;padding:0 .875rem;border-radius:999px;background:var(--surface);color:var(--ink);font-size:.875rem;font-weight:550;
   box-shadow:0 0 0 1px var(--line-strong);transition:background-color 160ms var(--out),transform 160ms var(--out) }
 .pill-action svg { color:var(--hc) }
 .pill-action:hover { background:var(--hc-soft);text-decoration:none }
 .pill-action:active { transform:scale(.96) }
-@media (max-width:719px) { .quickbar-search kbd { display:none } .quickbar-greet { font-size:1.375rem } }
 
 /* ---- indicadores: grade de linhas finas, sem caixas ---- */
 .dash-kpis { gap:0!important;border-top:1px solid var(--line);margin-top:.75rem }
@@ -252,9 +232,7 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme] .palette .palette-input input[role="combobox"], :root[data-theme] .palette .palette-input input[role="combobox"]:focus { border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important }
 
 /* R20 · Handover: coluna da data do fato (2 tons derivados da cor da casa) e separador por data */
-.timeline.has-date .timeline-item { grid-template-columns: 3.25rem 3.5rem 1fr }
 :root[data-theme] .timeline-date { align-self:start;justify-self:start;font-family:var(--font-mono);font-size:.75rem;font-weight:600;line-height:1;padding:.3rem .45rem;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums }
 :root[data-theme] .timeline-date.tone-a, :root[data-theme] .timeline-date-sep.tone-a { background:var(--hc-soft);color:var(--hc) }
 :root[data-theme] .timeline-date.tone-b, :root[data-theme] .timeline-date-sep.tone-b { background:var(--hc);color:#fff }
 :root[data-theme] .timeline-date-sep { list-style:none;margin:.75rem 0 .35rem;padding:.35rem .75rem;border-radius:10px;font-size:.8125rem;font-weight:600;letter-spacing:.01em }
-@media (max-width: 640px) { .timeline.has-date .timeline-item { grid-template-columns: 2.9rem 2.9rem 1fr;gap:.5rem } }

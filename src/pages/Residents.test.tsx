@@ -31,6 +31,7 @@ vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
 
 import { I18nProvider } from "@/i18n";
 import { ToastProvider } from "@/components/Toast";
+import { saveResidentsView } from "@/lib/residentsView";
 import { Residents } from "./Residents";
 
 const tree = () => <I18nProvider><ToastProvider><MemoryRouter><Residents /></MemoryRouter></ToastProvider></I18nProvider>;
@@ -101,6 +102,48 @@ describe("Residents: lista", () => {
     expect((screen.getByLabelText("Warnings") as HTMLSelectElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: /With warnings/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(row("Rowan Ellis")).queryByText("—")).toBeNull();
+  });
+  it("the four totals are one strip and still filter or open Bed map", async () => {
+    show();
+    const strip = screen.getByRole("group", { name: "Totals" });
+    expect(strip.classList.contains("res-strip")).toBe(true);
+    expect(strip.children).toHaveLength(4);
+    fireEvent.click(await within(strip).findByRole("button", { name: /^1\s*Final warnings/ }));
+    expect(names()).toEqual(["Taylor Shaw"]);
+    expect(within(strip).getByRole("link", { name: /Available beds/ }).getAttribute("href")).toBe("/beds");
+  });
+  it("on a phone the filters open in a panel and the button shows how many are active", async () => {
+    show();
+    const more = screen.getByRole("button", { name: "Filters" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    const panel = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(panel.classList.contains("is-open")).toBe(true);
+    fireEvent.change(within(panel).getByLabelText("Room"), { target: { value: "ra2" } });
+    expect(screen.getByRole("button", { name: "Filters (1)" })).toBeTruthy();
+    await waitFor(() => expect((within(panel).getByLabelText("Warnings") as HTMLSelectElement).disabled).toBe(false));
+    fireEvent.change(within(panel).getByLabelText("Warnings"), { target: { value: "final" } });
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+  });
+  it("Room 2 comes before Room 10", () => {
+    beds = [bed("2A", "a", "Milo", "Carter"), bed("10A", "a", "Rowan", "Ellis")];
+    show();
+    expect(names()).toEqual(["Milo Carter", "Rowan Ellis"]);
+    expect(within(screen.getByLabelText("Room")).getAllByRole("option").map((o) => o.textContent)).toEqual(["All rooms", "Room 2", "Room 10"]);
+  });
+  it("coming back from a profile restores search, filters, position and focus", async () => {
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    saveResidentsView("me", { tab: "current", house: "a", lodge: "a", term: "taylor", room: "ra2", warnings: "final", sort: "ended", scroll: 300, focusId: "res2B" });
+    show();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 300));
+    expect(names()).toEqual(["Taylor Shaw"]);
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("taylor");
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Taylor Shaw");
   });
   it("filtro de quarto e Clear filters", () => {
     show();

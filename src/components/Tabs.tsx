@@ -10,12 +10,15 @@ export function Tabs({
   onChange,
   label,
   size = "md",
+  variant = "segmented",
 }: {
   items: TabItem[];
   value: string;
   onChange: (value: string) => void;
   label: string;
   size?: "md" | "sm";
+  /** Sublinhada: seções de uma página, sem a caixa em volta. */
+  variant?: "segmented" | "underline";
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
@@ -61,7 +64,7 @@ export function Tabs({
   }
 
   return (
-    <div ref={listRef} className={`tabs tabs-${size}`} role="tablist" aria-label={label} onScroll={updateMore}>
+    <div ref={listRef} className={`tabs tabs-${size}${variant === "underline" ? " is-underline" : ""}`} role="tablist" aria-label={label} onScroll={updateMore}>
       <span
         className="tabs-indicator"
         aria-hidden="true"

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useI18n } from "@/i18n";
-import { hasMention, insertMention, mentionTrigger, placeLabel, type MentionTarget, type PickedMention } from "@/lib/mentions";
+import { hasMention, insertMention, mentionTrigger, placeLabel, type MentionKind, type MentionTarget, type PickedMention } from "@/lib/mentions";
+import { MentionLayer } from "./MentionText";
 import { normalizeReportCode, REPORT_CODE_RE } from "@/lib/reportCode";
 import { supabase } from "@/lib/supabase";
 import { civilDay, formatCivilDate } from "@/lib/time";
@@ -15,7 +16,7 @@ const MAX = 6;
 const squash = (s: string) => s.toLowerCase().replace(/\s/g, "");
 
 /** Texto do Handover com sugestões: @ pessoa, # quarto ou cama da casa, ! report. Sem sugestões, continua um campo comum. */
-export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, beds: allBeds, staff, label, placeholder, describedBy, rows = 3, autoFocus, excludeEntry }: {
+export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, beds: allBeds, staff, label, placeholder, describedBy, rows = 3, autoFocus, excludeEntry, linked = [] }: {
   value: string;
   onChange: (value: string) => void;
   picked: PickedMention[];
@@ -30,10 +31,15 @@ export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, be
   autoFocus?: boolean;
   /** O próprio report, quando está sendo editado. */
   excludeEntry?: string;
+  /** Vínculos já gravados, para destacar junto dos escolhidos agora. */
+  linked?: { kind: MentionKind; label: string | null }[];
 }) {
   const { t, locale } = useI18n();
   const ref = useRef<HTMLTextAreaElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const listId = useId();
+  const follow = () => { if (layer.current && ref.current) layer.current.scrollTop = ref.current.scrollTop; };
+  useLayoutEffect(follow, [value]);
   // Ao trocar de casa, as camas da anterior ficam na memória até as novas chegarem.
   const beds = useMemo(() => allBeds.filter((b) => b.lodge_id === lodgeId), [allBeds, lodgeId]);
   // Antes de a tela ser pintada: com a troca um quadro depois, quem digita rápido teria letras fora de ordem.
@@ -118,8 +124,11 @@ export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, be
 
   return (
     <div className="composer-input">
+      <div className="mention-field">
+      <div className="mention-layer" ref={layer} aria-hidden="true"><MentionLayer text={value} picked={[...linked, ...picked]} /></div>
       <textarea
         ref={ref}
+        onScroll={follow}
         rows={rows}
         value={value}
         placeholder={placeholder}
@@ -141,6 +150,7 @@ export function MentionTextarea({ value, onChange, picked, onPicked, lodgeId, be
         onBlur={() => setTrigger(null)}
         onKeyDown={onKeyDown}
       />
+      </div>
       {options.length > 0 && (
         <ul className="mention-menu" role="listbox" id={listId} aria-label={t("handover.suggestions")}>
           {options.map((o, i) => (

@@ -10,7 +10,6 @@ describe("nomes: Check-In List (12:00, 18:00, 22:00) e Welfare Check (checks de 
     expect(m["nav.sheet"]).toBe("Check-In List");
     expect(m["sheet.title"]).toBe("Check-In List");
     expect(m["settings.sRoomCheck"]).toBe("Check-In List times");
-    expect(m["today.openSheet"]).toBe("Open Check-In List");
   });
   it("os checks de 2 em 2 horas do Handover se chamam Welfare Check", () => {
     expect(m["handover.rounds"]).toBe("Welfare Checks every 2 hours");

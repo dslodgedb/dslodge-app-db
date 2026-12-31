@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight, Square } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { pickTitle } from "@/lib/occurrences";
 import { supabase } from "@/lib/supabase";
@@ -42,7 +43,7 @@ export function ShiftTasksCard({ lodgeId, now }: { lodgeId: string; now: Date })
   const time = (x: Task) => (x.due_at ? formatTime(x.due_at, locale) : x.suggested_time);
 
   return (
-    <section className="card home-card">
+    <section className="card home-card shift-tasks">
       <h2>{t("home.shiftTasks")}</h2>
       {failed && <p className="warn-text small-text" role="status">{t("home.tasksFailed")}</p>}
       {!data ? !failed && <Skeleton rows={3} label={t("app.loading")} />
@@ -54,8 +55,8 @@ export function ShiftTasksCard({ lodgeId, now }: { lodgeId: string; now: Date })
               <ul className="home-tasks">
                 {open.slice(0, FIRST).map((x) => (
                   <li key={x.task_id} className={isLate(x) ? "is-late" : undefined}>
-                    <span>{pickTitle(x.title, locale)}</span>
-                    {(time(x) || isLate(x)) && <span className="home-task-time">{time(x)}{isLate(x) && ` · ${t("today.stateLate")}`}</span>}
+                    <Link to="/tasks"><Square size={16} aria-hidden="true" /><span className="home-task-title">{pickTitle(x.title, locale)}</span>
+                    {(time(x) || isLate(x)) && <span className="home-task-time">{time(x)}{isLate(x) && ` · ${t("today.stateLate")}`}</span>}</Link>
                   </li>
                 ))}
               </ul>
@@ -67,7 +68,7 @@ export function ShiftTasksCard({ lodgeId, now }: { lodgeId: string; now: Date })
         )}
       <p className="home-links">
         {data && data.earlier > 0 && <Link className="home-link warn-text" to="/tasks">{t("home.tasksEarlier", { n: data.earlier })}</Link>}
-        <Link className="home-link" to="/tasks">{t("home.openTasks")}</Link>
+        <Link className="home-link" to="/tasks">{t("home.openTasks")}<ArrowRight size={16} aria-hidden="true" /></Link>
       </p>
     </section>
   );

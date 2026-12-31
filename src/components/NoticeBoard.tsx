@@ -1,5 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ChevronRight, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { errorKey } from "@/lib/errors";
@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { formatDateTime, dublinWallTimeToDate } from "@/lib/time";
 import { Dialog, DialogCancel } from "./Dialog";
 import { Notice } from "./Notice";
+import { RowMenu } from "./residents/RowMenu";
 import { NoticeCarousel } from "./NoticeCarousel";
 import { Skeleton } from "./Skeleton";
 import { useRefresh } from "@/lib/useRefresh";
@@ -18,9 +19,11 @@ const MAX = 1000; // limite do banco, contando a formatação
 
 type Row = { id: string; body: string; lodge_id: string | null; created_at: string; expires_at: string | null };
 
+const NONE: Row[] = [];
+
 type CardData = Pick<Row, "body" | "lodge_id" | "expires_at"> & { created_at?: string };
 
-/** Um aviso: selo New nas primeiras 24 horas, título, texto, quem assina, casa e datas. Com `onOpen`, o texto para em 5 linhas e oferece abrir inteiro. */
+/** Um aviso: selo New nas primeiras 24 horas, título, texto, quem assina, casa e datas. Com `onOpen`, o texto para em 2 linhas e oferece abrir inteiro. */
 function NoticeCard({ row, onOpen, actions }: { row: CardData; onOpen?: () => void; actions?: ReactNode }) {
   const { t, locale } = useI18n();
   const { lodges } = useAuth();
@@ -43,16 +46,20 @@ function NoticeCard({ row, onOpen, actions }: { row: CardData; onOpen?: () => vo
   return (
     <article className="notice-card">
       <div className="notice-main">
-        {isNew && <span className="notice-new-tag">{t("notices.isNew")}</span>}
-        {title.length > 0 && <h3><NoticeRuns runs={title} /></h3>}
-        <p ref={ref} className={`notice-body${clamp ? " is-clamped" : ""}`}><NoticeRuns runs={text} /></p>
-        {long && <button type="button" className="notice-link" onClick={onOpen}>{t("notices.readFull")}</button>}
+        {(isNew || title.length > 0) && (
+          <div className="notice-top">
+            {title.length > 0 && <h3><NoticeRuns runs={title} /></h3>}
+            {isNew && <span className="notice-new-tag">{t("notices.isNew")}</span>}
+          </div>
+        )}
         <div className="notice-meta">
           <span>{t("notices.author")}</span>
           <span>{row.lodge_id ? lodges.find((l) => l.id === row.lodge_id)?.short_name ?? "" : t("notices.bothHouses")}</span>
           {row.created_at && <span>{formatDateTime(row.created_at, locale)}</span>}
           {row.expires_at && <span>{t("notices.until", { date: formatDateTime(row.expires_at, locale).slice(0, 10) })}</span>}
         </div>
+        <p ref={ref} className={`notice-body${clamp ? " is-clamped" : ""}`}><NoticeRuns runs={text} /></p>
+        {long && <button type="button" className="notice-link" onClick={onOpen}>{t("notices.readFull")}</button>}
       </div>
       {actions && <div className="notice-actions">{actions}</div>}
     </article>
@@ -61,9 +68,10 @@ function NoticeCard({ row, onOpen, actions }: { row: CardData; onOpen?: () => vo
 
 /**
  * Notice Board da Home: um aviso por vez. Só o Admin publica; o autor aparece sempre como "Management" (quem fez fica no Audit).
+ * `newSignal`: o botão New Notice fica no título da página; cada aumento abre o editor.
  * `lodgeId` + `readOnly` servem à prévia de uma casa: só os avisos que ela vê, sem edição.
  */
-export function NoticeBoard({ lodgeId, readOnly = false }: { lodgeId?: string; readOnly?: boolean }) {
+export function NoticeBoard({ lodgeId, readOnly = false, newSignal }: { lodgeId?: string; readOnly?: boolean; newSignal?: number }) {
   const { t } = useI18n();
   const { isManagement } = useAuth();
   const canEdit = isManagement && !readOnly;
@@ -73,6 +81,12 @@ export function NoticeBoard({ lodgeId, readOnly = false }: { lodgeId?: string; r
   const [removing, setRemoving] = useState<Row | null>(null);
   const [reading, setReading] = useState<Row | null>(null);
   const [all, setAll] = useState(false);
+
+  const seen = useRef(newSignal);
+  useEffect(() => {
+    if (newSignal !== undefined && newSignal !== seen.current) setEditing("new");
+    seen.current = newSignal;
+  }, [newSignal]);
 
   const load = useCallback(() => {
     void (async () => {
@@ -92,21 +106,30 @@ export function NoticeBoard({ lodgeId, readOnly = false }: { lodgeId?: string; r
     </>
   );
 
+  const menu = (n: Row) => canEdit && (
+    <RowMenu label={t("notices.actions")} items={[
+      { key: "edit", label: t("notices.edit"), onSelect: () => setEditing(n) },
+      { key: "remove", label: t("notices.remove"), danger: true, onSelect: () => setRemoving(n) },
+    ]} />
+  );
+  const head = (nav: ReactNode) => (
+    <>
+    <header className="notice-head">
+      <h2 className="notice-title"><Megaphone size={18} aria-hidden="true" />{t("notices.title")}</h2>
+      {nav}
+      <span className="notice-head-actions">
+        {shown && shown.length > (canEdit ? 0 : 1) && <button type="button" className="notice-link" aria-label={canEdit ? `${t("notices.manage")} ${t("notices.manageWhat")}` : undefined} onClick={() => setAll(true)}>{canEdit ? <>{t("notices.manage")}<span className="is-wide"> {t("notices.manageWhat")}</span></> : t("notices.viewAll")}</button>}
+        {canEdit && newSignal === undefined && <button type="button" className="notice-new primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden="true" />{t("notices.new")}</button>}
+      </span>
+    </header>
+    {failed && <p className="notice-failed" role="status">{t(shown ? "notices.refreshFailed" : "notices.loadFailed")} <button type="button" className="notice-link" onClick={load}>{t("app.retry")}</button></p>}
+    </>
+  );
+
   return (
     <aside className="notice-board" aria-label={t("notices.title")}>
-      <header className="notice-head">
-        <h2 className="notice-title"><Megaphone size={22} aria-hidden="true" />{t("notices.title")}</h2>
-        <span className="notice-head-actions">
-          {shown && shown.length > 1 && <button type="button" className="notice-all-btn" onClick={() => setAll(true)}>{t("notices.viewAll")}<ChevronRight size={16} aria-hidden="true" /></button>}
-          {canEdit && <button type="button" className="notice-new primary" onClick={() => setEditing("new")}><Plus size={16} aria-hidden="true" />{t("notices.new")}</button>}
-        </span>
-      </header>
-      {failed && (
-        <p className="notice-failed" role="status">{t(shown ? "notices.refreshFailed" : "notices.loadFailed")} <button type="button" className="notice-link" onClick={load}>{t("app.retry")}</button></p>
-      )}
-      {shown === null ? !failed && <Skeleton rows={2} label={t("app.loading")} />
-        : shown.length === 0 ? <p className="notice-empty">{t("notices.empty")}</p>
-        : <NoticeCarousel items={shown} label={t("notices.title")} render={(n) => <NoticeCard row={n} onOpen={() => setReading(n)} actions={actions(n)} />} />}
+      <NoticeCarousel items={shown ?? NONE} label={t("notices.title")} header={head} render={(n) => <NoticeCard row={n} onOpen={() => setReading(n)} actions={menu(n)} />}
+        empty={shown ? <p className="notice-empty">{t("notices.empty")}</p> : !failed && <Skeleton rows={2} label={t("app.loading")} />} />
       {all && shown && (
         <Dialog wide title={t("notices.title")} onClose={() => setAll(false)}>
           <ul className="notice-all">

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { activeFilters, csv, type FilterDef, type FilterValues } from "@/lib/filters";
@@ -7,12 +7,16 @@ import { activeFilters, csv, type FilterDef, type FilterValues } from "@/lib/fil
  * Barra de filtros reutilizável (revisão 8): busca, filtros principais, "More filters", chips dos filtros ativos,
  * "Clear all" e contagem de resultados.
  */
-export function FilterBar({ defs, values, onChange, onClear, count }: {
+export function FilterBar({ defs, values, onChange, onClear, count, moreLabel, extra }: {
   defs: FilterDef[];
   values: FilterValues;
   onChange: (patch: FilterValues) => void;
   onClear: () => void;
   count?: number;
+  /** Nome do botão que abre os demais filtros. */
+  moreLabel?: string;
+  /** Controle da tela, na mesma linha. */
+  extra?: ReactNode;
 }) {
   const { t } = useI18n();
   const id = useId();
@@ -81,11 +85,12 @@ export function FilterBar({ defs, values, onChange, onClear, count }: {
               onChange={(e) => onChange({ [search.key]: e.target.value })} />
           </label>
         )}
+        {extra}
         {primary.map(control)}
         {secondary.length > 0 && (
           <button type="button" className="filter-more" aria-expanded={more} aria-controls={`${id}-more`} onClick={() => setMore((m) => !m)}>
             <SlidersHorizontal size={16} aria-hidden="true" />
-            {t("filters.more")}{hiddenActive > 0 && ` (${hiddenActive})`}
+            {moreLabel ?? t("filters.more")}{hiddenActive > 0 && ` (${hiddenActive})`}
           </button>
         )}
       </div>

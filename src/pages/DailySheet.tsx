@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Check, Keyboard, Pencil } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -10,10 +11,11 @@ import { useRefresh } from "@/lib/useRefresh";
 import { useServerNow } from "@/lib/useRulerTicks";
 import { keyToResult, nextResidentIndex, sheetProgress, slotInstant, type CheckResult, type SheetRow } from "@/lib/presence";
 import { roomLabel } from "@/lib/rooms";
-import { formatCivilDate, formatDateTime, formatTime, operationalDay } from "@/lib/time";
+import { civilDay, formatNamedDate, formatTime, operationalDay } from "@/lib/time";
 import { residentName, staffName } from "@/lib/types";
 import { useStaffList } from "@/lib/useStaffList";
 import { AnticipateDialog } from "@/components/AnticipateDialog";
+import { Dialog } from "@/components/Dialog";
 import { DateTimeInput } from "@/components/DateTimeInput";
 import { CheckInViews, useCheckInView, type CheckInView } from "@/components/CheckInViews";
 import { LodgeTabs } from "@/components/LodgeTabs";
@@ -80,6 +82,8 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [anticipate, setAnticipate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [editingTime, setEditingTime] = useState(false);
   const [sheetLoading, setSheetLoading] = useState(false);
   const toast = useToast();
   const tableRef = useRef<HTMLDivElement>(null);
@@ -130,7 +134,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
 
   // Relê a folha quando troca de folha, de estado ou de hora real (a hora decide quem está nela); a releitura periódica não mexe nas marcações.
   const runId = run?.id, runStatus = run?.status, runAt = run?.checked_at;
-  useEffect(() => setRows([]), [runId]);
+  useEffect(() => { setRows([]); setEditingTime(false); }, [runId]);
   useEffect(() => {
     if (runId) void loadSheet(runId);
     else beginSheet(); // descarta a resposta de uma folha que já saiu da tela
@@ -173,6 +177,14 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
     list?.parentElement?.scrollIntoView?.({ block: "nearest" }); // o quadro inteiro, com o rodapé
     list?.querySelector("tr.row-selected")?.scrollIntoView?.({ block: "nearest" });
   }, [selected]);
+
+  function nextUnmarked() {
+    const i = rows.findIndex((r) => r.stay_id && !r.result);
+    if (i < 0) return;
+    tableRef.current?.focus({ preventScroll: true });
+    if (i === selected) tableRef.current?.querySelector("tr.row-selected")?.scrollIntoView?.({ block: "nearest" });
+    else { byKey.current = true; setSelected(i); }
+  }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -245,7 +257,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
 
       {runs && !run && slot && (
         <div className="card empty-state">
-          <span className="eyebrow">{lodge?.name} · {formatCivilDate(day, locale)}</span>
+          <span className="eyebrow">{lodge?.name} · {formatNamedDate(day)}</span>
           <h2 className="display-sm">{t("sheet.check", { slot })} · {t("sheet.notOpened")}</h2>
           <WhenDue day={day} slot={slot} early={<p>{t("sheet.notYet")}</p>}>
             {canWrite ? (
@@ -264,52 +276,64 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
 
       {run && (
         <>
-          <div className="rc-summary">
-            <div className="rc-progress card">
-              <span className="eyebrow mono">{t("sheet.check", { slot: run.slot })} · {lodge?.name}</span>
-              <div className="rc-count"><span className="big-number">{progress.marked}</span><span className="muted"> / {progress.total}</span></div>
-              <div className="meter" aria-hidden="true"><span style={{ width: `${progress.total ? (progress.marked / progress.total) * 100 : 0}%` }} /></div>
-              <div className="rc-tally">
-                <span><i className="dot-seen" />{rows.filter((r) => r.result === "seen").length} {t("sheet.seen")}</span>
-                <span><i className="dot-not_seen" />{rows.filter((r) => r.result === "not_seen").length} {t("sheet.notSeen")}</span>
-                <span><i className="dot-absent" />{rows.filter((r) => r.result === "absent").length} {t("sheet.absent")}</span>
-              </div>
+          <div className="rc-strip card">
+            <strong className="rc-count" aria-label={t("sheet.progress", { marked: progress.marked, total: progress.total })}>{progress.marked}<span className="muted"> / {progress.total}</span></strong>
+            <div className="meter" aria-hidden="true"><span style={{ width: `${progress.total ? (progress.marked / progress.total) * 100 : 0}%` }} /></div>
+            <div className="rc-tally">
+              <span><i className="dot-seen" />{rows.filter((r) => r.result === "seen").length} {t("sheet.seen")}</span>
+              <span><i className="dot-not_seen" />{rows.filter((r) => r.result === "not_seen").length} {t("sheet.notSeen")}</span>
+              <span><i className="dot-absent" />{rows.filter((r) => r.result === "absent").length} {t("sheet.absent")}</span>
             </div>
-            <div className="rc-keys card" aria-label={t("sheet.keyboardTitle")}>
-              <span className="eyebrow mono">{t("sheet.keyboardTitle")}</span>
-              <ul>
-                <li><kbd>↑</kbd><kbd>↓</kbd> {t("sheet.keyMove")}</li>
-                <li><kbd>V</kbd> {t("sheet.seen")}</li>
-                <li><kbd>N</kbd> {t("sheet.notSeen")}</li>
-                <li><kbd>A</kbd> {t("sheet.absent")}</li>
-                <li><kbd>Del</kbd> {t("sheet.keyClear")}</li>
-              </ul>
+            <div className="rc-actions">
+              {canWrite && progress.marked < progress.total && <button type="button" onClick={nextUnmarked}>{t("sheet.nextUnmarked")}</button>}
+              <button type="button" className="rc-keys-button" onClick={() => setKeysOpen(true)}><Keyboard size={16} aria-hidden="true" />{t("sheet.keyboardTitle")}</button>
             </div>
           </div>
           <div className="card sheet-header">
-            <div>
-              <span className="sheet-number">{t("sheet.sheetNumber", { n: run.sheet_number })}</span> · {lodge?.name} ·{" "}
-              {run.status === "launched" ? <span className="ok-text">{t("sheet.launched")}</span> : <span className="warn-text">{t("sheet.pending")}</span>}
+            <div className="sheet-id">
+              <span className="sheet-number">{t("sheet.sheetNumber", { n: run.sheet_number })}</span>
+              <span className="muted">
+                {lodge?.name} · {formatNamedDate(day)} · {run.status === "launched" ? <span className="ok-text">{t("sheet.launched")}</span> : <span className="warn-text">{t("sheet.pending")}</span>}
+              </span>
             </div>
-            <span className="muted mono">{t("sheet.plannedAt", { time: run.slot })}</span>
-            <label className="inline">
-              {t("sheet.checkedAt")}
-              {canWrite ? (
-                <DateTimeInput value={new Date(run.checked_at)} onChange={(d) => d && void updateDetails(d, null)} />
+            <span className="muted">{t("sheet.plannedAt", { time: run.slot })}</span>
+            <div className="sheet-real">
+              <span className="muted">{t("sheet.checkedAt")}</span>
+              {editingTime ? (
+                <DateTimeInput aria-label={t("sheet.checkedAt")} value={new Date(run.checked_at)} onChange={(d) => d && void updateDetails(d, null)} />
               ) : (
-                <span>{formatDateTime(run.checked_at, locale)}</span>
+                <>
+                  <strong>{formatTime(run.checked_at, locale)}</strong>
+                  {civilDay(new Date(run.checked_at)) !== day && <span className="muted">{formatNamedDate(run.checked_at)}</span>}
+                </>
               )}
-            </label>
+              {canWrite && (
+                <button type="button" className="ghost icon-button" aria-label={editingTime ? t("app.close") : t("sheet.changeRealTime")} title={editingTime ? t("app.close") : t("sheet.changeRealTime")} onClick={() => setEditingTime((e) => !e)}>
+                  {editingTime ? <Check size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
             <label className="inline">
               {t("sheet.performedBy")}
-              <select value={run.performed_by} disabled={!canWrite} onChange={(e) => void updateDetails(null, e.target.value)}>
+              <select aria-label={t("sheet.performedBy")} value={run.performed_by} disabled={!canWrite} onChange={(e) => void updateDetails(null, e.target.value)}>
                 {staffList.map((s) => (
                   <option key={s.id} value={s.id}>{staffName(s)}</option>
                 ))}
               </select>
-              {run.performed_reported_by_entrant && <small className="muted">{t("sheet.reportedBy", { name: nameOf(run.entered_by) })}</small>}
             </label>
+            {run.performed_reported_by_entrant && <small className="muted">{t("sheet.reportedBy", { name: nameOf(run.entered_by) })}</small>}
           </div>
+          {keysOpen && (
+            <Dialog title={t("sheet.keyboardTitle")} onClose={() => setKeysOpen(false)}>
+              <ul className="rc-keys">
+                <li><kbd>↑</kbd><kbd>↓</kbd> <span>{t("sheet.keyMove")}</span></li>
+                <li><kbd>V</kbd> <span>{t("sheet.seen")}</span></li>
+                <li><kbd>N</kbd> <span>{t("sheet.notSeen")}</span></li>
+                <li><kbd>A</kbd> <span>{t("sheet.absent")}</span></li>
+                <li><kbd>Del</kbd> <span>{t("sheet.keyClear")}</span></li>
+              </ul>
+            </Dialog>
+          )}
 
           {sheetLoading && rows.length === 0 && <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>}
           <div className="sheet-frame">
@@ -344,7 +368,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
                         <em className="muted">{t("sheet.freeBed")}</em>
                       )}
                     </td>
-                    <td>{formatCivilDate(r.date_of_birth, locale)}</td>
+                    <td className="sheet-dob">{formatNamedDate(r.date_of_birth)}</td>
                     <td>
                       {r.stay_id && (
                         <div className="result-buttons" role="group">

@@ -39,6 +39,24 @@ function positions(text: string, needle: string): number[] {
   return found;
 }
 
+export type MentionRange = { start: number; end: number; kind: MentionKind; index: number };
+
+/** Onde cada vínculo está escrito, na ordem do texto. O rótulo mais longo ganha o lugar; `index` aponta para a lista recebida. */
+export function mentionRanges(text: string, picked: { kind: MentionKind; label: string | null }[]): MentionRange[] {
+  const byNeedle = new Map<string, number[]>();
+  picked.forEach((p, i) => { if (p.label) byNeedle.set(p.kind + p.label, [...(byNeedle.get(p.kind + p.label) ?? []), i]); });
+  const found: MentionRange[] = [];
+  for (const [needle, owners] of [...byNeedle].sort((a, b) => b[0].length - a[0].length)) {
+    let n = 0; // pessoas de mesmo nome: uma por ocorrência; as que sobram são da última
+    for (const start of positions(text, needle)) {
+      const end = start + needle.length;
+      if (/[\p{L}\p{N}]$/u.test(text.slice(0, start)) || found.some((r) => start < r.end && end > r.start)) continue; // e-mail, ou parte de um rótulo maior
+      found.push({ start, end, kind: needle[0] as MentionKind, index: owners[Math.min(n++, owners.length - 1)] });
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
+}
+
 export function hasMention(text: string, kind: MentionKind, label: string): boolean {
   return positions(text, kind + label).length > 0;
 }

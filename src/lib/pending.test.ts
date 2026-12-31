@@ -10,7 +10,7 @@ describe("pendências", () => {
   });
 });
 
-import { badgeFor, groupBadgeTotal } from "./pending";
+import { badgeFor, badgeUrgent, groupBadgeTotal } from "./pending";
 describe("soma por módulo do menu (revisão 8)", () => {
   const counts = { tasks: 58, maintenance: 13, absences: 1, checks: 4, rounds: 10, no_shows: 51 };
   it("Occurrences soma Handover e Maintenance (10 + 13 = 23)", () => {
@@ -25,5 +25,8 @@ describe("soma por módulo do menu (revisão 8)", () => {
   it("rota sem contador conta zero", () => {
     expect(badgeFor("/fridge", counts)).toBe(0);
     expect(groupBadgeTotal([], counts)).toBe(0);
+  });
+  it("só check atrasado é urgente", () => {
+    expect(["/sheet", "/handover", "/tasks", "/maintenance", "/absences", "/no-shows", "/notifications"].filter(badgeUrgent)).toEqual(["/sheet", "/handover"]);
   });
 });

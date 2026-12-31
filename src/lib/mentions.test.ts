@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasMention, insertMention, keptTargets, mentionTrigger, placeLabel, type MentionKind } from "./mentions";
+import { hasMention, insertMention, keptTargets, mentionRanges, mentionTrigger, placeLabel, type MentionKind } from "./mentions";
 
 const trig = (t: string) => mentionTrigger(t, t.length);
 
@@ -59,5 +59,22 @@ describe("keptTargets", () => {
   });
   it("two people with the same name both stay", () => {
     expect(keptTargets([p("@", "Ana", { resident_id: "r1" }), p("@", "Ana", { resident_id: "r2" })], "@Ana")).toHaveLength(2);
+  });
+});
+
+describe("mentionRanges", () => {
+  const slices = (text: string, list: [MentionKind, string][]) => mentionRanges(text, list.map(([kind, label]) => ({ kind, label }))).map((r) => text.slice(r.start, r.end));
+  it("longest label wins", () => expect(slices("@Rafa Silva met @Rafa", [["@", "Rafa"], ["@", "Rafa Silva"]])).toEqual(["@Rafa Silva", "@Rafa"]));
+  it("the three kinds, in the order of the text, each with its index in the list", () => {
+    expect(mentionRanges("!AMS261228001 in #1A by @Ana", [{ kind: "@", label: "Ana" }, { kind: "#", label: "1A" }, { kind: "!", label: "AMS261228001" }]).map((r) => [r.start, r.kind, r.index])).toEqual([[0, "!", 2], [17, "#", 1], [24, "@", 0]]);
+  });
+  it("typed text without a link gets no highlight; e-mails, dates and / stay plain", () => {
+    expect(slices("call @Bob on 12/06, a/b", [["@", "Ana"]])).toEqual([]);
+    expect(slices("write to office@Ana.ie", [["@", "Ana"]])).toEqual([]);
+    expect(slices("room #1AB", [["#", "1A"]])).toEqual([]);
+  });
+  it("a link with an unknown name is ignored; two people with the same name take one place each", () => {
+    expect(mentionRanges("@Ana", [{ kind: "@", label: null }])).toEqual([]);
+    expect(mentionRanges("@Ana and @Ana", [{ kind: "@", label: "Ana" }, { kind: "@", label: "Ana" }]).map((r) => r.index)).toEqual([0, 1]);
   });
 });

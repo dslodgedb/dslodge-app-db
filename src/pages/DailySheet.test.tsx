@@ -96,10 +96,29 @@ describe("Folha do dia", () => {
 
   it("Revisão 25/11: progresso do check, atalhos em teclas e separador por quarto", async () => {
     await renderSheet();
-    expect(screen.getByText("Keyboard")).toBeTruthy();
-    expect(document.querySelectorAll("kbd").length).toBeGreaterThanOrEqual(5);
     expect(document.querySelectorAll("tr.room-sep").length).toBeGreaterThan(0);
-    expect(document.querySelector(".rc-progress .meter")).not.toBeNull();
+    expect(document.querySelector(".rc-strip .meter")).not.toBeNull();
+  });
+
+  it("the keyboard help opens from the Keyboard button", async () => {
+    await renderSheet();
+    expect(document.querySelectorAll("kbd")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Keyboard" }));
+    expect(within(screen.getByRole("dialog", { hidden: true })).getByText("Not seen")).toBeTruthy();
+    expect(document.querySelectorAll("kbd").length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("Next unmarked moves to the first resident without a result", async () => {
+    sheet = [row(1, { result: "seen" }), row(2, { stay_id: null, resident_id: null, first_name: null }), row(3), row(4)];
+    await renderSheet();
+    fireEvent.click(screen.getByRole("button", { name: "Next unmarked" }));
+    expect(document.querySelector("tr.row-selected")!.textContent).toContain("Resident3");
+    expect(document.activeElement).toBe(document.querySelector(".sheet-table-wrap"));
+    fireEvent.click(within(screen.getByText("Resident3 X").closest("tr")!).getByRole("button", { name: "Seen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next unmarked" }));
+    expect(document.querySelector("tr.row-selected")!.textContent).toContain("Resident4");
+    fireEvent.click(within(screen.getByText("Resident4 X").closest("tr")!).getByRole("button", { name: "Seen" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Next unmarked" })).toBeNull());
   });
 
   it("teclado: V marca visto o residente selecionado e pula a cama livre", async () => {
@@ -191,6 +210,17 @@ describe("Check-In List: régua de passos", () => {
     expect(step("18:00").textContent).not.toContain("18:02");
     expect(step("22:00").textContent).toContain("Next");
   });
+  it("the sheet shows scheduled and real time in 24 h, who did it, and the date as 28 Dec 2026", async () => {
+    runs = [run("12:00", { checked_at: "2026-12-28T12:04:00Z" })];
+    await renderSheet();
+    const data = document.querySelector(".sheet-header") as HTMLElement;
+    expect(data.textContent).toContain("28 Dec 2026");
+    expect(data.textContent).toContain("Planned 12:00");
+    expect(within(data).getByText("12:04")).toBeTruthy();
+    expect(data.textContent).not.toMatch(/\d\s?(AM|PM)\b/);
+    expect((within(data).getByLabelText("Check-In done by") as HTMLSelectElement).selectedOptions[0].textContent).toBe("Me");
+    expect(data.querySelector('input[type="datetime-local"]')).toBeNull();
+  });
   it("a sheet never opened is late, in words", async () => {
     runs = [run("12:00", { status: "launched" })];
     await renderSheet();
@@ -238,6 +268,7 @@ describe("Check-In List: régua de passos", () => {
     await renderSheet();
     sheet = [...sheet, row(4)];
     runs = [run("12:00", { checked_at: "2026-12-28T12:30:00Z" })];
+    fireEvent.click(screen.getByRole("button", { name: "Change real time" }));
     fireEvent.change(document.querySelector('input[type="datetime-local"]')!, { target: { value: "2026-12-28T12:30" } });
     expect(await screen.findByText("Resident4 X")).toBeTruthy();
   });

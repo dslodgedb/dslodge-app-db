@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 import { useLatestRequest } from "./useLatestRequest";
 import { useRefresh } from "./useRefresh";
 
-export type AttentionItem = { key: string; lodgeId: string; text: string; to: string; code: string | null; urgent: boolean };
+export type AttentionItem = { key: string; lodgeId: string; text: string; to: string; code: string | null; urgent: boolean; due: "overdue" | "now" | null };
 type Items = {
   unconfirmed_warnings?: { resident_name: string; report_code: string }[];
   fridge_alerts?: { fridge_name: string; temperature: number; report_code: string }[];
@@ -56,7 +56,7 @@ export function useAttention(lodgeIds: string[], withTasks = false): { items: At
   for (const id of lodgeIds) {
     const h = state.byHouse[id];
     if (!h) continue;
-    const add = (kind: string, text: string, to: string, urgent: boolean, code: string | null = null) => found.push({ kind, item: { key: `${id}-${kind}`, lodgeId: id, text, to, code, urgent } });
+    const add = (kind: string, text: string, to: string, urgent: boolean, code: string | null = null) => found.push({ kind, item: { key: `${id}-${kind}`, lodgeId: id, text, to, code, urgent, due: !urgent ? null : kind === "checks" || kind === "rounds" ? "overdue" : "now" } });
     const group = (kind: string, label: string, to: string, list: { detail: string; code: string }[]) => {
       if (list.length === 1) add(kind, `${label}: ${list[0].detail}`, to, true, list[0].code);
       else if (list.length > 1) add(kind, `${label}: ${list.length}`, to, true);

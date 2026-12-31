@@ -5,10 +5,11 @@ import { Tabs } from "./Tabs";
 
 /** Abas de Lodge. `only` limita aos Lodges que têm o serviço (ex.: cozinha, lavanderia). */
 export function LodgeTabs({ value, onChange, only }: { value: string; onChange: (id: string) => void; only?: (l: Lodge) => boolean }) {
-  const { lodges } = useAuth();
+  const { lodges, isManagement } = useAuth();
   const { t } = useI18n();
   const list = only ? lodges.filter(only) : lodges;
-  if (list.length === 1) return <span className="chip">{list[0].name}</span>;
+  // A gestão troca a casa no seletor do topo; aqui só o nome.
+  if (isManagement || list.length === 1) return <span className="chip">{(list.find((l) => l.id === value) ?? list[0])?.name}</span>;
   return <Tabs label={t("residents.lodge")} value={value} onChange={onChange} items={list.map((l) => ({ value: l.id, label: l.name }))} />;
 }
 

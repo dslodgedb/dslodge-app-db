@@ -39,6 +39,8 @@ vi.mock("@/auth/AuthProvider", () => {
 
 import { ToastProvider } from "@/components/Toast";
 import { I18nProvider } from "@/i18n";
+import { ActiveLodgeProvider } from "@/lib/activeLodge";
+import { ScopeSelect } from "@/components/ScopeSelect";
 import { Absences } from "./Absences";
 import { Audit } from "./Audit";
 import { BedMap } from "./BedMap";
@@ -204,10 +206,11 @@ describe("part of the page failed", () => {
       return (real as unknown as (n: string) => unknown)(n);
     }) as never);
     try {
-      open(<Linen />);
+      open(<ActiveLodgeProvider><ScopeSelect /><Linen /></ActiveLodgeProvider>);
       await waitFor(() => expect(seen).toContain("week-a"));
       h.fails = (n) => n === "linen_weeks_list";
-      fireEvent.click(screen.getByRole("tab", { name: "Connolly" }));
+      fireEvent.click(screen.getByRole("button", { name: /Active house/ }));
+      fireEvent.click(screen.getByRole("option", { name: "Connolly" }));
       expect(await screen.findByText(TEXT)).toBeTruthy();
       h.fails = () => false; seen.length = 0;
       retry();

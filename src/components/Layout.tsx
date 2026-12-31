@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Skeleton } from "./Skeleton";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
@@ -11,10 +11,11 @@ import {
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
 import { staffName } from "@/lib/types";
-import { badgeFor, groupBadgeTotal, usePendingCounts } from "@/lib/pending";
+import { badgeFor, badgeUrgent, groupBadgeTotal, usePendingCounts } from "@/lib/pending";
 import { groupIndexOfPath, nextOpen, readOpen, writeOpen } from "@/lib/navGroups";
 import { supabase } from "@/lib/supabase";
 import { MaintenanceReminder } from "@/pages/Maintenance";
+import { ScopeSelect } from "./ScopeSelect";
 import { Clock } from "./Clock";
 import { Dialog } from "./Dialog";
 import { ThemeToggle } from "./ThemeToggle";
@@ -25,7 +26,7 @@ import { TaskDuePrompt } from "./TaskDuePrompt";
 import { SeenReviewPrompt } from "./SeenReviewPrompt";
 import { onDutyFor, useOnDuty } from "@/lib/useOnDuty";
 import { useContinuitySnapshot } from "@/lib/continuity";
-import { ActiveLodgeProvider, houseOf, useActiveLodge } from "@/lib/activeLodge";
+import { ActiveLodgeProvider, useActiveLodge } from "@/lib/activeLodge";
 
 type Item = { to: string; label: MessageKey; icon: LucideIcon; managementOnly?: boolean };
 type Group = { label: MessageKey; items: Item[]; phase?: number };
@@ -57,6 +58,7 @@ export const GROUPS: Group[] = [
     items: [
       { to: "/handover", label: "nav.handover", icon: NotebookPen },
       { to: "/maintenance", label: "nav.maintenance", icon: Wrench },
+      { to: "/rota", label: "nav.rota", icon: CalendarDays, managementOnly: true },
     ],
   },
   {
@@ -72,7 +74,6 @@ export const GROUPS: Group[] = [
   {
     label: "nav.groupManagement",
     items: [
-      { to: "/rota", label: "nav.rota", icon: CalendarDays, managementOnly: true },
       { to: "/purchases", label: "nav.purchases", icon: ShoppingCart, managementOnly: true },
       { to: "/price-history", label: "nav.priceHistory", icon: TrendingUp, managementOnly: true },
       { to: "/hours", label: "nav.hours", icon: Timer, managementOnly: true },
@@ -133,36 +134,6 @@ export function HouseMark({ name }: { name?: string }) {
       <img className="brand-logo" src="/logo.png" alt="" width={36} height={27} />
       {name && <span className="brand-house">{name}</span>}
     </span>
-  );
-}
-
-/** Troca a casa ativa na hora (Float): muda a cor do cabeçalho e a casa em que as telas lançam. */
-export function HouseSwitch() {
-  const { lodges, isManagement } = useAuth();
-  const { activeId, setActiveId } = useActiveLodge();
-  const { t } = useI18n();
-  // Só Admin alterna entre as casas; conta de casa (station) fica presa à sua.
-  if (!isManagement || lodges.length < 2) return null;
-  const active = lodges.find((l) => l.id === activeId);
-  const idx = Math.max(0, lodges.findIndex((l) => l.id === activeId));
-  const move = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-    e.preventDefault();
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-    const next = lodges[(idx + step + lodges.length) % lodges.length];
-    setActiveId(next.id);
-    (e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[lodges.indexOf(next)])?.focus();
-  };
-  return (
-    <div className="house-toggle" role="radiogroup" aria-label={t("nav.activeHouse")} data-active={houseOf(active)} style={{ "--n": lodges.length, "--i": idx } as CSSProperties}>
-      <span className="house-toggle-thumb" aria-hidden="true" />
-      {lodges.map((l) => (
-        <button key={l.id} type="button" role="radio" aria-checked={l.id === activeId} tabIndex={l.id === activeId ? 0 : -1}
-          className={`house-toggle-opt house-${houseOf(l)}`} onClick={() => setActiveId(l.id)} onKeyDown={move}>
-          {l.short_name}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -233,7 +204,7 @@ function Shell() {
   }, [isManagement, location.pathname]);
   const badge = (to: string) => {
     const n = badgeFor(to, counts, unread);
-    return n > 0 ? <span className="nav-badge" aria-label={String(n)}>{n > 99 ? "99+" : n}</span> : null;
+    return n > 0 ? <span className="nav-badge" aria-label={String(n)} data-alert={badgeUrgent(to) || undefined}>{n > 99 ? "99+" : n}</span> : null;
   };
 
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.managementOnly || isManagement) }));
@@ -252,21 +223,23 @@ function Shell() {
       {groups.filter((g) => !only || g.label === only).map((group) => {
         if (group.items.length === 0 && !group.phase) return null;
         const id = `nav-${group.label.replace(/\W/g, "-")}`;
-        const open = !!only || openGroups.includes(group.label);
+        const first = group.label === "nav.groupToday"; // Home, Daily Tasks e Notifications ficam sempre à vista, sem título
+        const open = !!only || first || openGroups.includes(group.label);
+        const urgent = group.items.some((i) => badgeUrgent(i.to) && badgeFor(i.to, counts, unread) > 0);
         const total = groupBadgeTotal(group.items.map((i) => i.to), counts, unread);
         return (
           <div className={`nav-group${open ? " is-open" : ""}`} key={group.label}>
-            {only ? (
+            {first && !only ? null : only ? (
               <div className="nav-group-label eyebrow">{t(group.label)}</div>
             ) : (
               <button type="button" className="nav-group-toggle" id={`${id}-btn`} aria-expanded={open} aria-controls={`${id}-panel`}
                 onClick={() => setOpenGroups((o) => nextOpen(o, group.label))}>
                 <span className="nav-group-title">{t(group.label)}</span>
-                {total > 0 && <span className="nav-badge" aria-label={t("nav.pendingTotal", { n: total })}>{total > 99 ? "99+" : total}</span>}
+                {total > 0 && <span className="nav-badge" aria-label={t("nav.pendingTotal", { n: total })} data-alert={urgent || undefined}>{total > 99 ? "99+" : total}</span>}
                 <ChevronDown className="nav-chevron" size={16} aria-hidden="true" />
               </button>
             )}
-            <div className="nav-sub" id={`${id}-panel`} role="group" aria-labelledby={only ? undefined : `${id}-btn`}>
+            <div className="nav-sub" id={`${id}-panel`} role="group" aria-label={only || first ? t(group.label) : undefined} aria-labelledby={only || first ? undefined : `${id}-btn`}>
               <div className="nav-sub-inner">
                 {group.items.map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.to === "/"} className="nav-item" title={rail && !only ? t(item.label) : undefined}>
@@ -295,10 +268,9 @@ function Shell() {
       </nav>
 
       <header className={`topbar${scrolled ? " is-scrolled" : ""}`}>
-        <span className="hide-desktop"><HouseMark name={activeLodge?.short_name} /></span>
-        <span className="hide-mobile topbar-house house-chip"><span className="house-dot" aria-hidden="true" />{activeLodge?.name}</span>
+        <span className="hide-desktop"><HouseMark /></span>
+        <ScopeSelect />
         <Clock offsetMs={serverOffsetMs} />
-        <HouseSwitch />
         <div className="topbar-right">
           <button type="button" className="icon-btn search-btn" aria-label={t("nav.search")} title="Ctrl K" onClick={() => setPaletteOpen(true)}>
             <Search size={16} aria-hidden="true" />

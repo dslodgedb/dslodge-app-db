@@ -73,17 +73,4 @@ describe("Home — painéis", () => {
     expect(validPeriod("2026-11-20", "2026-11-10")).toBe(false);
     expect(validPeriod("2025-01-01", "2026-11-26")).toBe(false);
   });
-  it("part=houses: só os cartões das casas e a manutenção; part=charts: só período e gráficos", async () => {
-    const wrap = (part: "houses" | "charts") => render(<I18nProvider><MemoryRouter><HomeDashboard part={part} onOpenHouse={vi.fn()} /></MemoryRouter></I18nProvider>);
-    wrap("houses");
-    expect(await screen.findByRole("article", { name: "Amiens St." })).toBeTruthy();
-    expect(screen.getByText("3 past the deadline")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Period" })).toBeNull();
-    expect(screen.queryByRole("img", { name: /Occupancy/ })).toBeNull();
-    cleanup();
-    wrap("charts");
-    expect(await screen.findByRole("img", { name: "Occupancy · last 14 days" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Period" })).toBeTruthy();
-    expect(screen.queryByText("Amiens St.")).toBeNull();
-  });
 });

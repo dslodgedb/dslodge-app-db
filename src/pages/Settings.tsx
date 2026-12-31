@@ -13,7 +13,7 @@ import { disablePush, enablePush, pushState, type PushState } from "@/lib/push";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
-import { TAG_COLORS, type HandoverTag, type TagColor } from "./Handover";
+import { TAG_COLORS, type HandoverTag, type TagColor } from "@/components/handover/entries";
 import { Dialog, DialogCancel } from "@/components/Dialog";
 
 type Pref = { key: string; label: string; group: "handover" | "maintenance" | "other"; enabled: boolean };
