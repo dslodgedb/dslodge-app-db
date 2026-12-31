@@ -396,14 +396,10 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme] .row-menu-item { display:block;width:100%;min-height:36px;padding:.375rem .75rem;text-align:left;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:6px!important;transform:none!important;color:var(--ink);font-weight:500 }
 :root[data-theme] .row-menu-item:is(:hover,:focus-visible) { background:var(--surface-2)!important }
 :root[data-theme] .row-menu-item.is-danger { color:var(--danger) }
-.profile-header { align-items:flex-start }
-.profile-back { display:inline-flex;align-items:center;gap:.25rem;min-height:32px }
 .profile-title { display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem }
 .profile-title h1 { margin:0;overflow-wrap:anywhere }
 .profile-title > * { margin-left:0 }
-.profile-actions { display:flex;flex-wrap:wrap;gap:.5rem }
 .profile-panel { min-width:0 }
-.profile-overview { display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:1rem;align-items:start }
 .profile-side { display:grid;gap:1rem }
 .profile .details dd { min-width:0;overflow-wrap:anywhere }
 .profile-panel:is(.is-timeline,.is-warnings,.is-handover,.is-linen) { background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:1rem 1.25rem }
@@ -425,7 +421,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .profile-event > div { min-width:0;flex:1 }
 .profile-event-head { display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;margin:0;font-size:.875rem }
 .profile-event-head .tag { margin-left:0 }
-.profile-event-head time { font-variant-numeric:tabular-nums }
 .profile-event-text { margin:.25rem 0 0;max-width:75ch;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5 }
 .profile-event.is-voided .profile-event-text { text-decoration:line-through;color:var(--ink-3) }
 .profile-more { margin-top:.75rem }

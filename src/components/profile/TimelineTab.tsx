@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowRightLeft, FileText, LogIn, LogOut, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { buildTimeline, type TimelineItem } from "@/lib/stayHistory";
-import { formatDateTime } from "@/lib/time";
+import { formatNamedDate, formatTime } from "@/lib/time";
 import { ReportCodeLink } from "@/components/ReportCodeLink";
 import { WARNING_LABEL } from "@/components/WarningDialog";
 import { EarlierEntries, Failed, Loading } from "./LoadState";
@@ -21,10 +21,10 @@ export function TimelineList({ items }: { items: TimelineItem[] }) {
           : x.type === "warning" ? t(x.warningType ? WARNING_LABEL[x.warningType] : "warnings.t_warning")
           : t(x.type === "admitted" ? "profile.admittedTo" : x.type === "bed" ? "profile.movedTo" : "profile.leftBed", { bed: x.bed ?? "" });
         return (
-          <li key={x.key} className={`profile-event is-${x.type}${x.voided ? " is-voided" : ""}`}>
-            <Icon size={16} aria-hidden="true" />
+          <li key={x.key} className={`profile-event is-dated is-${x.type}${x.voided ? " is-voided" : ""}`}>
+            <div className="profile-when"><time dateTime={x.at}>{formatNamedDate(x.at)}</time><span>{formatTime(x.at, locale)}</span></div>
             <div>
-              <p className="profile-event-head"><strong>{title}</strong> <time className="muted">{formatDateTime(x.at, locale)}</time> <ReportCodeLink code={x.code} /></p>
+              <p className="profile-event-head"><Icon size={16} aria-hidden="true" /><strong>{title}</strong> <ReportCodeLink code={x.code} /></p>
               {x.text && <p className="profile-event-text">{x.text}</p>}
             </div>
           </li>

@@ -113,6 +113,7 @@ function Profile({ id }: { id: string }) {
   // Da pessoa, não da estadia: Final Warning ativo de estadia anterior ou dado na outra casa.
   const fwOnRecord = !!warnings?.some((w) => w.type === "final_warning" && w.active) || !!residentBeds.find((b) => open && b.stay_id === open.id)?.final_warning;
   const lodgeName = (lodgeId: string) => lodges.find((l) => l.id === lodgeId)?.name ?? t("profile.otherHouse");
+  const shortName = (lodgeId: string) => lodges.find((l) => l.id === lodgeId)?.short_name ?? t("profile.otherHouse");
   const canWriteHere = !!open && canWriteLodge(open.lodge_id);
   const canEdit = isManagement || !!post;
   // Readmitir é aberto às contas de casa: quem escreve numa casa pode admitir nela.
@@ -163,6 +164,8 @@ function Profile({ id }: { id: string }) {
       <ProfileHeader
         resident={resident}
         open={open}
+        episode={current ?? episodes[0] ?? null}
+        houseName={shortName}
         finalWarning={fwActive}
         finalOnRecord={fwOnRecord}
         fromFormer={(location.state as { from?: string } | null)?.from === "former"}
@@ -177,7 +180,7 @@ function Profile({ id }: { id: string }) {
       <BlacklistAlert rows={blacklist} />
       <Notice kind="error">{error}</Notice>
 
-      <Tabs label={t("profile.tabs")} value={tab} onChange={setTab} items={TABS.map((x) => ({ value: x, label: t(TAB_LABEL[x]) }))} />
+      <Tabs variant="underline" label={t("profile.tabs")} value={tab} onChange={setTab} items={TABS.map((x) => ({ value: x, label: t(TAB_LABEL[x]) }))} />
 
       <div role="tabpanel" aria-label={t(TAB_LABEL[tab])} className={`profile-panel is-${tab}`}>
         {tab === "overview" && (
@@ -193,7 +196,7 @@ function Profile({ id }: { id: string }) {
         )}
         {tab === "timeline" && <TimelineTab {...timeline} />}
         {tab === "warnings" && <WarningsTab warnings={warnings} current={current} onRetry={() => loadWarnings()} onRecord={record} />}
-        {tab === "handover" && <HandoverTab handover={handover} houseName={lodges.length > 1 ? lodgeName : undefined} />}
+        {tab === "handover" && <HandoverTab handover={handover} episodes={episodes} houseName={shortName} />}
         {tab === "linen" && <LinenTab linen={linen} onRetry={() => loadLinen()} />}
         {tab === "stays" && <StaysTab episodes={episodes} houseName={lodgeName} />}
       </div>

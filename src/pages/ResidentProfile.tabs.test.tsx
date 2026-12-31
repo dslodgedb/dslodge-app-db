@@ -85,7 +85,8 @@ describe("Perfil em abas", () => {
   it("?tab=handover abre o Handover com texto inteiro, data e hora", async () => {
     show("?tab=handover");
     expect((await screen.findByText(/Entry 0/)).textContent).toBe("Entry 0\nsecond line");
-    expect(within(panel()).getByText("27/12/2026 09:05")).toBeTruthy();
+    expect(within(panel()).getAllByText("27 Dec 2026")).toHaveLength(3);
+    expect(within(panel()).getByText("09:05")).toBeTruthy();
   });
   it("pede os 50 mais recentes e depois os anteriores a partir da última linha", async () => {
     const first = entries(50);
@@ -203,4 +204,21 @@ describe("Perfil em abas", () => {
     expect(screen.queryByText(/Entry 0/)).toBeNull();
     await waitFor(() => expect(within(panel()).getAllByRole("listitem")).toHaveLength(4)); // 2 entradas, 1 troca, 1 saída
   });
+  it("Former header: initials, name, Former, house and Last stay ended 18 Dec 2026, Readmit, More actions, Profile access is recorded", async () => {
+    stays = [bed("s1", "1A", "2026-09-25T12:00:00Z", "2026-12-18T12:00:00Z", null, { end_reason: "out" })];
+    show();
+    const header = (await screen.findByRole("heading", { level: 1, name: "Rowan Ellis" })).closest("header")!;
+    for (const s of ["RE", "Former", "Amiens · Last stay ended 18 Dec 2026", "Profile access is recorded"]) expect(within(header).getByText(s)).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Readmit" })).toBeTruthy();
+    expect(within(header).getByRole("button", { name: /More actions/ })).toBeTruthy();
+  });
+  it("a current resident shows bed and Change bed, and no Readmit", async () => {
+    show();
+    const header = (await screen.findByRole("heading", { level: 1, name: "Rowan Ellis" })).closest("header")!;
+    expect(within(header).getByText("1A")).toBeTruthy();
+    expect(within(header).getByText("Amiens · Resident since 25 Sep 2026")).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Change bed" })).toBeTruthy();
+    expect(within(header).queryByRole("button", { name: "Readmit" })).toBeNull();
+  });
+  it("the sections are underlined tabs", async () => { show(); expect((await tab("Overview")).closest('[role="tablist"]')!.className).toContain("is-underline"); });
 });
