@@ -131,7 +131,7 @@ export function Reports() {
     if (ids.length < 2) return null;
     const parts = ids.map((id) => {
       const v = (perHouse[id]?.[block] as Record<string, unknown> | null | undefined)?.[k];
-      return typeof v === "number" || typeof v === "string" ? `${short(id)} ${format(k, v)}` : null;
+      return typeof v === "number" || typeof v === "string" ? `${short(id)}\u00a0${format(k, v)}` : null;
     }).filter(Boolean);
     return parts.length ? <small className="report-split mono">{parts.join(" · ")}</small> : null;
   };
@@ -164,13 +164,15 @@ export function Reports() {
         )}
       </div>
       <div className="toolbar">
-        <Tabs
-          label={t("residents.lodge")}
-          value={house}
-          onChange={setHouse}
-          items={[...lodges.map((l) => ({ value: l.id, label: l.name })), { value: "both", label: t("reports.bothHouses") }]}
-        />
-        <span className="eyebrow">{formatCivilDate(range.from, locale)} → {formatCivilDate(addDays(range.to, -1), locale)}</span>
+        {category === "purchases" ? <strong>{t("reports.combined")}</strong> : (
+          <Tabs
+            label={t("residents.lodge")}
+            value={house}
+            onChange={setHouse}
+            items={[...lodges.map((l) => ({ value: l.id, label: l.name })), { value: "both", label: t("reports.bothHouses") }]}
+          />
+        )}
+        <span className="report-range">{formatCivilDate(range.from, locale)} → {formatCivilDate(addDays(range.to, -1), locale)}</span>
       </div>
       <Tabs label={t("reports.category")} value={category} onChange={setCategory}
         items={REPORT_CATEGORIES.map((c) => ({ value: c.key, label: t(`reports.c_${c.key}` as MessageKey) }))} />
