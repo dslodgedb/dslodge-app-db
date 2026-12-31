@@ -63,4 +63,29 @@ describe("interface v3", () => {
     const src = readFileSync("src/lib/theme.ts", "utf8");
     expect(src).toContain("#0b121e"); expect(src).toContain("#f5f7fb");
   });
+  describe("print and legal pages", () => {
+    const print = [...all.matchAll(/@media print\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map((m) => m[1]).join("\n");
+    it("the table header repeats on each page and no row is cut in two", () => {
+      expect(print).toMatch(/thead[^{}]*\{[^}]*display:\s*table-header-group/);
+      expect(print).toMatch(/tr[^{}]*\{[^}]*break-inside:\s*avoid/);
+    });
+    it("prints black on white, without the controls, in both themes", () => {
+      expect(print).toMatch(/:root:not\(#p\) :is\(body,body \*\)[^{}]*\{[^}]*color:#000!important[^}]*background:transparent!important/);
+      expect(print).toMatch(/\.toolbar button[^{}]*\{[^}]*display:\s*none/);
+    });
+    it("a house longer than a page starts right under the title", () => {
+      expect(print).toMatch(/\.continuity-house\s*\{[^}]*break-inside:\s*auto/);
+      expect(print).not.toMatch(/\.continuity-house\s*\{[^}]*break-inside:\s*avoid/);
+    });
+    it("the paper keeps its own measures: title 16 pt, body 11 pt, 4 mm above the table", () => {
+      expect(rule(".print-sheet")).toMatch(/font-size:\s*11pt/);
+      expect(rule(".print-header h1")).toMatch(/font-size:\s*16pt/);
+      expect(rule(":root[data-theme] .print-table")).toMatch(/margin-top:\s*4mm/);
+    });
+    it("legal pages keep a readable line", () => expect(rule(".legal-page")).toMatch(/max-width:\s*72ch/));
+  });
+  it("no more !important than today, and no rules for the old date fields", () => {
+    expect(all.match(/!important/g)!.length).toBeLessThanOrEqual(636);
+    expect(all).not.toMatch(/input\[type="(date|time|datetime-local)"\]/);
+  });
 });
