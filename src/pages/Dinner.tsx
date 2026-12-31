@@ -16,6 +16,7 @@ import { ResidentPicker } from "@/components/ResidentPicker";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 export type DinnerRow = {
   stay_id: string; resident_id: string; first_name: string; last_name: string; room_kind: "room" | "apartment";
@@ -98,7 +99,7 @@ export function Dinner() {
       {!lodgeId && <Notice kind="info">{t("dinner.onlyAmiens")}</Notice>}
 
       <div className="toolbar">
-        <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("sheet.day")} />
+        <DateInput value={day} onChange={(v) => v && setDay(v)} aria-label={t("sheet.day")} />
         <span className="eyebrow">{formatCivilDate(day, locale)}</span>
       </div>
 

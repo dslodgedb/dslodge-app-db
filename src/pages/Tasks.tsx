@@ -17,6 +17,8 @@ import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
+import { TimeInput } from "@/components/TimeInput";
 
 type Signature = { staff_id: string; duty_function: string; signed_at: string };
 export type ShiftTask = {
@@ -149,7 +151,7 @@ export function Tasks() {
       </header>
 
       <div className="toolbar">
-        <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("sheet.day")} />
+        <DateInput value={day} onChange={(v) => v && setDay(v)} aria-label={t("sheet.day")} />
         <Tabs
           size="sm"
           label={t("tasks.title")}
@@ -381,7 +383,7 @@ function RecurringTaskDialog({ lodgeId, editing, onClose, onDone }: { lodgeId: s
               <option value="night">{t("tasks.night")}</option>
             </select>
           </label>
-          <label>{t("tasks.suggestedTime")} <small>({t("app.optional")})</small><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+          <label>{t("tasks.suggestedTime")} <small>({t("app.optional")})</small><TimeInput value={time} onChange={setTime} /></label>
         </div>
         <fieldset className="chip-row">
           <legend className="small-text muted">{t("tasks.weekdays")}</legend>

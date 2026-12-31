@@ -97,7 +97,7 @@ describe("Handover", () => {
     await waitFor(() => expect(queryCalls.some((c) => c.method === "gte")).toBe(true));
     expect(queryCalls.find((c) => c.method === "gte")!.args).toEqual(["occurred_at", "2026-12-15T00:00:00.000Z"]);
     expect(queryCalls.find((c) => c.method === "lt")!.args).toEqual(["occurred_at", "2026-12-16T00:00:00.000Z"]);
-    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-12-15");
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("15/12/2026");
     vi.useRealTimers();
   });
 
@@ -255,7 +255,7 @@ describe("Handover", () => {
     expect(screen.queryByText("Tap drips")).toBeNull();
     fireEvent.click(await screen.findByRole("link", { name: "Report AMS261120007" }));
     expect(await screen.findByText("Tap drips")).toBeTruthy();
-    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("2026-11-20");
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe("20/11/2026");
     expect(screen.queryByRole("button", { name: "Save entry" })).toBeNull(); // só se escreve no dia de hoje
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: today } });
     expect((await screen.findByPlaceholderText(/Write an entry/) as HTMLTextAreaElement).value).toBe("Half written");
@@ -313,7 +313,8 @@ describe("Handover", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText("Hand over to"), { target: { value: "ana" } });
     // revisão 5: o horário da passagem é informado (aqui, 19:10 de 24/11 em Dublin = UTC no inverno)
-    fireEvent.change(within(dialog).getByLabelText("Handover time"), { target: { value: "2026-11-24T19:10" } });
+    fireEvent.change(within(dialog).getByLabelText(/^Handover time/), { target: { value: "24/11/2026" } });
+    fireEvent.change(dialog.querySelector(".time-input input")!, { target: { value: "19:10" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Hand over" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("close_handover_shift", { p_shift: "sh1", p_handed_to: "ana", p_note: "", p_at: "2026-11-24T19:10:00.000Z" }));
   });
@@ -363,8 +364,8 @@ describe("Handover", () => {
     wrap(<Handover />);
     const box = await screen.findByPlaceholderText(/Write an entry/);
     fireEvent.change(box, { target: { value: "Aconteceu ontem" } });
-    const input = document.querySelector('.composer input[type="datetime-local"]') as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "2026-01-10T10:00" } });
+    const input = document.querySelector('.composer .day-time input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "10/01/2026" } });
     expect(await screen.findByText("Occurred in a finished shift. Select a reason.")).toBeTruthy();
     const post = screen.getByRole("button", { name: "Save entry" }) as HTMLButtonElement;
     expect(post.disabled).toBe(true);
@@ -377,9 +378,9 @@ describe("Handover", () => {
     await screen.findByPlaceholderText(/Write an entry/);
     const now = screen.getByLabelText("Now") as HTMLInputElement;
     expect(now.checked).toBe(false);
-    expect(document.querySelector('.composer input[type="datetime-local"]')).toBeTruthy();
+    expect(document.querySelector('.composer .day-time input')).toBeTruthy();
     fireEvent.click(now);
-    expect(document.querySelector('.composer input[type="datetime-local"]')).toBeNull();
+    expect(document.querySelector('.composer .day-time input')).toBeNull();
   });
 
   it("B39: para a gestão não aparece pedido de motivo", async () => {
@@ -387,7 +388,7 @@ describe("Handover", () => {
     wrap(<Handover />);
     const box = await screen.findByPlaceholderText(/Write an entry/);
     fireEvent.change(box, { target: { value: "Nota antiga" } });
-    fireEvent.change(document.querySelector('.composer input[type="datetime-local"]') as HTMLInputElement, { target: { value: "2026-01-10T10:00" } });
+    fireEvent.change(document.querySelector('.composer .day-time input') as HTMLInputElement, { target: { value: "10/01/2026" } });
     expect(screen.queryByText("Occurred in a finished shift. Select a reason.")).toBeNull();
   });
 });

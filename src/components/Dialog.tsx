@@ -49,6 +49,16 @@ export function Dialog({
           e.preventDefault();
           requestClose();
         }}
+        onClickCapture={(e) => {
+          // Sem <form> não há validação do navegador: data ou hora errada segura a ação principal.
+          if (!(e.target as Element).closest("button.primary")) return;
+          const wrong = [...ref.current!.querySelectorAll<HTMLInputElement>("input[data-typed]")].find((x) => x.validity.customError);
+          if (!wrong) return;
+          e.preventDefault();
+          e.stopPropagation();
+          wrong.focus();
+          wrong.reportValidity();
+        }}
         onClick={(e) => {
           if (e.target === ref.current) requestClose();
         }}

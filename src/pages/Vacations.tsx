@@ -12,6 +12,7 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 export type HolidayStatus = "under_review" | "approved" | "locked";
 export type CalendarDay = {
@@ -45,6 +46,7 @@ export function Vacations() {
   const toast = useToast();
   const latest = useLatestRequest();
   const [year, setYear] = useState(() => Number(operationalDay(new Date()).slice(0, 4)));
+  const [month, setMonth] = useState<number | null>(null); // null = ano inteiro
   const [days, setDays] = useState<CalendarDay[] | null>(null);
   const [locks, setLocks] = useState<LockRow[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
@@ -79,6 +81,15 @@ export function Vacations() {
   const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, m - 1, 1)));
   const weekdays = useMemo(() => [0, 1, 2, 3, 4, 5, 6].map((i) => new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)))), [locale]);
 
+  const monthYear = (m: number) => `${monthName(m)} ${year}`;
+  function step(by: 1 | -1) {
+    if (month === null) return setYear(year + by);
+    const next = month + by;
+    if (next < 1 || next > 12) setYear(year + by);
+    setMonth(next < 1 ? 12 : next > 12 ? 1 : next);
+  }
+  const dayLabel = (d: string, m: number, info?: CalendarDay) => `${Number(d.slice(8))} ${monthYear(m)}${info ? ` · ${t(STATUS_LABEL[info.status])}` : ""}`;
+
   async function setStatus(id: string, status: "under_review" | "approved" | "cancelled") {
     const { error } = await supabase.rpc("set_vacation_status", { p_id: id, p_status: status });
     if (error) return toast.error(t(errorKey(error)));
@@ -100,8 +111,9 @@ export function Vacations() {
           <h1>{t("vacations.title")} <span className="mono">{year}</span></h1>
         </div>
         <div className="inline">
-          <button className="icon-btn" aria-label={t("vacations.prevYear")} onClick={() => setYear(year - 1)}><ChevronLeft size={18} /></button>
-          <button className="icon-btn" aria-label={t("vacations.nextYear")} onClick={() => setYear(year + 1)}><ChevronRight size={18} /></button>
+          <button className="icon-btn" aria-label={t(month === null ? "vacations.prevYear" : "vacations.prevMonth")} onClick={() => step(-1)}><ChevronLeft size={18} /></button>
+          <button className="icon-btn" aria-label={t(month === null ? "vacations.nextYear" : "vacations.nextMonth")} onClick={() => step(1)}><ChevronRight size={18} /></button>
+          {month !== null && <button onClick={() => setMonth(null)}>{t("vacations.wholeYear")}</button>}
           {isManagement && <button onClick={() => setLocking(true)}><Lock size={15} aria-hidden="true" /> {t("vacations.lock")}</button>}
           {isManagement && <button className="primary" onClick={() => setRegistering(true)}>{t("vacations.register")}</button>}
         </div>
@@ -116,17 +128,44 @@ export function Vacations() {
 
       {failed ? <LoadFailed onRetry={() => load()} /> : days === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
+      ) : month !== null ? (
+        <article className="holiday-open card">
+          <h2>{monthYear(month)}</h2>
+          <div className="holiday-cells">
+            {weekdays.map((w, i) => <span key={`w${i}`} className="holiday-wd" aria-hidden="true">{w}</span>)}
+            {monthGrid(year, month).map((d, i) => {
+              if (!d) return <span key={`e${i}`} />;
+              const info = byDay.get(d);
+              const names = isManagement ? (info?.people?.names ?? []).map((n) => n.name) : [];
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  className={`holiday-cell${info ? ` is-${info.status}` : ""}`}
+                  aria-label={dayLabel(d, month, info)}
+                  title={names.join(", ") || undefined}
+                  disabled={!info || !isManagement}
+                  onClick={() => info && setOpenDay(info)}
+                >
+                  <strong>{Number(d.slice(8))}</strong>
+                  {info && <small>{t(info.status === "locked" ? "vacations.lockedCell" : STATUS_LABEL[info.status])}</small>}
+                  {names.length > 0 && <span className="holiday-names">{names.slice(0, 2).map((n) => <span key={n}>{n}</span>)}{names.length > 2 && <span>+{names.length - 2}</span>}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </article>
       ) : (
         <div className="holiday-year">
           {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
             <article key={m} className="holiday-month card">
-              <h2>{monthName(m)}</h2>
+              <h2><button type="button" className="holiday-title" aria-label={t("vacations.openMonth", { month: monthYear(m) })} onClick={() => setMonth(m)}>{monthName(m)} <ChevronRight size={16} aria-hidden="true" /></button></h2>
               <div className="holiday-grid">
                 {weekdays.map((w, i) => <span key={`w${i}`} className="holiday-wd" aria-hidden="true">{w}</span>)}
                 {monthGrid(year, m).map((d, i) => {
                   if (!d) return <span key={`e${i}`} />;
                   const info = byDay.get(d);
-                  const label = `${Number(d.slice(8))} ${monthName(m)} ${year}${info ? ` · ${t(STATUS_LABEL[info.status])}` : ""}`;
+                  const label = dayLabel(d, m, info);
                   return (
                     <button
                       key={d}
@@ -238,8 +277,8 @@ function RegisterDialog({ people, onClose, onDone }: { people: Person[]; onClose
               <option value="approved">{t("vacations.approved")}</option>
             </select>
           </label>
-          <label>{t("vacations.from")}<input type="date" required value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>{t("vacations.until")}<input type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          <label>{t("vacations.from")}<DateInput required value={from} onChange={setFrom} /></label>
+          <label>{t("vacations.until")}<DateInput required value={to} min={from} onChange={setTo} /></label>
         </div>
         <label>{t("vacations.note")} <small>({t("app.optional")})</small><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <Notice kind="error">{error}</Notice>
@@ -264,8 +303,8 @@ function LockDialog({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     <Dialog title={t("vacations.lock")} onClose={onClose} footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button className="primary" onClick={() => void submit()}>{t("vacations.lock")}</button></>}>
       <div className="form">
         <div className="form-grid">
-          <label>{t("vacations.from")}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>{t("vacations.until")}<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          <label>{t("vacations.from")}<DateInput value={from} onChange={setFrom} /></label>
+          <label>{t("vacations.until")}<DateInput value={to} min={from} onChange={setTo} /></label>
         </div>
         <label>{t("vacations.note")} <small>({t("app.optional")})</small><input value={note} placeholder={t("vacations.lockHint")} onChange={(e) => setNote(e.target.value)} /></label>
         <Notice kind="error">{error}</Notice>

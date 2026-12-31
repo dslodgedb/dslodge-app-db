@@ -12,6 +12,7 @@ import { Dialog, DialogCancel } from "./Dialog";
 import { DateTimeField } from "./DateTimeField";
 import { Notice } from "./Notice";
 import { LegalLinks } from "@/legal/Legal";
+import { DateInput } from "./DateInput";
 
 type FormerResident = { resident_id: string; first_name: string; last_name: string; date_of_birth: string | null; pass_id: string; has_open_stay: boolean; last_ended_at: string | null; last_house: string | null };
 
@@ -207,7 +208,7 @@ export function AdmitDialog({
           </label>
           <label>
             {t("residents.dateOfBirth")}
-            <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} disabled={!!chosen} />
+            <DateInput value={dob} onChange={setDob} disabled={!!chosen} />
           </label>
         </div>
 

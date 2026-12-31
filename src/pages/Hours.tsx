@@ -6,7 +6,7 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { toCsv } from "@/lib/csv";
-import { hoursByRole, hoursTotal } from "@/lib/hoursTotals";
+import { confirmedMinutes, hoursByRole, hoursTotal, shiftTimes } from "@/lib/hoursTotals";
 import { minutesLabel, periodRange, shiftPeriod, type PeriodKind } from "@/lib/management";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Tabs } from "@/components/Tabs";
@@ -17,6 +17,8 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
+import { DayTimeInput } from "@/components/DateTimeInput";
 
 type Row = { staff_id: string; full_name: string; role: string; planned_minutes: number; effective_minutes: number };
 const SOURCE_LABEL = { post: "hours.post", manual: "hours.manual", roster: "hours.roster", cover: "hours.cover", cancelled: "hours.cancelled" } as const;
@@ -43,6 +45,7 @@ export function Hours() {
   const [logFailed, setLogFailed] = useState(false);
   const [log, setLog] = useState<LogItem[] | null>(null);
   const [editing, setEditing] = useState<EditTarget | null>(null);
+  const [review, setReview] = useState<ReviewRow[] | null>(null);
   const days = useMemo(() => periodRange(kind, anchor), [kind, anchor]);
   const range = useMemo(() => ({ from: dublinWallTimeToDate(days.from, "07:00"), to: dublinWallTimeToDate(days.to, "07:00") }), [days]);
 
@@ -135,6 +138,10 @@ export function Hours() {
   }
 
   const total = hoursTotal(rows ?? []);
+  // O banco só devolve os turnos dos últimos 60 dias: fora disso a soma ficaria incompleta e parecendo certa.
+  const covered = range.from.getTime() > Date.now() - 60 * DAY_MS;
+  const confirmed = review && covered ? confirmedMinutes(review, range.from, range.to) : null;
+  const confirmedLabel = (n: number | undefined) => (confirmed ? minutesLabel(n ?? 0) : "—");
   const lodgeShort = (id: string | null) => lodges.find((l) => l.id === id)?.short_name ?? "";
 
   return (
@@ -145,24 +152,24 @@ export function Hours() {
           <h1>{t("hours.title")}</h1>
         </div>
       </header>
-      <div className="toolbar no-print">
+      <div className="toolbar no-print hours-bar">
         <Tabs label={t("hours.period")} value={kind} onChange={(v) => setKind(v as Exclude<PeriodKind, "custom">)}
           items={(["day", "week", "fortnight", "month"] as const).map((k) => ({ value: k, label: t(`reports.p_${k}` as MessageKey) }))} />
         <span className="inline">
           <button type="button" className="icon-btn" aria-label={t("hours.prevPeriod")} onClick={() => setAnchor(shiftPeriod(kind, anchor, -1))}><ChevronLeft size={18} aria-hidden="true" /></button>
           <button type="button" className="icon-btn" aria-label={t("hours.nextPeriod")} onClick={() => setAnchor(shiftPeriod(kind, anchor, 1))}><ChevronRight size={18} aria-hidden="true" /></button>
         </span>
-        <label className="inline">{t("reports.reference")}<input type="date" value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} /></label>
+        <label className="inline">{t("reports.reference")}<DateInput value={anchor} onChange={(v) => v && setAnchor(v)} /></label>
         <span className="muted" role="status">{formatCivilDate(days.from, locale)} → {formatCivilDate(addDays(days.to, -1), locale)}</span>
         <button type="button" className="small" onClick={exportCsv} disabled={!rows || rows.length === 0}>{t("audit.exportCsv")}</button>
       </div>
-      <ShiftReview onConfirmed={() => void load()} />
+      <ShiftReview onConfirmed={() => void load()} onLoaded={setReview} />
       {failed ? <LoadFailed onRetry={() => load()} /> : rows === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
         <table className="table table-cards hours-table">
           <thead>
-            <tr><th>{t("users.name")}</th><th className="num">{t("hours.planned")}</th><th className="num">{t("hours.effective")}</th><th className="num">{t("hours.difference")}</th><th /></tr>
+            <tr><th>{t("users.name")}</th><th className="num">{t("hours.planned")}</th><th className="num">{t("hours.effective")}</th><th className="num" title={covered ? undefined : t("hours.confirmedOld")}>{t("hours.confirmed")}</th><th className="num">{t("hours.difference")}</th><th /></tr>
           </thead>
           <tbody>
             {rows.map((r) => {
@@ -170,9 +177,10 @@ export function Hours() {
               return [
                 <tr key={r.staff_id}>
                   <td className="cell-main"><strong>{r.full_name}</strong> <span className="muted">· {t(`users.roles.${r.role}` as never)}</span></td>
-                  <td className="num">{minutesLabel(r.planned_minutes)}</td>
-                  <td className="num">{minutesLabel(r.effective_minutes)}</td>
-                  <td className={`num ${diff < 0 ? "is-neg" : diff > 0 ? "is-pos" : ""}`}>{diff > 0 ? "+" : ""}{minutesLabel(diff)}</td>
+                  <td className="num" data-label={t("hours.planned")}>{minutesLabel(r.planned_minutes)}</td>
+                  <td className="num" data-label={t("hours.effective")}>{minutesLabel(r.effective_minutes)}</td>
+                  <td className="num" data-label={t("hours.confirmed")}>{confirmedLabel(confirmed?.get(r.staff_id))}</td>
+                  <td data-label={t("hours.difference")} className={`num ${diff < 0 ? "is-neg" : diff > 0 ? "is-pos" : ""}`}>{diff > 0 ? "+" : ""}{minutesLabel(diff)}</td>
                   <td><div className="actions">
                     <button className="small" aria-expanded={open === r.staff_id} onClick={() => toggle(r.staff_id)}>{t("hours.log")}</button>
                     <button className="small" onClick={() => newEntry(r.staff_id)}>+ {t("hours.addInterval")}</button>
@@ -180,7 +188,7 @@ export function Hours() {
                 </tr>,
                 open === r.staff_id && (
                   <tr key={`${r.staff_id}-log`} className="row-detail">
-                    <td colSpan={5}>
+                    <td colSpan={6}>
                       {logFailed ? <LoadFailed onRetry={() => loadLog(r.staff_id)} /> : log === null ? <Skeleton rows={2} label={t("app.loading")} /> : log.length === 0 ? <span className="muted">{t("reports.noDetails")}</span> : (
                         <ul className="log-list">
                           {log.map((l) => (
@@ -206,6 +214,7 @@ export function Hours() {
                 <td className="cell-main"><strong>{t("hours.total")}</strong> <span className="muted">· {total.people === 1 ? t("hours.person") : t("hours.people", { n: total.people })}</span></td>
                 <td className="num" data-label={t("hours.planned")}>{minutesLabel(total.planned)}</td>
                 <td className="num" data-label={t("hours.effective")}>{minutesLabel(total.effective)}</td>
+                <td className="num" data-label={t("hours.confirmed")}>{confirmedLabel(confirmed ? rows.reduce((n, r) => n + (confirmed.get(r.staff_id) ?? 0), 0) : 0)}</td>
                 <td className="num" data-label={t("hours.difference")}>{total.difference > 0 ? "+" : ""}{minutesLabel(total.difference)}</td>
                 <td />
               </tr>
@@ -279,8 +288,8 @@ function IntervalDialog({ target, onClose, onDone }: { target: EditTarget; onClo
       <form id="interval-form" className="form" onSubmit={submit}>
         {target.hint && <p className="hint">{target.hint}</p>}
         <div className="form-grid">
-          <label>{t("rota.start")}<input type="datetime-local" required value={start} onChange={(ev) => setStart(ev.target.value)} /></label>
-          <label>{t("rota.end")}<input type="datetime-local" required value={end} onChange={(ev) => setEnd(ev.target.value)} /></label>
+          <label>{t("rota.start")}<DayTimeInput required value={start} onChange={setStart} /></label>
+          <label>{t("rota.end")}<DayTimeInput required value={end} onChange={setEnd} /></label>
           {target.lodge !== undefined && (
             <label>Lodge<select value={lodge} onChange={(ev) => setLodge(ev.target.value)}>{lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
           )}
@@ -308,7 +317,7 @@ export type ReviewRow = {
  * Revisão 25/11: cada turno fechado no Handover (abertura → encerramento) aparece ao lado do previsto no Roster.
  * Quem bate com o Roster pode ser confirmado em lote; diferenças pedem a decisão do Manager.
  */
-export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
+export function ShiftReview({ onConfirmed, onLoaded }: { onConfirmed: () => void; onLoaded?: (rows: ReviewRow[] | null) => void }) {
   const { t, locale } = useI18n();
   const { lodges } = useAuth();
   const toast = useToast();
@@ -320,9 +329,10 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("shift_hours_review");
     setFailed(!!error);
+    onLoaded?.(error ? null : ((data ?? []) as ReviewRow[]));
     if (error) return;
     setAll((data ?? []) as ReviewRow[]);
-  }, []);
+  }, [onLoaded]);
   useEffect(() => void load(), [load]);
 
   async function confirm(r: ReviewRow, useRoster: boolean) {
@@ -340,12 +350,8 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
     toast.success(t("hours.saved"));
   }
 
-  // Depois de confirmado, o que conta nas horas é o turno do Roster; é ele que aparece e abre para edição.
-  const current = (r: ReviewRow) => r.hours_status === "confirmed"
-    ? { start: r.rota_starts_at ?? r.confirmed_start ?? r.opened_at, end: r.rota_ends_at ?? r.confirmed_end ?? r.closed_at }
-    : { start: r.opened_at, end: r.closed_at };
   function edit(r: ReviewRow) {
-    const c = current(r);
+    const c = shiftTimes(r);
     setEditing({
       title: t("hours.editHours"), hint: `${r.full_name} · ${lodges.find((l) => l.id === r.lodge_id)?.short_name ?? ""}`,
       start: toDublinInputValue(new Date(c.start)), end: toDublinInputValue(new Date(c.end)),
@@ -373,15 +379,15 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
         </div>
         {matching > 0 && <button className="primary" onClick={() => void confirmMatching()}>{t("hours.confirmMatching", { n: matching })}</button>}
       </div>
-      <table className="table hours-table">
+      <div className="table-scroll"><table className="table hours-table review-table">
         <thead><tr><th>{t("users.name")}</th><th>Lodge</th><th>{t("hours.rosterPlanned")}</th><th>{t("hours.handoverActual")}</th><th /></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.shift_id} className={r.mismatch ? "row-warn" : ""}>
               <td><strong>{r.full_name}</strong>{r.mismatch && <span className="tag tag-warn">{t("hours.mismatch")}</span>}</td>
-              <td>{lodges.find((l) => l.id === r.lodge_id)?.short_name}</td>
-              <td className="mono">{span(r.rota_starts_at, r.rota_ends_at)}</td>
-              <td className="mono">{span(r.opened_at, r.closed_at)}</td>
+              <td className="nowrap">{lodges.find((l) => l.id === r.lodge_id)?.short_name}</td>
+              <td className="nowrap" data-label={t("hours.rosterPlanned")}>{span(r.rota_starts_at, r.rota_ends_at)}</td>
+              <td className="nowrap" data-label={t("hours.handoverActual")}>{span(r.opened_at, r.closed_at)}</td>
               <td><div className="actions">
                 <button className="small" onClick={() => void confirm(r, false)}>{t("hours.confirmActual")}</button>
                 <button className="small" onClick={() => edit(r)}>{t("hours.editHours")}</button>
@@ -390,25 +396,25 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </section>}
     {confirmed.length > 0 && (
       <details className="card review-card">
         <summary className="hours-confirmed">{t("hours.confirmedShifts", { n: confirmed.length })}</summary>
-        <table className="table hours-table">
+        <div className="table-scroll"><table className="table hours-table review-table">
           <thead><tr><th>{t("users.name")}</th><th>Lodge</th><th>{t("hours.handoverActual")}</th><th>{t("hours.confirmedHours")}</th><th /></tr></thead>
           <tbody>
             {confirmed.map((r) => (
               <tr key={r.shift_id}>
                 <td><strong>{r.full_name}</strong></td>
-                <td>{lodges.find((l) => l.id === r.lodge_id)?.short_name}</td>
-                <td className="mono">{span(r.opened_at, r.closed_at)}</td>
-                <td className="mono">{span(current(r).start, current(r).end)}</td>
+                <td className="nowrap">{lodges.find((l) => l.id === r.lodge_id)?.short_name}</td>
+                <td className="nowrap" data-label={t("hours.handoverActual")}>{span(r.opened_at, r.closed_at)}</td>
+                <td className="nowrap" data-label={t("hours.confirmedHours")}>{span(shiftTimes(r).start, shiftTimes(r).end)}</td>
                 <td><div className="actions"><button className="small" onClick={() => edit(r)}>{t("hours.editHours")}</button></div></td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </details>
     )}
     {editing && <IntervalDialog target={editing} onClose={() => setEditing(null)} onDone={() => void saved()} />}

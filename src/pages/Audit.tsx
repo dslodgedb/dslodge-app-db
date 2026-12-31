@@ -181,7 +181,7 @@ export function Audit() {
         <div className="table-scroll">
         <table className="table audit-table">
           <thead>
-            <tr><th>{t("audit.when")}</th><th>{t("audit.who")}</th><th>{t("audit.what")}</th><th>{t("audit.before")} → {t("audit.after")}</th><th><span className="sr-only">{t("audit.details")}</span></th></tr>
+            <tr><th>{t("audit.when")}</th><th>{t("audit.who")}</th><th>{t("audit.action")}</th><th>{t("audit.what")}</th><th>{t("audit.before")} → {t("audit.after")}</th><th><span className="sr-only">{t("audit.details")}</span></th></tr>
           </thead>
           <tbody>
             {rows.map((r) => {
@@ -192,10 +192,11 @@ export function Audit() {
                   <tr>
                     <td className="nowrap">{formatDateTime(r.occurred_at, locale)}</td>
                     <td>{who(r.actor_name)}</td>
-                    <td>{t(ACTION_LABEL[r.action])} · {tableLabel(r.table_name)}</td>
+                    <td className="nowrap">{t(ACTION_LABEL[r.action])}</td>
+                    <td>{tableLabel(r.table_name)}</td>
                     <td>
                       <ul className="diff">
-                        {ch.slice(0, isOpen ? 0 : 2).map((c) => line(c, r))}
+                        {!isOpen && ch.slice(0, 2).map((c) => line(c, r))}
                         {!isOpen && ch.length > 2 && <li className="muted">{t("audit.more", { n: ch.length - 2 })}</li>}
                       </ul>
                     </td>
@@ -206,8 +207,19 @@ export function Audit() {
                   </tr>
                   {isOpen && (
                     <tr className="audit-detail">
-                      <td colSpan={5}>
-                        <ul className="diff">{ch.map((c) => line(c, r))}</ul>
+                      <td colSpan={6}>
+                        <table className="audit-diff">
+                          <thead><tr><th scope="col">{t("audit.field")}</th><th scope="col">{t("audit.before")}</th><th scope="col">{t("audit.after")}</th></tr></thead>
+                          <tbody>
+                            {ch.map((c) => (
+                              <tr key={c.field}>
+                                <th scope="row">{fieldLabel(c.field)}</th>
+                                <td data-label={t("audit.before")}>{r.action === "INSERT" ? "—" : formatAuditValue(c.before, ctx)}</td>
+                                <td data-label={t("audit.after")}>{r.action === "DELETE" ? "—" : formatAuditValue(c.after, ctx)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                         {r.record_id && (
                           <p className="small-text muted">
                             {t("audit.record")}: <code>{r.record_id}</code>{" "}

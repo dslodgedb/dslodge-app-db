@@ -31,6 +31,7 @@ import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 import { exportRows } from "@/lib/residentExport";
 import { toCsv } from "@/lib/csv";
+import { DateInput } from "@/components/DateInput";
 
 type Action = "edit" | "decideOut" | "transfer" | "readmit" | "warning" | null;
 const TABS = ["overview", "timeline", "warnings", "handover", "linen", "stays"] as const;
@@ -263,7 +264,7 @@ function EditResident({ resident, onClose, onDone }: { resident: Resident; onClo
         <div className="form-grid">
           <label>{t("residents.firstName")}<input required value={form.first_name} onChange={set("first_name")} /></label>
           <label>{t("residents.lastName")}<input value={form.last_name} onChange={set("last_name")} /></label>
-          <label>{t("residents.dateOfBirth")}<input type="date" value={form.date_of_birth} onChange={set("date_of_birth")} /></label>
+          <label>{t("residents.dateOfBirth")}<DateInput value={form.date_of_birth} onChange={(date_of_birth) => setForm({ ...form, date_of_birth })} /></label>
           <label>{t("residents.passId")}<input value={form.pass_id} onChange={set("pass_id")} /></label>
         </div>
         <label>{t("residents.notes")}<textarea rows={3} value={form.notes} onChange={set("notes")} /></label>

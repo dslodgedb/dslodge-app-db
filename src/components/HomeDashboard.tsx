@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { addDays, formatCivilDate, operationalDay } from "@/lib/time";
 import { Skeleton } from "./Skeleton";
+import { DateInput } from "./DateInput";
 
 export type LodgeStats = {
   lodge_id: string; beds_total: number; out_of_use: number; occupied: number; present?: number; out_pending: number; seen_today: number;
@@ -79,8 +80,8 @@ function PeriodFilter({ value, today, onChange }: { value: Period; today: string
         onClick={() => { setFrom(value.from); setTo(value.to); setOpen((o) => !o); }}><CalendarRange size={15} aria-hidden="true" /></button>
       {open && (
         <form className="period-pop" onSubmit={(e) => { e.preventDefault(); if (ok) { onChange({ kind: "custom", from, to }); setOpen(false); } }}>
-          <label>{t("home.pFrom")}<input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label>{t("home.pTo")}<input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} /></label>
+          <label>{t("home.pFrom")}<DateInput value={from} max={to} onChange={setFrom} /></label>
+          <label>{t("home.pTo")}<DateInput value={to} min={from} max={today} onChange={setTo} /></label>
           <button type="submit" className="primary small" disabled={!ok}>{t("home.pApply")}</button>
           {!ok && <small className="warn-text">{t("home.pInvalid")}</small>}
         </form>

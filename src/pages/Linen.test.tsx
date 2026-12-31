@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Linen Control: folha da semana, um check por item (Towel, Sheet, Pillowcase, Blanket), totais e fechamento só pelo Admin.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +60,21 @@ describe("Linen: folha", () => {
     const row = screen.getByText("4A").closest("tr")!;
     const boxes = within(row).getAllByRole("checkbox") as HTMLInputElement[];
     expect(boxes.map((b) => b.checked)).toEqual([true, false, false, false]);
+  });
+  it("the resident stays visible when scrolling sideways, and focus lights the row and the column", async () => {
+    show();
+    const row = (await screen.findByText("4A")).closest("tr")!;
+    expect(row.querySelectorAll(".linen-fixed")).toHaveLength(2);
+    expect(row.querySelector(".linen-fixed:nth-child(2)")!.textContent).toBe("Joao Silva");
+    const css = readFileSync("src/interface-v3.css", "utf8");
+    expect(css).toMatch(/\.linen-table \.linen-fixed \{[^}]*position:sticky/);
+    expect(css).toMatch(/\.linen-table \.linen-fixed:nth-child\(2\) \{[^}]*left:56px/);
+    const [, sheet] = within(row).getAllByRole("checkbox");
+    fireEvent.focus(sheet);
+    const lit = [...document.querySelectorAll(".is-lit")].map((c) => c.textContent || c.querySelector("input")?.getAttribute("aria-label"));
+    expect(lit).toEqual(["Sheet", "4A Sheet", "4B Sheet"]);
+    fireEvent.blur(sheet);
+    expect(document.querySelectorAll(".is-lit")).toHaveLength(0);
   });
   it("o item marcado mostra quem e quando no tooltip", async () => {
     show();

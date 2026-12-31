@@ -42,6 +42,7 @@ export function Linen() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [closing, setClosing] = useState(false);
+  const [lit, setLit] = useState<{ bed: string; item: LinenItem } | null>(null); // linha e coluna da marca em foco
   const begin = useLatestRequest();
   const canWrite = canWriteLodge(lodgeId);
   const closed = summary?.status === "closed";
@@ -156,24 +157,24 @@ export function Linen() {
       ) : rows.length === 0 ? (
         <p className="muted">{t("linen.empty")}</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap linen-wrap" tabIndex={0} role="region" aria-label={t("linen.title")}>
           <table className="table linen-table">
             <thead>
               <tr>
-                <th>{t("linen.bed")}</th>
-                <th>{t("linen.resident")}</th>
-                {LINEN_ITEMS.map((i) => <th key={i} className="linen-item">{t(ITEM_LABEL[i])}</th>)}
+                <th className="linen-fixed">{t("linen.bed")}</th>
+                <th className="linen-fixed">{t("linen.resident")}</th>
+                {LINEN_ITEMS.map((i) => <th key={i} className={`linen-item${lit?.item === i ? " is-lit" : ""}`}>{t(ITEM_LABEL[i])}</th>)}
               </tr>
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.linen_bed_id}>
-                  <td className="room-cell">{r.bed_label}</td>
-                  <td>{r.resident_id ? residentName({ first_name: r.first_name ?? "", last_name: r.last_name ?? "" }) : <em className="muted">{t("linen.emptyBed")}</em>}</td>
+                <tr key={r.linen_bed_id} className={lit?.bed === r.linen_bed_id ? "row-lit" : undefined}>
+                  <td className="room-cell linen-fixed">{r.bed_label}</td>
+                  <td className="linen-fixed">{r.resident_id ? residentName({ first_name: r.first_name ?? "", last_name: r.last_name ?? "" }) : <em className="muted">{t("linen.emptyBed")}</em>}</td>
                   {LINEN_ITEMS.map((i) => (
-                    <td key={i} className="linen-item">
-                      <input type="checkbox" className="linen-box" checked={!!r.marks[i]} disabled={!canWrite || closed}
-                        aria-label={`${r.bed_label} ${t(ITEM_LABEL[i])}`} title={tip(r.marks[i])} onChange={() => void toggle(r, i)} />
+                    <td key={i} className={`linen-item${lit?.item === i ? " is-lit" : ""}`}>
+                      <label className="linen-target"><input type="checkbox" className="linen-box" checked={!!r.marks[i]} disabled={!canWrite || closed}
+                        aria-label={`${r.bed_label} ${t(ITEM_LABEL[i])}`} title={tip(r.marks[i])} onFocus={() => setLit({ bed: r.linen_bed_id, item: i })} onBlur={() => setLit(null)} onChange={() => void toggle(r, i)} /></label>
                     </td>
                   ))}
                 </tr>

@@ -18,6 +18,7 @@ import { Notice } from "@/components/Notice";
 import { Tabs } from "@/components/Tabs";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 type SeenRow = {
   resident_id: string;
@@ -115,7 +116,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
           items={[{ value: "day", label: t("seen.seenDay") }, { value: "night", label: t("seen.seenNight") }]} />
         <label className="inline">
           {t("sheet.day")}
-          <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <DateInput value={day} onChange={(v) => v && setDay(v)} />
         </label>
         <label className="inline check-toggle">
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />

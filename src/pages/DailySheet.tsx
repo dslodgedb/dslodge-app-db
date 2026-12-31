@@ -25,6 +25,7 @@ import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { StepRuler, type StepState } from "@/components/StepRuler";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
 
 export type Run = {
   id: string;
@@ -238,7 +239,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
         <CheckInViews view="sheet" onChange={onView} />
         <label className="inline">
           {t("sheet.day")}
-          <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <DateInput value={day} onChange={(v) => v && setDay(v)} />
         </label>
         <Link className="button-link" to={`/sheet/print?lodge=${lodgeId}&day=${day}`} target="_blank">
           {t("sheet.print")}

@@ -8,6 +8,8 @@ import {
   formatTime,
   operationalDay,
   operationalDayBounds,
+  parseDay,
+  parseTime,
   shiftOf,
 } from "./time";
 
@@ -113,4 +115,9 @@ describe("formatNamedDate", () => {
     expect(formatNamedDate("2026-09-25T23:30:00Z")).toBe("26 Sep 2026"); // horário de Dublin
     expect(formatNamedDate(null)).toBe("");
   });
+});
+
+describe("datas e horas digitadas", () => {
+  it.each([["04/05/2026", "2026-05-04"], ["4/5/2026", "2026-05-04"], ["04052026", "2026-05-04"], ["2026-05-04", "2026-05-04"], ["29/02/2028", "2028-02-29"], ["31/02/2026", null], ["12/28/2026", null], ["04/05/26", null], ["04/05/0202", null], ["", null]])("parseDay %s", (a, b) => expect(parseDay(a)).toBe(b));
+  it.each([["19:00", "19:00"], ["7:05", "07:05"], ["1900", "19:00"], ["19.30", "19:30"], ["07:00:00", "07:00"], ["24:00", null], ["19:60", null], ["7 PM", null], ["", null]])("parseTime %s", (a, b) => expect(parseTime(a)).toBe(b));
 });

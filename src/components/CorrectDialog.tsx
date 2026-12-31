@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n";
 import { errorKey } from "@/lib/errors";
+import { DateInput } from "@/components/DateInput";
 import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 
@@ -43,7 +44,8 @@ export function CorrectDialog({ title, fields, onSubmit, onClose, onDone }: {
       {fields.map((f) => (
         <label key={f.key} className="form">
           {f.label}
-          <input type={f.type ?? "text"} step={f.step} value={values[f.key]} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
+          {f.type === "date" ? <DateInput value={values[f.key]} onChange={(d) => setValues((v) => ({ ...v, [f.key]: d }))} />
+            : <input type={f.type ?? "text"} step={f.step} value={values[f.key]} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />}
         </label>
       ))}
       <label className="form">

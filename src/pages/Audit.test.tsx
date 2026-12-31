@@ -34,8 +34,9 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("Audit", () => {
   it("mostra o evento com nome de negócio, quem fez e a mudança legível (antes → depois)", async () => {
     show();
-    expect(await screen.findAllByText("Changed · Maintenance request")).toHaveLength(1);
-    expect(screen.getByText("Created · Maintenance request")).toBeTruthy();
+    expect(await screen.findAllByText("Changed")).toHaveLength(1);
+    expect(screen.getByText("Created")).toBeTruthy();
+    expect(screen.getAllByText("Maintenance request")).toHaveLength(2);
     expect(screen.getAllByText("Ana Lima").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Status/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("open").length).toBeGreaterThan(0);
@@ -63,7 +64,7 @@ describe("Audit", () => {
   });
   it("Details abre o antes/depois completo; History filtra pelo registro", async () => {
     show();
-    const row = (await screen.findByText("Changed · Maintenance request")).closest("tr")!;
+    const row = (await screen.findByText("Changed")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "Details" }));
     expect(await screen.findByText("Assigned to")).toBeTruthy();
     fireEvent.click(within(row).getByRole("button", { name: "History" }));
@@ -103,6 +104,17 @@ describe("Audit", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Profile views" }));
     expect(await screen.findByText(/Joana Silva/)).toBeTruthy();
     expect(rpc).toHaveBeenCalledWith("search_access_log", expect.anything());
+  });
+  it("expanding one row keeps the others closed and shows Before and After side by side", async () => {
+    show();
+    const [first, second] = await screen.findAllByRole("button", { name: "Details" });
+    fireEvent.click(first);
+    expect(screen.getAllByRole("button", { name: "Hide" })).toHaveLength(1);
+    expect(second.getAttribute("aria-expanded")).toBe("false");
+    const detail = document.querySelector<HTMLElement>(".audit-detail")!;
+    expect(within(detail).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Field", "Before", "After"]);
+    const status = within(detail).getByRole("row", { name: /Status/ });
+    expect(within(status).getAllByRole("cell").map((c) => c.textContent)).toEqual(["open", "resolved"]);
   });
   it("sem eventos mostra um estado vazio curto", async () => {
     auditRows = [];

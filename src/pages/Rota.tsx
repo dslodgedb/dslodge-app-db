@@ -1,8 +1,9 @@
 import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
+import { houseOf } from "@/lib/activeLodge";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { defaultTimes, rotaRoles, weekDays, weekStart, type RotaFunction } from "@/lib/management";
@@ -13,6 +14,8 @@ import { Dialog, DialogCancel } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
+import { DateInput } from "@/components/DateInput";
+import { TimeInput } from "@/components/TimeInput";
 
 export type RotaShift = {
   id: string; staff_id: string; lodge_id: string | null; function: RotaFunction;
@@ -57,6 +60,12 @@ export function Rota() {
   const [hours, setHours] = useState<Hours[]>([]);
   const [editing, setEditing] = useState<{ shift?: RotaShift; day: string } | null>(null);
   const days = useMemo(() => weekDays(start), [start]);
+  const today = operationalDay(new Date());
+  // Telas estreitas mostram um dia: hoje, se estiver na semana, até a pessoa escolher outro.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const picked = chosen && days.includes(chosen) ? chosen : days.includes(today) ? today : days[0];
+  const week = (n: number) => { setChosen(null); setStart(addDays(start, n)); };
+  const weekday = (d: string, weekday: "short" | "long") => new Intl.DateTimeFormat(locale, { weekday, timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
   // A semana da Rota vai de segunda 07:00 a segunda 07:00 (R20), como o dia operacional.
   const from = useMemo(() => dublinWallTimeToDate(start, "07:00"), [start]);
   const to = useMemo(() => dublinWallTimeToDate(addDays(start, 7), "07:00"), [start]);
@@ -109,8 +118,8 @@ export function Rota() {
           <h1>{t("rota.title")}</h1>
         </div>
         <div className="inline">
-          <button className="icon-btn" aria-label={t("rota.prev")} onClick={() => setStart(addDays(start, -7))}><ChevronLeft size={18} /></button>
-          <button className="icon-btn" aria-label={t("rota.next")} onClick={() => setStart(addDays(start, 7))}><ChevronRight size={18} /></button>
+          <button className="icon-btn" aria-label={t("rota.prev")} onClick={() => week(-7)}><ChevronLeft size={18} /></button>
+          <button className="icon-btn" aria-label={t("rota.next")} onClick={() => week(7)}><ChevronRight size={18} /></button>
           {isManagement && <button className="primary" onClick={() => void publish()} disabled={drafts === 0}>{t("rota.publish")}{drafts > 0 && ` (${drafts})`}</button>}
         </div>
       </header>
@@ -121,20 +130,34 @@ export function Rota() {
       {shifts === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
+        <>
+        <div className="rota-pick" role="group" aria-label={t("rota.day")}>
+          {days.map((d) => {
+            const open = gaps.filter((g) => civilDay(g.starts_at) === d).length;
+            return (
+              <button type="button" key={d} aria-pressed={d === picked} aria-current={d === today ? "date" : undefined}
+                aria-label={`${weekday(d, "long")} ${formatCivilDate(d, locale)}${open ? `, ${t("rota.dayGaps", { n: open })}` : ""}`} onClick={() => setChosen(d)}>
+                <span>{weekday(d, "short")}</span><strong>{Number(d.slice(8))}</strong>
+                {open > 0 && <TriangleAlert size={12} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
         <div className="rota-week">
           {days.map((d) => {
             const dayShifts = shifts.filter((s) => civilDay(s.starts_at) === d);
             const dayGaps = gaps.filter((g) => civilDay(g.starts_at) === d);
             return (
-              <div className="rota-day card" key={d}>
+              <div className={`rota-day card${d === picked ? " is-picked" : ""}`} key={d}>
                 <div className="rota-day-head">
-                  <strong>{new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`))}</strong>
+                  <strong>{weekday(d, "short")}</strong>
                   <span className="muted">{formatCivilDate(d, locale)}</span>
                 </div>
                 <ul className="rota-shifts">
                   {dayShifts.map((s) => (
                     <li key={s.id}>
                       <button type="button" className={`rota-shift fn-${s.function}${s.status === "draft" ? " is-draft" : ""}`}
+                        data-house={houseOf(lodges.find((l) => l.id === s.lodge_id)) || undefined} title={staffName(person(s.staff_id)) || undefined}
                         disabled={!isManagement} onClick={() => setEditing({ shift: s, day: d })}>
                         <span className="rota-time">{formatTime(s.starts_at, locale)}–{formatTime(s.ends_at, locale)}</span>
                         <span className="rota-who">{staffName(person(s.staff_id)) || "—"}</span>
@@ -148,7 +171,8 @@ export function Rota() {
                   ))}
                   {dayGaps.map((g) => (
                     <li key={`${g.kind}-${g.lodge_id}-${g.starts_at}`} className="rota-gap">
-                      {g.kind === "float" ? t("rota.float") : `${lodges.find((l) => l.id === g.lodge_id)?.short_name ?? g.lodge_code} · ${t(g.kind === "day" ? "rota.dayShift" : "rota.nightShift")}`} — {t("rota.uncovered")}
+                      <strong><TriangleAlert size={16} aria-hidden="true" />{t("rota.uncovered")}</strong>
+                      <span>{g.kind === "float" ? t("rota.float") : `${lodges.find((l) => l.id === g.lodge_id)?.short_name ?? g.lodge_code} · ${t(g.kind === "day" ? "rota.dayShift" : "rota.nightShift")}`}</span>
                     </li>
                   ))}
                 </ul>
@@ -157,6 +181,7 @@ export function Rota() {
             );
           })}
         </div>
+        </>
       )}
 
       {isManagement && hours.length > 0 && (
@@ -295,17 +320,17 @@ function ShiftDialog({ day, shift, people, onClose, onDone }: { day: string; shi
               </select>
             </label>
           )}
-          <label>{t("rota.day")}<input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
-          <label>{t("rota.start")}<input type="time" required value={startT} onChange={(e) => setStartT(e.target.value)} /></label>
-          <label>{t("rota.end")}<input type="time" required value={endT} onChange={(e) => setEndT(e.target.value)} /></label>
+          <label>{t("rota.day")}<DateInput required value={date} onChange={setDate} /></label>
+          <label>{t("rota.start")}<TimeInput required value={startT} onChange={setStartT} /></label>
+          <label>{t("rota.end")}<TimeInput required value={endT} onChange={setEndT} /></label>
         </div>
-        {endT <= startT && <p className="hint">{t("rota.end")}: {formatCivilDate(addDays(date, 1), locale)}</p>}
+        {date && startT && endT && endT <= startT && <p className="hint">{t("rota.end")}: {formatCivilDate(addDays(date, 1), locale)}</p>}
         {shift && (
           <fieldset className="split-box">
             <legend>{t("rota.splitTitle")}</legend>
             <p className="hint">{t("rota.splitHint")}</p>
             <div className="form-grid">
-              <label>{t("rota.leftAt")}<input type="time" value={splitAt} onChange={(e) => setSplitAt(e.target.value)} /></label>
+              <label>{t("rota.leftAt")}<TimeInput value={splitAt} onChange={setSplitAt} /></label>
               <label>
                 {t("rota.coveredBy")}
                 <select value={cover} onChange={(e) => setCover(e.target.value)}>
@@ -314,7 +339,7 @@ function ShiftDialog({ day, shift, people, onClose, onDone }: { day: string; shi
                 </select>
               </label>
             </div>
-            <button type="button" onClick={() => void split()}>{t("rota.split")}</button>
+            <button type="button" disabled={!splitAt} onClick={() => void split()}>{t("rota.split")}</button>
           </fieldset>
         )}
         <Notice kind="error">{error}</Notice>
