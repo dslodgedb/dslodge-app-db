@@ -46,7 +46,6 @@ export function Structure({ embedded = false }: { embedded?: boolean }) {
           { value: "laundry", label: t("structure.tabLaundry") }, { value: "suppliers", label: t("structure.tabSuppliers") },
           { value: "houses", label: t("structure.tabHouses") },
         ]} />
-      {tab !== "houses" && tab !== "suppliers" && embedded && <div className="toolbar"><LodgeTabs value={lodgeId} onChange={setLodgeId} /></div>}
       {tab === "rooms" && <Rooms lodgeId={lodgeId} />}
       {tab === "fridges" && <Fridges lodgeId={lodgeId} />}
       {tab === "laundry" && <Laundry lodgeId={lodgeId} />}
@@ -143,6 +142,7 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
   const label = (r: Room) => t(r.kind === "apartment" ? "structure.apartmentN" : "structure.roomN", { code: r.code });
   const active = rooms.filter((r) => r.active);
   const gone = rooms.filter((r) => !r.active);
+  const goneBeds = active.flatMap((r) => r.beds.filter((b) => !b.active).map((b) => ({ ...b, room: r })));
   const beds = active.reduce((n, r) => n + r.beds.filter((b) => b.active).length, 0);
   return (
     <>
@@ -163,27 +163,30 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
               </div>
             </header>
             <ul className="bed-list">
-              {r.beds.map((b) => (
-                <li key={b.id} className={b.active ? "" : "is-removed"}>
+              {r.beds.filter((b) => b.active).map((b) => (
+                <li key={b.id}>
                   <span>{b.label}</span>
                   {occupied.has(b.id) && <span className="tag">{t("structure.occupied")}</span>}
-                  {b.active && <button type="button" className="small" aria-label={t("structure.renameBed", { n: b.label })} onClick={() => setRenamingBed(b)}>{t("structure.rename")}</button>}
-                  {b.active && (
-                    <span className="bed-slot">
-                      {!occupied.has(b.id) && (
-                        <button type="button" className="chip-x" aria-label={t("structure.removeBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: false })}>×</button>
-                      )}
-                    </span>
-                  )}
-                  {!b.active && <button type="button" className="small" aria-label={t("structure.restoreBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: true })}>{t("structure.restore")}</button>}
+                  <button type="button" className="small" aria-label={t("structure.renameBed", { n: b.label })} onClick={() => setRenamingBed(b)}>{t("structure.rename")}</button>
+                  <span className="bed-slot">
+                    {!occupied.has(b.id) && (
+                      <button type="button" className="chip-x" aria-label={t("structure.removeBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: false })}>×</button>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
           </article>
         ))}
       </div>
-      <Removed count={gone.length}>
+      <Removed count={gone.length + goneBeds.length}>
         <ul className="removed-list">
+          {goneBeds.map((b) => (
+            <li key={b.id}>
+              <span>{t("structure.bedOf", { bed: b.label, room: label(b.room) })}</span>
+              <button type="button" className="small" aria-label={t("structure.restoreBed", { n: b.label })} onClick={() => void run("set_bed_active", { p_bed: b.id, p_active: true })}>{t("structure.restore")}</button>
+            </li>
+          ))}
           {gone.map((r) => (
             <li key={r.id}>
               <span>{label(r)}</span>
