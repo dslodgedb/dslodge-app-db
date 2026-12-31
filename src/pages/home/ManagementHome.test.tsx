@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", async () => ({ supabaseConfigured: true, supabase: (await import("./homeMocks")).supabase }));
 vi.mock("@/lib/useOnDuty", async (orig) => ({ ...(await orig<typeof import("@/lib/useOnDuty")>()), useOnDuty: () => onDuty }));
-let onDuty: { posts: unknown[]; loading: boolean };
+let onDuty: { posts: unknown[]; loading: boolean; failed?: boolean };
 let auth: Record<string, unknown> = {};
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/useStaffList", () => ({ useStaffNames: () => new Map(), useStaffList: () => [] }));
@@ -51,6 +51,12 @@ describe("Home do Admin", () => {
     expect(container.querySelector("h1")!.textContent).toBe("Management overview");
     expect([...container.querySelectorAll("h1,h2")].map((h) => h.textContent)).toEqual(["Management overview", "Notice Board", "House overview", "Needs attention", "Operational day", "Quick actions", "Staffing", "Analytics"]);
     expect(screen.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
+  });
+  it("a Roster that cannot be read is not shown as nobody on duty", async () => {
+    onDuty = { posts: [], loading: false, failed: true };
+    show();
+    const card = await screen.findByRole("article", { name: "Amiens St." });
+    expect(card.querySelector("dl > div")!.textContent).toBe("On dutyCould not be checked");
   });
   it("one house failing says so and shows no zeros for it", async () => {
     db.broken = "c";

@@ -25,6 +25,7 @@ export function Composer({
   lodgeId,
   shiftStaff,
   residents,
+  onUnsaved,
   onPosted,
   onMaintenance,
   onWarning,
@@ -32,6 +33,8 @@ export function Composer({
   lodgeId: string;
   shiftStaff?: string | null;
   residents: ReturnType<typeof useOccupancy>["beds"];
+  /** Há texto por gravar, ou rascunho de outro turno à espera. */
+  onUnsaved?: (unsaved: boolean) => void;
   onPosted: (code: string | null) => void;
   onMaintenance: () => void;
   onWarning: () => void;
@@ -87,6 +90,9 @@ export function Composer({
   useEffect(() => {
     void supabase.rpc("param_value", { p_key: "handover.late_reasons" }).then(({ data }) => setReasons((data ?? []) as string[]));
   }, []);
+
+  const unsaved = !!body.trim() || draft.offered.length > 0;
+  useEffect(() => onUnsaved?.(unsaved), [unsaved, onUnsaved]);
 
   const now = new Date(Date.now() + serverOffsetMs);
   const late = !!occurredAt && isLateFact(occurredAt, now) && !isManagement;

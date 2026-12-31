@@ -24,7 +24,7 @@ export function EntrySearch({ defs, values, onChange, onClear, count, day, onDay
           onChange(patch);
           if (patch.q && REPORT_CODE_RE.test(normalizeReportCode(patch.q))) onCode(patch.q);
         }} />
-      {codeError && values.q && <p className="small-text warn-text" role="alert">{codeError}</p>}
+      {codeError && <p className="small-text warn-text" role="alert">{codeError}</p>}
     </div>
   );
 }

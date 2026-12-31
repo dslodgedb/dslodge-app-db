@@ -74,7 +74,7 @@ it("Welfare Checks show this shift; Full day shows all twelve", async () => {
   await waitFor(() => expect(within(strip).getByRole("button", { name: /20:00.*done/ })).toHaveProperty("disabled", true));
   expect(within(strip).getByRole("button", { name: /22:00.*Late/ })).toBeTruthy();
   expect(within(strip).getByRole("button", { name: /02:00.*Next/ })).toBeTruthy();
-  fireEvent.click(within(strip).getByRole("button", { name: "Full day" }));
+  fireEvent.click(within(strip).getByRole("button", { name: /^Full day/ }));
   expect(slots()).toHaveLength(12);
 });
 it("typing a report code opens it, leaving other filters behind; other text searches the entries", async () => {
@@ -112,7 +112,7 @@ it("on a phone, switching between Entries and New entry keeps the text", async (
   expect(view()).toBe("new");
   fireEvent.change(screen.getByLabelText("Narrative"), { target: { value: "Half written" } });
   fireEvent.click(screen.getByRole("tab", { name: "Entries" }));
-  fireEvent.click(screen.getByRole("tab", { name: "New entry" }));
+  fireEvent.click(screen.getByRole("tab", { name: /^New entry/ }));
   expect((screen.getByLabelText("Narrative") as HTMLTextAreaElement).value).toBe("Half written");
   cleanup();
   const again = show("/handover?new=1");
@@ -147,4 +147,36 @@ it("at midnight, an open page follows the new day and keeps the editor and its t
   await act(async () => { vi.advanceTimersByTime(60_000); });
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Handover · 28 Dec");
   expect((screen.getByRole("combobox", { name: "Narrative" }) as HTMLTextAreaElement).value).toBe("Half written");
+});
+it("a Welfare Check missed in the other shift is not hidden: Full day says how many are late", async () => {
+  tables.handover_entries = ["08:00", "10:00", "12:00", "14:00", "16:00", "20:00", "22:00", "00:00"].map((s) => ({ ...note, id: `r${s}`, kind: "round", body: "Welfare Check Done", round_slot: s }));
+  show();
+  const strip = await screen.findByRole("region", { name: "Welfare checks" });
+  const button = await within(strip).findByRole("button", { name: "Full day · 1 late" });
+  fireEvent.click(button);
+  expect(within(strip).getByRole("button", { name: /18:00.*Late/ })).toBeTruthy();
+});
+it("the New entry tab says when there is unsaved text", async () => {
+  show();
+  await screen.findByText("Tap drips");
+  expect(screen.getByRole("tab", { name: "New entry" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Narrative"), { target: { value: "Half written" } });
+  expect(await screen.findByRole("tab", { name: "New entry · Unsaved" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Narrative"), { target: { value: "" } });
+  expect(await screen.findByRole("tab", { name: "New entry" })).toBeTruthy();
+});
+it("Type with another filter is asked of the server, and the count is of what is shown", async () => {
+  answers.search_handover = [{ ...note, id: "m1", kind: "maintenance", body: "Boiler" }, { ...note, id: "x", body: "Other" }];
+  show("/handover?kind=maintenance&from=2026-12-01");
+  expect(await screen.findByText("Boiler")).toBeTruthy();
+  expect(calls.find(([n]) => n === "search_handover")?.[1].p_kinds).toEqual(["maintenance"]);
+  expect(document.querySelector(".entry-search [role=status]")!.textContent).toMatch(/^1\b/);
+  cleanup();
+  calls.length = 0;
+  show("/handover?kind=warning&from=2026-12-01"); // um warning pode estar ligado a uma nota
+  await waitFor(() => expect(calls.find(([n]) => n === "search_handover")?.[1].p_kinds).toBeNull());
+});
+it("a link to a report that cannot be found says so", async () => {
+  show("/handover?code=CNL261228999");
+  expect((await screen.findByRole("alert")).textContent).toBe("No report with that code.");
 });

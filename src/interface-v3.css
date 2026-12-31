@@ -434,3 +434,8 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   .sheet-table .result-buttons { display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) }
   :root[data-theme] .sheet-table .result-buttons button { min-width:0;min-height:44px }
 }
+.rounds-strip .notice-link.is-late { color:var(--danger) }
+@media print {
+  .handover-cols > .handover-entries { display:block!important }
+  .handover-cols > .handover-editor,.handover-switch { display:none!important }
+}

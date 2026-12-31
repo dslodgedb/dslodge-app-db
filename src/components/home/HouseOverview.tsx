@@ -7,7 +7,7 @@ import { staffName, type Lodge } from "@/lib/types";
 import { useHouseStats } from "@/lib/useHouseStats";
 import type { OnDutyPost } from "@/lib/useOnDuty";
 
-type Duty = { posts: OnDutyPost[]; loading: boolean };
+type Duty = { posts: OnDutyPost[]; loading: boolean; failed?: boolean };
 
 /** As casas lado a lado: quem está, camas ocupadas e tarefas. Cada casa carrega sozinha, então a falha de uma não apaga a outra. */
 export function HouseOverview({ lodgeIds, duty, onOpen }: { lodgeIds: string[]; duty: Duty; onOpen: (lodgeId: string) => void }) {
@@ -36,7 +36,7 @@ function House({ lodge, duty, onOpen }: { lodge: Lodge; duty: Duty; onOpen: () =
       <h3><span className="house-dot" aria-hidden="true" />{lodge.name}</h3>
       {failed && <p className="attention-failed" role="status">{t("home.houseFailed", { house: lodge.short_name })}</p>}
       <dl>
-        {row(Users, t("home.onDuty"), duty.loading ? wait : names || <span className="warn-text">{t("today.nobody")}</span>)}
+        {row(Users, t("home.onDuty"), duty.loading ? wait : names || <span className="warn-text">{t(duty.failed ? "today.dutyUnknown" : "today.nobody")}</span>)}
         {(stats || !failed) && row(BedDouble, t("home.occupiedBeds"), stats ? `${stats.occupied} / ${stats.beds_total}` : wait)}
         {(stats || !failed) && row(SquareCheck, t("home.pendingTasks"), tasks ?? wait)}
       </dl>

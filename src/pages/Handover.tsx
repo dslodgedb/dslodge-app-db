@@ -53,6 +53,7 @@ export function Handover() {
   const [shiftBy, setShiftBy] = useState<Record<string, string | null>>({});
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<"entries" | "new">(() => (params.get("new") ? "new" : "entries"));
+  const [unsaved, setUnsaved] = useState(false); // em tela estreita o editor pode estar escondido
   const [codes, setCodes] = useState<Map<string, string>>(new Map());
   const [warnLinks, setWarnLinks] = useState<Map<string, { type: string; name: string }[]>>(new Map());
   const [attention, setAttention] = useState<Map<string, { kind: "fridge" | "warning"; reading_id?: string }>>(new Map());
@@ -81,7 +82,10 @@ export function Handover() {
   const filter = fv.kind ?? "all";
   // Qualquer filtro além do tipo procura em vários dias (padrão: últimos 30 dias até o dia escolhido).
   const searching = Object.keys(fv).some((k) => k !== "kind");
-  const fvKey = JSON.stringify({ ...fv, kind: undefined }); // o tipo é filtrado na tela
+  // Sozinho, o tipo é filtrado na tela; com outro filtro vai ao servidor, que só devolve 100 registros.
+  // Warning fica na tela: pode estar ligado a uma nota.
+  const kinds = searching && filter !== "all" && filter !== "warning" ? [filter] : null;
+  const fvKey = JSON.stringify({ ...fv, kind: kinds });
   const clearNow = useRef(clearFilters); // a URL pode mudar enquanto o report é procurado
   clearNow.current = clearFilters;
   const canWrite = canWriteLodge(lodgeId);
@@ -108,7 +112,7 @@ export function Handover() {
       const to = fv.to || fv.from || day;
       const from = fv.from || addDays(to, -29);
       ({ data, error: listError } = await supabase.rpc("search_handover", {
-        p_lodge: lodgeId, p_from: from, p_to: to < from ? from : to, p_q: fv.q || null,
+        p_lodge: lodgeId, p_from: from, p_to: to < from ? from : to, p_q: fv.q || null, p_kinds: kinds,
         p_tags: csv(fv.tags), p_staff: fv.staff || null, p_resident: fv.resident || null,
         p_function: fv.fn || null, p_include_voided: fv.voided === "1", p_limit: 100,
       }));
@@ -261,13 +265,13 @@ export function Handover() {
       <div className={`handover-cols${writing ? "" : " is-single"}`} data-view={writing ? view : "entries"}>
         {writing && (
           <div className="handover-switch">
-            <Tabs label={t("handover.title")} value={view} onChange={(v) => setView(v as "entries" | "new")} items={[{ value: "entries", label: t("handover.entries") }, { value: "new", label: t("handover.newEntry") }]} />
+            <Tabs label={t("handover.title")} value={view} onChange={(v) => setView(v as "entries" | "new")} items={[{ value: "entries", label: t("handover.entries") }, { value: "new", label: t(unsaved ? "handover.newEntryUnsaved" : "handover.newEntry") }]} />
           </div>
         )}
         <section className="card handover-entries">
           <h2>{t("handover.recentEntries")}</h2>
-          <EntrySearch defs={filterDefs} values={fv} onChange={(patch) => { setLookupError(null); setFilters(patch); }} onClear={clearFilters} count={searching && entries ? entries.length : undefined}
-            day={day} onDay={setDay} onCode={(code) => void openCode(code)} codeError={lookupError} />
+          <EntrySearch defs={filterDefs} values={fv} onChange={(patch) => { setLookupError(null); setFilters(patch); }} onClear={() => { setLookupError(null); clearFilters(); }} count={searching && entries ? (filter === "all" ? entries : visible).length : undefined}
+            day={day} onDay={(d) => { setLookupError(null); setDay(d); }} onCode={(code) => void openCode(code)} codeError={lookupError} />
 
       {(failed || slotsFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (slotsFailed) void loadSlots(); }} />}
       {entries === null ? !failed && (
@@ -290,6 +294,7 @@ export function Handover() {
             lodgeId={lodgeId}
             shiftStaff={shiftBy[lodgeId]}
             residents={beds}
+            onUnsaved={setUnsaved}
             onPosted={(code) => {
               toast.success(code ? `${t("handover.posted")} ${code}` : t("handover.posted"));
               void load();

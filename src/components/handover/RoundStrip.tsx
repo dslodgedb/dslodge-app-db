@@ -12,14 +12,17 @@ export function RoundStrip({ slots, done, day, now, canWrite, onDone }: { slots:
   const [full, setFull] = useState(false);
   const at = (slot: string) => slotInstant(day, slot).getTime();
   const next = slots.find((s) => !done.has(s) && at(s) + HOUR / 2 > now.getTime());
+  const isLate = (slot: string) => !done.has(slot) && at(slot) + HOUR / 2 <= now.getTime();
   const shown = full ? slots : slots.filter((s) => shiftOf(slotInstant(day, s)) === shiftOf(now));
+  // Atrasos do outro turno do dia não somem: o botão diz quantos são.
+  const hiddenLate = slots.filter((s) => !shown.includes(s) && isLate(s)).length;
   return (
     <section className="card rounds-strip" aria-label={t("home.welfare")}>
       <h2>{t("home.welfare")}</h2>
       <div className="rounds-list">
         {shown.map((slot) => {
           const isDone = done.has(slot);
-          const late = !isDone && at(slot) + HOUR / 2 <= now.getTime();
+          const late = isLate(slot);
           const state = isDone ? "done" : late ? "late" : slot === next ? "next" : "upcoming";
           return (
             <button key={slot} type="button" className={`round-chip is-${state}`} title={late ? t("handover.roundPending") : undefined}
@@ -32,7 +35,7 @@ export function RoundStrip({ slots, done, day, now, canWrite, onDone }: { slots:
           );
         })}
       </div>
-      <button type="button" className="notice-link" aria-pressed={full} onClick={() => setFull(!full)}>{t("handover.fullDay")}</button>
+      <button type="button" className={`notice-link${hiddenLate ? " is-late" : ""}`} aria-pressed={full} onClick={() => setFull(!full)}>{hiddenLate ? t("handover.fullDayLate", { n: hiddenLate }) : t("handover.fullDay")}</button>
     </section>
   );
 }

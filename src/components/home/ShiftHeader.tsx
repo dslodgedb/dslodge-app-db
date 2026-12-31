@@ -10,24 +10,27 @@ import { useRefresh } from "@/lib/useRefresh";
 import { useStaffNames } from "@/lib/useStaffList";
 
 /** Título da Home da casa: o turno, o horário e quem está de serviço (turno aberto no Handover; sem ele, a escala). */
-export function ShiftHeader({ lodgeId, now, duty, preview }: { lodgeId: string; now: Date; duty: { posts: OnDutyPost[]; loading: boolean }; preview: boolean }) {
+export function ShiftHeader({ lodgeId, now, duty, preview }: { lodgeId: string; now: Date; duty: { posts: OnDutyPost[]; loading: boolean; failed?: boolean }; preview: boolean }) {
   const { t } = useI18n();
   const names = useStaffNames();
   const latest = useLatestRequest();
   const [open, setOpen] = useState<{ lodgeId: string; staffId: string | null } | null>(null); // null = ainda não se sabe
+  const [shiftFailed, setShiftFailed] = useState(false);
   const load = useCallback(() => {
     const isLatest = latest();
     void (async () => {
       const { data, error } = await supabase.from("handover_shifts").select("staff_id").eq("function", "office").eq("lodge_id", lodgeId).is("closed_at", null).limit(1);
-      if (isLatest()) setOpen(error ? null : { lodgeId, staffId: ((data ?? []) as { staff_id: string }[])[0]?.staff_id ?? null });
-    })().catch(() => { if (isLatest()) setOpen(null); });
+      if (!isLatest()) return;
+      setShiftFailed(!!error);
+      setOpen(error ? null : { lodgeId, staffId: ((data ?? []) as { staff_id: string }[])[0]?.staff_id ?? null });
+    })().catch(() => { if (isLatest()) { setShiftFailed(true); setOpen(null); } });
   }, [lodgeId, latest]);
   useRefresh(load);
 
   const shift = open?.lodgeId === lodgeId ? open : null;
   const rostered = (fn: OnDutyPost["function"], lodge?: string) => {
     const post = duty.posts.find((p) => p.function === fn && (!lodge || p.lodge_id === lodge));
-    return post ? staffName(post.staff) : duty.loading ? t("app.loading") : t("today.nobody");
+    return post ? staffName(post.staff) : duty.loading ? t("app.loading") : t(duty.failed || (fn === "office" && shiftFailed) ? "today.dutyUnknown" : "today.nobody");
   };
   const office = (shift?.staffId && names.get(shift.staffId)) || rostered("office", lodgeId);
   const night = shiftOf(now) === "night";

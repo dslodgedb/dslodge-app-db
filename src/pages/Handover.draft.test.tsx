@@ -187,6 +187,7 @@ it("a draft from another person's shift is offered, not filled in, and keeps its
   writeDraft("station-a", "a", draft);
   await open("ben");
   expect(await screen.findByText("There is an unsaved entry from another shift.")).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "New entry · Unsaved" })).toBeTruthy(); // no celular o editor está escondido
   expect(field().value).toBe("");
   fireEvent.click(screen.getByRole("button", { name: "Restore" }));
   expect(field().value).toBe("Tap dripping");

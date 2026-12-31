@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", async () => ({ supabaseConfigured: true, supabase: (await import("./homeMocks")).supabase }));
-let onDuty: { posts: unknown[]; loading: boolean } = { posts: [], loading: false };
+let onDuty: { posts: unknown[]; loading: boolean; failed?: boolean } = { posts: [], loading: false };
 vi.mock("@/lib/useOnDuty", async (orig) => ({ ...(await orig<typeof import("@/lib/useOnDuty")>()), useOnDuty: () => onDuty }));
 let auth: Record<string, unknown> = {};
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
@@ -48,6 +48,16 @@ describe("Home da casa", () => {
     show();
     await screen.findByText("4 of 7 complete");
     expect(screen.queryByRole("link", { name: "Open shift" })).toBeNull();
+  });
+  it("when shift or Roster cannot be read, it says so instead of Nobody", async () => {
+    db.fail = ["handover_shifts"];
+    show();
+    expect(await screen.findByText("On duty · Could not be checked")).toBeTruthy();
+    expect(screen.getByText("Float · Nobody")).toBeTruthy();
+    cleanup();
+    onDuty = { posts: [], loading: false, failed: true };
+    show();
+    expect(await screen.findByText("Float · Could not be checked")).toBeTruthy();
   });
   it("order: title, urgent strip, Notice Board, Welfare checks, Shift tasks and Recent entries, then the rest", async () => {
     db.counts = { checks: 1, maintenance: 2 };
