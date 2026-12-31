@@ -137,7 +137,7 @@ describe("Residents: lista", () => {
   it("coming back from a profile restores search, filters, position and focus", async () => {
     const scrollTo = vi.fn();
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
-    saveResidentsView("me", { tab: "current", house: "a", lodge: "a", term: "taylor", room: "ra2", warnings: "final", sort: "ended", scroll: 300, focusId: "res2B" });
+    saveResidentsView("me", { tab: "current", house: "a", lodge: "a", term: "taylor", room: "ra2", warnings: "final", sort: { key: "bed", dir: "asc" }, scroll: 300, focusId: "res2B" });
     show();
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 300));
     expect(names()).toEqual(["Taylor Shaw"]);
@@ -203,5 +203,31 @@ describe("Residents: lista", () => {
   it("carregando os Warnings não é falha: nada de Unavailable", () => {
     show();
     expect(screen.queryByText("Unavailable")).toBeNull();
+  });
+  it("Order muda a ordem, a seta inverte e o sobrenome vem primeiro", () => {
+    show();
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "last" } });
+    expect(names()).toEqual(["Carter, Milo", "Ellis, Rowan", "Shaw, Taylor"]);
+    fireEvent.click(screen.getByRole("button", { name: "Ascending" }));
+    expect(names()).toEqual(["Shaw, Taylor", "Ellis, Rowan", "Carter, Milo"]);
+    expect(screen.getByRole("button", { name: "Descending" })).toBeTruthy();
+    expect(document.querySelector("tr.new-room")).toBeNull();
+  });
+  it("clicar no cabeçalho ordena, com aria-sort; sem PASS ID fica no fim", () => {
+    beds = [bed("1A", "a", "Ana", "One", { pass_id: "18182" }), bed("2A", "a", "Bob", "Two"), bed("3A", "a", "Cat", "Three", { pass_id: "9886" })];
+    show();
+    const head = screen.getByRole("columnheader", { name: "PASS ID" });
+    expect(head.getAttribute("aria-sort")).toBe("none");
+    fireEvent.click(within(head).getByRole("button"));
+    expect(names()).toEqual(["Cat Three", "Ana One", "Bob Two"]);
+    expect(head.getAttribute("aria-sort")).toBe("ascending");
+    fireEvent.click(within(head).getByRole("button"));
+    expect(names()).toEqual(["Ana One", "Cat Three", "Bob Two"]);
+  });
+  it("a ordem volta ao padrão ao trocar de aba", () => {
+    show();
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "dob" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Former" }));
+    expect((screen.getByLabelText("Order") as HTMLSelectElement).value).toBe("exit");
   });
 });

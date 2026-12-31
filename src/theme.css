@@ -162,7 +162,8 @@ a { color: var(--hc, var(--accent)); }
 /* ---- Revisão 8: menu lateral em módulos retráteis ---- */
 :root[data-theme] .nav-group-toggle { width:100%;display:flex;align-items:center;border:none!important;background:transparent!important;color:var(--ink-2)!important;font-weight:600;text-align:left;border-radius:12px!important }
 :root[data-theme] .nav-group-toggle:hover { background:var(--surface-2)!important }
-.nav-group-title { flex:1;min-width:0;overflow-wrap:anywhere }
+.nav-group-title { flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.sidebar .nav-label { min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
 .nav-group-toggle .nav-badge { margin-left:0 }
 .nav-chevron { flex:none;transition:transform 320ms var(--ios-ease) }
 .nav-group.is-open .nav-chevron { transform:rotate(180deg) }

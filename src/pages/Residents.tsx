@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, Search, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useActiveLodge } from "@/lib/activeLodge";
 import { useI18n } from "@/i18n";
@@ -8,8 +8,10 @@ import { fetchAllPages } from "@/lib/paging";
 import { supabase } from "@/lib/supabase";
 import { roomLabel } from "@/lib/rooms";
 import { filterResidents, plain, residentTotals, type WarningFilter, type WarningMap } from "@/lib/residentsList";
+import { FORMER_SORT, LIVING_SORT, nextSort, sortResidents, type Sort, type SortKey } from "@/lib/residentsSort";
 import { peekResidentsView, saveResidentsView, takeResidentsView } from "@/lib/residentsView";
 import { useLatestRequest } from "@/lib/useLatestRequest";
+import { residentName } from "@/lib/types";
 import { groupByRoom, useOccupancy } from "@/lib/useOccupancy";
 import { Notice } from "@/components/Notice";
 import { FormerTable, type FormerRow } from "@/components/residents/FormerTable";
@@ -31,6 +33,18 @@ type Former = {
   livesElsewhere: boolean;
 };
 
+const PERSON = [["first", "residents.firstName"], ["last", "residents.lastName"], ["dob", "residents.dateOfBirth"], ["pass", "residents.passId"]] as const;
+const ORDERS = {
+  current: [["bed", "residents.bed"], ...PERSON, ["since", "residents.residentSince"]],
+  former: [["exit", "residents.lastExit"], ...PERSON],
+} as const;
+
+function personValue(r: { first_name: string | null; last_name: string | null; date_of_birth: string | null; pass_id: string | null }, key: SortKey): string | null {
+  if (key === "first") return residentName(r);
+  if (key === "last") return r.last_name && `${r.last_name} ${r.first_name ?? ""}`;
+  return key === "dob" ? r.date_of_birth : r.pass_id;
+}
+
 export function Residents() {
   const { t } = useI18n();
   const { lodges, canWriteLodge, staff } = useAuth();
@@ -51,7 +65,7 @@ export function Residents() {
   const [status, setStatus] = useState<"current" | "former">(restored?.tab ?? "current");
   const lodgeName = (id: string) => lodges.find((l) => l.id === id)?.short_name ?? "";
   const [term, setTerm] = useState(restored?.term ?? "");
-  const [sort, setSort] = useState<"ended" | "name">(restored?.sort ?? "ended");
+  const [sort, setSort] = useState<Sort>(restored?.sort ?? LIVING_SORT);
   /** undefined enquanto carrega; null se falhou. */
   const [former, setFormer] = useState<Former[] | null | undefined>(undefined);
   const [formerKey, setFormerKey] = useState(0);
@@ -105,12 +119,19 @@ export function Residents() {
   const rooms = useMemo(() => groupByRoom(beds.filter((b) => !lodgeFilter || b.lodge_id === lodgeFilter)), [beds, lodgeFilter]);
   // O quarto de outra casa não vale depois de trocar a casa no topo.
   const room = rooms.some((r) => r.room_id === pickedRoom) ? pickedRoom : "";
-  const current = useMemo(() => filterResidents(beds, { lodge: lodgeFilter, term, room, warnings: activeFilter }, known), [beds, lodgeFilter, term, room, activeFilter, known]);
+  const current = useMemo(() => {
+    const rows = filterResidents(beds, { lodge: lodgeFilter, term, room, warnings: activeFilter }, known);
+    // As camas já chegam na ordem da casa.
+    if (sort.key === "bed") return sort.dir === "asc" ? rows : [...rows].reverse();
+    return sortResidents(rows, sort, (b, key) => (key === "since" ? b.resident_since ?? b.admitted_at : personValue(b, key)));
+  }, [beds, lodgeFilter, term, room, activeFilter, known, sort]);
   const totals = useMemo(() => residentTotals(beds, lodgeFilter, known), [beds, lodgeFilter, known]);
   const filtering = !!(term.trim() || room || activeFilter);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeCount = (lodgeFilter !== activeId ? 1 : 0) + (status === "former" ? (sort !== "ended" ? 1 : 0) : (room ? 1 : 0) + (activeFilter ? 1 : 0));
+  const defaultSort = status === "former" ? FORMER_SORT : LIVING_SORT;
+  const activeCount = (lodgeFilter !== activeId ? 1 : 0) + (sort.key !== defaultSort.key || sort.dir !== defaultSort.dir ? 1 : 0) + (status === "former" ? 0 : (room ? 1 : 0) + (activeFilter ? 1 : 0));
   const searchLabel = t(status === "former" ? "residents.searchFormer" : "residents.searchPlaceholder");
+  const onSort = (key: SortKey) => setSort((s) => nextSort(s, key));
   const clear = () => { setTerm(""); setRoom(""); setWarningFilter(""); };
 
   const past = useMemo<FormerRow[]>(() => {
@@ -120,8 +141,7 @@ export function Residents() {
       if (!last || !(plain(`${r.first_name} ${r.last_name}`).includes(q) || plain(r.pass_id).includes(q))) return [];
       return [{ ...r, last: { ended_at: last.ended_at, lodge_id: last.lodge_id, bed: last.beds?.label ?? "" } }];
     });
-    // A consulta já vem por sobrenome.
-    return sort === "name" ? rows : rows.sort((a, b) => (b.last.ended_at ?? "").localeCompare(a.last.ended_at ?? ""));
+    return sortResidents(rows, sort, (r, key) => (key === "exit" ? r.last.ended_at : personValue(r, key)));
   }, [former, lodgeFilter, term, sort]);
 
   function open(id: string, query: string) {
@@ -154,7 +174,7 @@ export function Residents() {
         <Tabs
           label={t("residents.filterStatus")}
           value={status}
-          onChange={(v) => setStatus(v as "current" | "former")}
+          onChange={(v) => { setStatus(v as "current" | "former"); setSort(v === "former" ? FORMER_SORT : LIVING_SORT); }}
           items={[
             { value: "current", label: t("residents.statusCurrent") },
             { value: "former", label: t("residents.statusPast") },
@@ -178,14 +198,6 @@ export function Residents() {
               </select>
             </label>
           )}
-          {status === "former" && (
-            <label className="res-filter"><span>{t("residents.order")}</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value as "ended" | "name")}>
-                <option value="ended">{t("residents.orderExit")}</option>
-                <option value="name">{t("residents.orderName")}</option>
-              </select>
-            </label>
-          )}
           {status === "current" && (
             <>
               <label className="res-filter"><span>{t("residents.room")}</span>
@@ -203,6 +215,16 @@ export function Residents() {
               </label>
             </>
           )}
+          <div className="res-filter"><label htmlFor="res-order">{t("residents.order")}</label>
+            <span className="res-order">
+              <select id="res-order" value={sort.key} onChange={(e) => setSort(nextSort({ ...sort, key: "" as SortKey }, e.target.value as SortKey))}>
+                {ORDERS[status].map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
+              </select>
+              <button type="button" aria-label={t(sort.dir === "asc" ? "residents.ascending" : "residents.descending")} title={t(sort.dir === "asc" ? "residents.ascending" : "residents.descending")} onClick={() => setSort(nextSort(sort, sort.key))}>
+                {sort.dir === "asc" ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}
+              </button>
+            </span>
+          </div>
         </div>
         {status === "current" && filtering && (
           <div className="res-filtered">
@@ -221,14 +243,14 @@ export function Residents() {
         error ? (
           <Notice kind="error">{t("residents.loadFailed")} <button type="button" className="small" onClick={() => void reload()}>{t("app.retry")}</button></Notice>
         ) : (
-          <LivingTable rows={current} warnings={warnings} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id, query = "") => open(id, query)} />
+          <LivingTable sort={sort} onSort={onSort} rows={current} warnings={warnings} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id, query = "") => open(id, query)} />
         )
       ) : former === undefined ? (
         <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
       ) : former === null ? (
         <Notice kind="error">{t("residents.loadFailed")} <button type="button" className="small" onClick={() => setFormerKey((k) => k + 1)}>{t("app.retry")}</button></Notice>
       ) : (
-        <FormerTable rows={past} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id) => open(id, "?tab=handover")} onReadmit={canAdmit ? setReadmitting : undefined} />
+        <FormerTable sort={sort} onSort={onSort} rows={past} houseName={lodgeFilter ? undefined : lodgeName} onOpen={(id) => open(id, "?tab=handover")} onReadmit={canAdmit ? setReadmitting : undefined} />
       )}
 
       {readmitting && (

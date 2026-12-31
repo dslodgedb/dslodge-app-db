@@ -368,6 +368,11 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 .res-filters { display:flex;flex-wrap:wrap;gap:.5rem 1rem }
 .res-filter { display:inline-flex;align-items:center;gap:.5rem;min-width:0;font-size:.8125rem;color:var(--ink-3) }
 .res-filter > span { white-space:nowrap }
+.res-order { display:inline-flex;align-items:center;gap:.25rem }
+.res-order > select { flex:1;min-width:0 }
+.res-order > button { flex:none;width:44px;padding:0;justify-content:center }
+:root[data-theme] .res-table button.sort-head { display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:left;white-space:nowrap }
+:root[data-theme] .res-table button.sort-head:is(.is-on,:hover) { color:var(--ink) }
 .res-filtered { display:inline-flex;align-items:center;gap:.5rem;margin-left:auto }
 @media (min-width:720px) {
   :root[data-theme] .res-table thead th { height:32px;padding-block:0 }
@@ -397,6 +402,8 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   .res-filters { display:none;flex:1 1 100% }
   .res-filters.is-open { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.75rem;background:var(--surface);border:1px solid var(--line);border-radius:12px }
   .res-filters .res-filter { flex-direction:column;align-items:stretch;gap:.25rem }
+  .res-filters .res-filter:has(.res-order) { grid-column:1 / -1 }
+  .res-order { width:100% }
   .res-filters select { width:100%;min-height:44px }
   .res-filtered { flex:1 1 100%;justify-content:space-between;margin:0 }
 }
@@ -629,11 +636,11 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   :root[data-theme] .task-actions button { min-height:44px }
 }
 
-:root[data-theme] button.ticket.notification { display:grid;grid-template-columns:8px 80px minmax(0,1fr) 112px;align-items:center;gap:8px 16px;min-height:56px;padding:8px 16px;background:var(--surface);text-align:left }
+:root[data-theme] button.ticket.notification { display:grid;grid-template-columns:8px 96px minmax(0,1fr) 112px;align-items:center;gap:8px 16px;min-height:56px;padding:8px 16px;background:var(--surface);text-align:left }
 .notification .notif-text { min-width:0;font-weight:600;line-height:1.25rem;overflow-wrap:anywhere;white-space:normal }
 .notification.is-read .notif-text { font-weight:400;color:var(--ink-2) }
 .notification.is-read { opacity:1 }
-.notif-time { font-size:.875rem;line-height:1.25rem;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ink) }
+.notif-time { white-space:nowrap;font-size:.875rem;line-height:1.25rem;font-weight:400;font-variant-numeric:tabular-nums;color:var(--ink) }
 .notif-time small { display:block;font-size:.8125rem;line-height:1.125rem;color:var(--ink-2) }
 .notif-read { justify-self:end;white-space:nowrap }
 @media (max-width:719px) {

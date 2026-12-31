@@ -1,7 +1,8 @@
 import type { WarningFilter } from "./residentsList";
+import type { Sort } from "./residentsSort";
 
 export type ResidentsView = {
-  tab: "current" | "former"; /** Casa ativa no topo quando a pessoa saiu da lista. */ house: string; lodge: string; term: string; room: string; warnings: WarningFilter; sort: "ended" | "name"; scroll: number; focusId: string | null;
+  tab: "current" | "former"; /** Casa ativa no topo quando a pessoa saiu da lista. */ house: string; lodge: string; term: string; room: string; warnings: WarningFilter; sort: Sort; scroll: number; focusId: string | null;
 };
 
 // Só na memória: a busca pode ter um nome ou PASS ID, que não deve ir para o endereço nem ficar gravado no navegador.
