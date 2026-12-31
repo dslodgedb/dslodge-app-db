@@ -50,8 +50,8 @@ describe("Warning e Final Warning", () => {
     await db.as(station);
     expect(await db.error("select public.record_warning($1, 'final_warning', 'new')", [stay])).toBeNull();
     await db.asSuperuser();
-    const bodies = (await db.query<{ body: string }>("select body from public.handover_entries where kind = 'warning' order by created_at")).rows.map((r) => r.body);
-    expect(bodies[0]).toBe("Final Warning: Last chance");
+    const bodies = (await db.query<{ body: string }>("select body from public.handover_entries where kind = 'warning'")).rows.map((r) => r.body);
+    expect(bodies.sort()).toEqual(["Final Warning: Last chance", "Final Warning: new"]); // mesma transação, mesma hora: a ordem não é garantida
     await db.as(station);
     await db.query("select public.record_warning($1, 'warning', 'Smoking')", [stay]).catch(() => {});
   });
