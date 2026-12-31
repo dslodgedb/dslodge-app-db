@@ -38,8 +38,9 @@ beforeEach(() => {
   ];
 });
 afterEach(() => { cleanup(); rpc.mockClear(); });
-const show = (p: { lodgeId?: string; readOnly?: boolean } = {}) => render(<I18nProvider><NoticeBoard {...p} /></I18nProvider>);
+const show = (p: { lodgeId?: string; readOnly?: boolean; newSignal?: number } = {}) => render(<I18nProvider><NoticeBoard {...p} /></I18nProvider>);
 
+const choose = async (name: "Edit" | "Remove") => { fireEvent.click(await screen.findByRole("button", { name: "Notice actions" })); fireEvent.click(screen.getByRole("menuitem", { name })); };
 const type = (d: HTMLElement, text: string) => { const el = within(d).getByRole("textbox", { name: "Notice" }); el.textContent = text; fireEvent.input(el); return el; };
 const pick = (el: HTMLElement, from: number, to: number) => {
   const r = document.createRange(); r.setStart(el.firstChild!, from); r.setEnd(el.firstChild!, to);
@@ -84,7 +85,7 @@ describe("Notice Board", () => {
     expect(screen.getByRole("textbox", { name: "Notice" }).hasAttribute("autofocus")).toBe(false);
     cleanup();
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await choose("Edit");
     expect(screen.getByRole("textbox", { name: "Notice" }).hasAttribute("autofocus")).toBe(true);
   });
   it("a primeira linha é o título do cartão; aviso de uma linha só não tem título", async () => {
@@ -135,7 +136,7 @@ describe("Notice Board", () => {
     management = true;
     notices = [{ id: "n1", body: "Linen\n[b]Collect[/] at 10:00.", lodge_id: null, created_at: "2026-11-30T15:20:00Z", expires_at: null }];
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await choose("Edit");
     let d = screen.getByRole("dialog");
     const title = within(d).getByRole("textbox", { name: /^Title/ }) as HTMLInputElement;
     expect(title.value).toBe("Linen");
@@ -146,7 +147,7 @@ describe("Notice Board", () => {
     cleanup();
     notices = [{ id: "n1", body: "[red]Linen[/]\nCollect", lodge_id: null, created_at: "2026-11-30T15:20:00Z", expires_at: null }];
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await choose("Edit");
     d = screen.getByRole("dialog");
     expect((within(d).getByRole("textbox", { name: /^Title/ }) as HTMLInputElement).value).toBe("");
     expect(within(d).getByRole("textbox", { name: "Notice" }).textContent).toBe("Linen\nCollect");
@@ -171,7 +172,7 @@ describe("Notice Board", () => {
     expect(await screen.findByText("Fire drill on Friday at 11:00.")).toBeTruthy();
     expect(screen.getAllByText(/Management/).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: "New Notice" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Notice actions" })).toBeNull();
   });
   it("conta da casa sem avisos vê No active notices", async () => {
     notices = [];
@@ -196,10 +197,10 @@ describe("Notice Board", () => {
     expect(await screen.findByText(/could not be refreshed/)).toBeTruthy();
     expect(screen.getByText("Fire drill on Friday at 11:00.")).toBeTruthy();
   });
-  it("View all notices abre a lista completa; o Admin ainda tem Edit e Remove", async () => {
+  it("Manage notices abre a lista completa; o Admin ainda tem Edit e Remove", async () => {
     management = true;
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "View all notices" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Manage notices" }));
     const d = screen.getByRole("dialog");
     expect(within(d).getByText("Boiler service at Amiens on Monday.")).toBeTruthy();
     expect(within(d).getAllByRole("button", { name: "Edit" })).toHaveLength(2);
@@ -213,11 +214,15 @@ describe("Notice Board", () => {
     expect(screen.getByText("Fire drill on Friday at 11:00.")).toBeTruthy();
     expect(screen.getByText("1 of 2")).toBeTruthy();
   });
-  it("texto longo tem Read full notice, que abre o texto inteiro", async () => {
+  it("View details opens the full text and returns to the same notice", async () => {
     const h = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(300);
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Read full notice" }));
-    expect(within(screen.getByRole("dialog")).getByText("Fire drill on Friday at 11:00.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Next notice" }));
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
+    expect(within(screen.getByRole("dialog")).getByText("Boiler service at Amiens on Monday.")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "×" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("2 of 2")).toBeTruthy();
     h.mockRestore();
   });
   it("na prévia de uma casa: só os avisos dela e os comuns, sem botões de edição", async () => {
@@ -225,7 +230,7 @@ describe("Notice Board", () => {
     show({ lodgeId: "c", readOnly: true });
     expect(await screen.findByText("Fire drill on Friday at 11:00.")).toBeTruthy();
     expect(screen.queryByText("1 of 2")).toBeNull();
-    expect(screen.queryByRole("button", { name: /New Notice|Edit|Remove/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /New Notice|Notice actions|Manage/ })).toBeNull();
   });
   it("o Admin publica um aviso para as duas casas", async () => {
     management = true;
@@ -245,8 +250,34 @@ describe("Notice Board", () => {
     fireEvent.change(within(d).getByLabelText("For"), { target: { value: "c" } });
     fireEvent.click(within(d).getByRole("button", { name: "Publish notice" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("post_notice", { p_body: "Connolly: lift out of service.", p_lodge: "c", p_expires_at: null }));
-    fireEvent.click((await screen.findAllByRole("button", { name: "Remove" }))[0]);
+    await choose("Remove");
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove notice" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("remove_notice", { p_id: "n1" }));
+  });
+  it("title, 1 of 3 and Manage notices share the header row; the house sees View all", async () => {
+    management = true;
+    show();
+    await screen.findByText("1 of 2");
+    expect(document.querySelector(".notice-head")!.textContent).toContain("Notice Board1 of 2Manage notices");
+    cleanup(); management = false; show();
+    await screen.findByText("1 of 2");
+    expect(document.querySelector(".notice-head")!.textContent).toBe("Notice Board1 of 2View all");
+  });
+  it("with one notice only management keeps the list button, to edit it", async () => {
+    notices = notices.slice(0, 1);
+    management = true; show();
+    expect(await screen.findByRole("button", { name: "Manage notices" })).toBeTruthy();
+    cleanup(); management = false; show();
+    await screen.findByText("Fire drill on Friday at 11:00.");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+  it("the page title button opens the editor and the board has no second one", async () => {
+    management = true;
+    const { rerender } = show({ newSignal: 0 });
+    await screen.findByText("1 of 2");
+    expect(screen.queryByRole("button", { name: "New Notice" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(<I18nProvider><NoticeBoard newSignal={1} /></I18nProvider>);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Publish notice" })).toBeTruthy();
   });
 });

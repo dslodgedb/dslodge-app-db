@@ -178,12 +178,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 
 /* ---- Home (tema claro): Notice Board vira cartão branco; o bloco "Today" fica sólido na cor da casa ---- */
 :root[data-theme] .topbar { box-shadow:none!important }
-:root[data-theme="light"] .notice-board { background:var(--surface)!important;color:var(--ink);border:0;box-shadow:var(--sh-1),0 0 0 1px var(--line) }
-:root[data-theme="light"] .notice-title { color:var(--ink-2);font-family:var(--font-ui);letter-spacing:0;text-transform:none;font-size:.8125rem;font-weight:600 }
-:root[data-theme="light"] .notice-board .notice-new { background:var(--hc)!important;border:0!important;color:#fff!important }
-:root[data-theme="light"] .notice-empty,:root[data-theme="light"] .notice-meta { color:var(--ink-3);font-family:var(--font-ui);letter-spacing:0 }
-:root[data-theme="light"] .notice-body { color:var(--ink) }
-:root[data-theme="light"] .notice-item { border-top-color:var(--line) }
 :root[data-theme="light"] .today-head { background:var(--hc)!important;background-image:none!important }
 
 /* O selo da casa no topo só existe no computador (no celular a casa aparece no logo). */
