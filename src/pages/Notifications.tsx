@@ -4,7 +4,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { notificationText, type NotificationRow } from "@/lib/services";
-import { formatDateTime } from "@/lib/time";
+import { formatDate, formatTime } from "@/lib/time";
 import { Skeleton } from "@/components/Skeleton";
 
 /** Notificações (s.11): avisos para a gestão; marcar como lida não resolve o item. */
@@ -61,11 +61,9 @@ export function Notifications() {
             <li key={n.id}>
               <button type="button" className={`ticket notification${n.read ? " is-read" : ""}`} onClick={() => void read(n)}>
                 <span className={`notif-dot kind-${n.kind}`} aria-hidden="true" />
-                <span className="ticket-main">
-                  <strong>{notificationText(n, t, lodgeName)}</strong>
-                  <span className="muted">{formatDateTime(n.created_at, locale)}</span>
-                </span>
-                {!n.read && <span className="ticket-side"><span className="tag">{t("notifications.markRead")}</span></span>}
+                <span className="notif-time">{formatTime(n.created_at, locale)}<small>{formatDate(n.created_at, locale)}</small></span>
+                <span className="notif-text">{notificationText(n, t, lodgeName)}</span>
+                {!n.read && <span className="tag notif-read">{t("notifications.markRead")}</span>}
               </button>
             </li>
           ))}
