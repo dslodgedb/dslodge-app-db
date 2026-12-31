@@ -37,7 +37,8 @@ vi.mock("@/auth/AuthProvider", () => ({
 }));
 
 import { I18nProvider } from "@/i18n";
-import { groupRounds, Handover, type Entry } from "./Handover";
+import { groupRounds, type Entry } from "@/components/handover/entries";
+import { Handover } from "./Handover";
 import { Tasks } from "./Tasks";
 import { TicketDialog, type Ticket } from "./Maintenance";
 import { MaintenanceDialog } from "@/components/MaintenanceDialog";
