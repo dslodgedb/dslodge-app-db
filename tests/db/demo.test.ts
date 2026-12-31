@@ -3,7 +3,7 @@
 // demo.clear() tem de devolver o banco ao estado anterior.
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Db, type Actor } from "./helpers";
+import { Db, type Actor, demoSeedSql } from "./helpers";
 
 let db: Db;
 let manager: Actor;
@@ -34,7 +34,7 @@ beforeAll(async () => {
   connolly = await db.lodgeId("CONNOLLY");
   await db.asSuperuser();
   before = await counts();
-  await db.query(readFileSync("supabase/seed/demo.sql", "utf8"));
+  await db.query(demoSeedSql());
   await db.query(readFileSync("supabase/seed/demo-enrich.sql", "utf8"));
   seeded = (await db.one<{ r: Record<string, number | string> }>("select demo.seed() r")).r;
   first = String(seeded.first_day);

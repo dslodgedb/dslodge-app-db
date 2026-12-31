@@ -19,14 +19,21 @@ export function checkSteps(slots: string[], runs: CheckRun[], day: string, now: 
 }
 
 type TicketSteps = { status: string; created_at: string; created_by: string; resolved_at: string | null };
-type TicketEvent = { kind: string; to_value: string | null; staff_id: string | null; at: string };
+type TicketEvent = { kind: string; from_value?: string | null; to_value: string | null; staff_id: string | null; at: string };
 export type TicketFlag = "on_hold" | "reopened" | null;
 
 /**
  * Pedido de manutenção: Open, In progress, Resolved. Ao sair de Resolved começa outra volta e as datas da anterior não valem.
- * On hold não é etapa: fica na última em que estava. `events` nulo = histórico não carregado.
+ * On hold não é etapa: fica na última em que estava. Cancelado termina a régua no lugar de Resolved. `events` nulo = histórico não carregado.
  */
 export function maintenanceSteps(ticket: TicketSteps, events: TicketEvent[] | null): { steps: RawStep[]; flag: TicketFlag } {
+  if (ticket.status === "cancelled") {
+    const end = (events ?? []).filter((e) => e.kind === "cancelled").sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
+    const { steps, flag } = maintenanceSteps({ ...ticket, status: end?.from_value ?? "open" }, events);
+    // Só as etapas em que o pedido chegou a estar.
+    const before = steps.filter((s) => s.key !== "resolved" && (s.state === "current" || s.state === "done"));
+    return { flag: flag === "on_hold" ? null : flag, steps: [...before.map((s) => ({ ...s, state: "done" as const })), { key: "cancelled", state: "current", at: end?.at ?? null, by: end?.staff_id ?? null }] };
+  }
   const { status } = ticket;
   const moves = (events ?? []).filter((e) => e.kind === "status").sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const restarts = (e: TicketEvent, i: number) => e.to_value === "reopened" || (moves[i - 1]?.to_value === "resolved" && e.to_value !== "resolved");

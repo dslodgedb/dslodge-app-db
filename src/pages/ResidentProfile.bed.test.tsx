@@ -23,10 +23,11 @@ function query() {
 vi.mock("@/lib/supabase", () => ({ supabaseConfigured: true, supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => query() } }));
 const beds = [
   { lodge_id: "a", lodge_code: "AMIENS", room_id: "x", room_kind: "room", room_code: "4", room_sort: 4, bed_id: "b9", bed_number: 3, bed_label: "4C", bed_status: "in_use", stay_id: null, stay_status: null },
+  { lodge_id: "c", lodge_code: "CONNOLLY", room_id: "y", room_kind: "room", room_code: "9", room_sort: 9, bed_id: "c9", bed_number: 1, bed_label: "9A", bed_status: "in_use", stay_id: null, stay_status: null },
 ];
 vi.mock("@/lib/useOccupancy", () => ({ useOccupancy: () => ({ beds, loading: false, error: null, reload: vi.fn() }) }));
 vi.mock("@/auth/AuthProvider", () => ({
-  useAuth: () => ({ lodges: [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }], canWriteLodge: () => true, isManagement: true, post: null }),
+  useAuth: () => ({ lodges: [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }, { id: "c", code: "CONNOLLY", name: "Connolly", short_name: "Connolly" }], canWriteLodge: () => true, isManagement: true, post: null }),
 }));
 
 import { I18nProvider } from "@/i18n";
@@ -77,6 +78,14 @@ describe("Perfil: cama", () => {
     fireEvent.change(within(dlg).getByRole("combobox"), { target: { value: "b9" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Confirm readmission" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("admit_resident", expect.objectContaining({ p_lodge: "a", p_bed: "b9", p_resident_id: "r1" })));
+  });
+  it("'Change bed' só oferece camas da mesma casa e diz como mudar de casa", async () => {
+    stays = [stay()];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change bed" }));
+    const dlg = document.querySelector("dialog[open]") as HTMLElement;
+    expect(within(dlg).queryByRole("option", { name: "9A" })).toBeNull();
+    expect(within(dlg).getByText("To move house, cancel this bed and make a new booking.")).toBeTruthy();
   });
   it("a opção da lista mostra a etiqueta da cama livre", async () => {
     stays = [stay()];

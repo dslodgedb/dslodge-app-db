@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import pg from "pg";
 
 const url = process.env.LOCAL_PG_URL ?? "postgresql://postgres@localhost:54322";
@@ -9,6 +10,11 @@ const dbName = process.env.LOCAL_PG_DB ?? "dslodge";
  *  - "password": só a senha.
  */
 export type Actor = { userId: string | null; staffId: string; role: string; session?: "password" | "email_code" };
+
+/** O seed de demonstração ainda liga duas estadias de casas diferentes; o banco não aceita mais: vira saída e nova entrada. */
+export const demoSeedSql = () => readFileSync("supabase/seed/demo.sql", "utf8")
+  .replace("end_reason = 'transfer' where id = v_rec2.id", "end_reason = 'out', out_reason = 'Moved to the other house' where id = v_rec2.id")
+  .replace("'active', v_rec2.id, v_at, v_mgr", "'active', null, v_at, v_mgr");
 
 const MANAGEMENT = ["manager", "owner", "developer"];
 

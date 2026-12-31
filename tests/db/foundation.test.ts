@@ -233,10 +233,9 @@ describe("Residentes, estadias e permissões por Lodge", () => {
     expect((await db.query("select 1 from public.residents r join public.stays s on s.resident_id = r.id where s.id = $1", [stay])).rowCount).toBe(1);
   });
 
-  it("Transferência entre Lodges encerra a estadia de origem e abre outra ligada a ela", async () => {
+  it("Troca de cama na mesma casa encerra a estadia de origem e abre outra ligada a ela", async () => {
     await assume(porterA, "float", null);
-    const [a] = await db.freeBeds("AMIENS");
-    const [c] = await db.freeBeds("CONNOLLY");
+    const [a, c] = await db.freeBeds("AMIENS", 2);
     const stay = await admit(porterA, amiens, a);
     await db.as(porterA);
     const next = (await db.one<{ id: string }>("select public.transfer_resident($1, $2) as id", [stay, c])).id;
@@ -244,7 +243,7 @@ describe("Residentes, estadias e permissões por Lodge", () => {
     const rows = await db.query("select id, lodge_id, status, end_reason, transfer_from_stay_id from public.stays where id in ($1, $2)", [stay, next]);
     const byId = Object.fromEntries(rows.rows.map((r) => [r.id, r]));
     expect(byId[stay]).toMatchObject({ status: "ended", end_reason: "transfer", lodge_id: amiens });
-    expect(byId[next]).toMatchObject({ status: "active", lodge_id: connolly, transfer_from_stay_id: stay });
+    expect(byId[next]).toMatchObject({ status: "active", lodge_id: amiens, transfer_from_stay_id: stay });
   });
 
   it("B19: abrir o perfil de um residente fica registrado no log de leitura", async () => {

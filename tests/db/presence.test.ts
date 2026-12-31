@@ -241,16 +241,19 @@ describe("Room Check e Seen", () => {
     expect(await db.one("select place, recorded_by from public.sightings where resident_id = $1", [a.resident])).toEqual({ place: "Cozinha", recorded_by: officeA.staffId });
   });
 
-  it("B37/B21: transferência gera Seen de check-in no turno da entrada; checks anteriores ficam no Lodge de origem", async () => {
+  it("B37/B21: sair de uma casa e entrar na outra gera Seen de check-in no turno da entrada; checks anteriores ficam na casa de origem", async () => {
     const a = await admit("AMIENS", "Ana");
     const day = daysAgo(1);
     const run12 = await openCheck(float, amiens, day, "12:00");
     await mark(float, run12, a.stay, "seen");
-    // Transferência às 15h (Day) desse dia para Connolly.
+    // Sai de Amiens e entra em Connolly às 15h (Day) desse dia, com uma reserva nova.
     const [cBed] = await db.freeBeds("CONNOLLY");
+    const boss = await db.createStaff("manager", "Gestora");
+    await db.as(boss);
+    await db.query("select public.decide_out($1, 'Moved house', false, public.operational_day_start($2::date) + interval '8 hours')", [a.stay, day]);
     await db.as(float);
     const newStay = (
-      await db.one<{ id: string }>("select public.transfer_resident($1, $2, public.operational_day_start($3::date) + interval '8 hours') as id", [a.stay, cBed, day])
+      await db.one<{ id: string }>("select public.admit_resident(p_lodge => $1, p_bed => $2, p_resident_id => $3, p_admitted_at => public.operational_day_start($4::date) + interval '8 hours') as id", [connolly, cBed, a.resident, day])
     ).id;
     const inConnolly = await seen(connolly, day, a.resident);
     expect(inConnolly.day_sources).toContain("check-in");

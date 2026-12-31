@@ -230,7 +230,7 @@ export function Audit() {
                               <tr key={c.field}>
                                 <th scope="row">{fieldLabel(c.field)}</th>
                                 <td data-label={t("audit.before")}>{r.action === "INSERT" ? "—" : formatAuditValue(c.before, ctx)}</td>
-                                <td data-label={t("audit.after")}>{r.action === "DELETE" ? "—" : formatAuditValue(c.after, ctx)}</td>
+                                <td data-label={t("audit.after")}>{r.action === "DELETE" && c.field !== "delete_reason" ? "—" : formatAuditValue(c.after, ctx)}</td>
                               </tr>
                             ))}
                           </tbody>

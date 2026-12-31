@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { LoadFailed } from "@/components/LoadFailed";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { FilterBar } from "@/components/FilterBar";
 import { matchesText, type FilterDef } from "@/lib/filters";
 import { useUrlFilters } from "@/lib/useUrlFilters";
@@ -18,13 +18,15 @@ import { LodgeTabs } from "@/components/LodgeTabs";
 import { useLodgeState } from "@/lib/activeLodge";
 import { MaintenanceDialog, PRIORITY_LABEL, type Priority } from "@/components/MaintenanceDialog";
 import { Notice } from "@/components/Notice";
+import { ReasonDialog } from "@/components/ReasonDialog";
+import { RowMenu } from "@/components/residents/RowMenu";
 import { Skeleton } from "@/components/Skeleton";
 import { StepRuler } from "@/components/StepRuler";
 import { maintenanceSteps } from "@/lib/processSteps";
 import { Tabs } from "@/components/Tabs";
 import { useToast } from "@/components/Toast";
 
-export type TicketStatus = "open" | "in_progress" | "on_hold" | "resolved" | "reopened";
+export type TicketStatus = "open" | "in_progress" | "on_hold" | "resolved" | "reopened" | "cancelled";
 export type Ticket = {
   id: string;
   lodge_id: string;
@@ -38,7 +40,7 @@ export type Ticket = {
   resolved_at: string | null;
   overdue: boolean;
 };
-type Event = { id: number; kind: "created" | "status" | "deadline" | "note" | "priority"; from_value: string | null; to_value: string | null; note: string | null; staff_id: string | null; at: string };
+type Event = { id: number; kind: "created" | "status" | "deadline" | "note" | "priority" | "edited" | "cancelled"; from_value: string | null; to_value: string | null; note: string | null; staff_id: string | null; at: string };
 
 export const STATUS_LABEL: Record<TicketStatus, MessageKey> = {
   open: "maintenance.s_open",
@@ -46,19 +48,24 @@ export const STATUS_LABEL: Record<TicketStatus, MessageKey> = {
   on_hold: "maintenance.s_on_hold",
   resolved: "maintenance.s_resolved",
   reopened: "maintenance.s_reopened",
+  cancelled: "maintenance.s_cancelled",
 };
+type TicketTab = "open" | "resolved" | "cancelled";
+const tabOf = (s: TicketStatus): TicketTab => (s === "resolved" || s === "cancelled" ? s : "open");
 
 /** Manutenção (s.7): chamados simples de abrir e resolver, prazo por prioridade, histórico. */
 export function Maintenance() {
   const { t, locale } = useI18n();
-  const { canWriteLodge } = useAuth();
+  const { canWriteLodge, isManagement, isStation, post } = useAuth();
   const toast = useToast();
   const [lodgeId, setLodgeId] = useLodgeState();
-  const [tab, setTab] = useState<"open" | "resolved">("open");
+  const [tab, setTab] = useState<TicketTab>("open");
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<Ticket | null>(null);
+  const [editing, setEditing] = useState<Ticket | null>(null);
+  const [ending, setEnding] = useState<{ ticket: Ticket; how: "cancel" | "delete" } | null>(null);
   const begin = useLatestRequest();
 
   const load = useCallback(async () => {
@@ -85,7 +92,7 @@ export function Maintenance() {
   const { values: fv, set: setFilters, clear: clearFilters } = useUrlFilters(filterDefs);
   const filtering = Object.keys(fv).length > 0;
   const list = (tickets ?? [])
-    .filter((x) => (tab === "open" ? x.status !== "resolved" : x.status === "resolved"))
+    .filter((x) => tabOf(x.status) === tab)
     .filter((x) => matchesText([x.location, x.description], fv.q ?? ""))
     .filter((x) => !fv.priority || x.priority === fv.priority)
     .filter((x) => fv.overdue !== "1" || x.overdue)
@@ -93,6 +100,25 @@ export function Maintenance() {
   // Vencidas, depois urgentes, depois o prazo mais próximo; as resolvidas seguem a ordem do banco.
   const rank = { urgent: 0, normal: 1, low: 2 };
   if (tab === "open") list.sort((a, b) => Number(b.overdue) - Number(a.overdue) || rank[a.priority] - rank[b.priority] || a.deadline_at.localeCompare(b.deadline_at));
+
+  async function setStatus(ticket: Ticket, status: "resolved" | "reopened") {
+    const { error } = await supabase.rpc("maintenance_set_status", { p_ticket: ticket.id, p_status: status, p_deadline: null, p_note: null });
+    if (error) return toast.error(t(errorKey(error)));
+    toast.success(t(status === "reopened" ? "maintenance.reopened" : "maintenance.updated"));
+    await load();
+  }
+  const canWrite = canWriteLodge(lodgeId);
+  const canResolve = isManagement || isStation || (post?.function === "office" && post.lodge_id === lodgeId);
+  const menu = (x: Ticket) => {
+    const at = tabOf(x.status);
+    return [
+      ...(canWrite && at !== "cancelled" ? [{ key: "edit", label: t("app.edit"), onSelect: () => setEditing(x) }] : []),
+      ...(canResolve && at === "open" ? [{ key: "resolve", label: t("maintenance.resolve"), onSelect: () => void setStatus(x, "resolved") }] : []),
+      ...(canWrite && at === "open" ? [{ key: "cancel", label: t("maintenance.cancel"), onSelect: () => setEnding({ ticket: x, how: "cancel" }) }] : []),
+      ...(isManagement && at === "cancelled" ? [{ key: "reopen", label: t("maintenance.reopen"), onSelect: () => void setStatus(x, "reopened") }] : []),
+      ...(isManagement ? [{ key: "delete", label: t("app.delete"), danger: true, onSelect: () => setEnding({ ticket: x, how: "delete" }) }] : []),
+    ];
+  };
 
   return (
     <section className="page">
@@ -105,13 +131,14 @@ export function Maintenance() {
           size="sm"
           label={t("maintenance.title")}
           value={tab}
-          onChange={(v) => setTab(v as "open" | "resolved")}
+          onChange={(v) => setTab(v as TicketTab)}
           items={[
             { value: "open", label: t("maintenance.openTab") },
             { value: "resolved", label: t("maintenance.resolvedTab") },
+            { value: "cancelled", label: t("maintenance.cancelledTab") },
           ]}
         />
-        {canWriteLodge(lodgeId) && <button className="primary" onClick={() => setCreating(true)}>{t("maintenance.new")}</button>}
+        {canWrite && <button className="primary" onClick={() => setCreating(true)}>{t("maintenance.new")}</button>}
       </div>
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={filtering && tickets ? list.length : undefined} />
 
@@ -123,7 +150,9 @@ export function Maintenance() {
         <div className="card empty-state"><p className="muted">{t("maintenance.empty")}</p></div>
       ) : (
         <ul className="ticket-list">
-          {list.map((x) => (
+          {list.map((x) => {
+            const items = menu(x);
+            return (
             <li key={x.id}>
               <div className={`ticket prio-${x.priority}${x.overdue ? " is-overdue" : ""}`}>
                 <span className="ticket-prio">{t(PRIORITY_LABEL[x.priority])}</span>
@@ -134,9 +163,11 @@ export function Maintenance() {
                   <span className={`tag${x.status === "resolved" ? " tag-ok" : ""}`}>{t(STATUS_LABEL[x.status])}</span>
                 </span>
                 <span className="ticket-deadline"><small className="muted">{t("maintenance.deadline")}</small> {formatDateTime(x.deadline_at, locale)}</span>
+                <span className="ticket-menu">{items.length > 0 && <RowMenu label={t("residents.moreFor", { name: x.location })} items={items} />}</span>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 
@@ -162,7 +193,69 @@ export function Maintenance() {
           }}
         />
       )}
+      {editing && (
+        <EditTicket
+          ticket={editing}
+          onClose={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            toast.success(t("maintenance.updated"));
+            void load();
+          }}
+        />
+      )}
+      {ending && (
+        <ReasonDialog
+          title={t(`maintenance.${ending.how}`)}
+          action={t(`maintenance.${ending.how}`)}
+          danger={ending.how === "delete"}
+          body={<><p><strong>{ending.ticket.location}</strong> · {ending.ticket.description}</p><p>{t(`maintenance.${ending.how}Body`)}</p></>}
+          onClose={() => setEnding(null)}
+          onConfirm={async (reason) => {
+            const { error } = await supabase.rpc(`${ending.how}_maintenance`, { p_ticket: ending.ticket.id, p_reason: reason });
+            if (error) return t(errorKey(error));
+            toast.success(t(ending.how === "cancel" ? "maintenance.cancelled" : "maintenance.deleted"));
+            setEnding(null);
+            void load();
+            return null;
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+function EditTicket({ ticket, onClose, onDone }: { ticket: Ticket; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const [location, setLocation] = useState(ticket.location);
+  const [description, setDescription] = useState(ticket.description);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error: err } = await supabase.rpc("update_maintenance", { p_ticket: ticket.id, p_location: location, p_description: description });
+    setBusy(false);
+    if (err) return setError(t(errorKey(err)));
+    onDone();
+  }
+  return (
+    <Dialog
+      title={t("maintenance.editTitle")}
+      onClose={onClose}
+      footer={
+        <>
+          <DialogCancel>{t("app.cancel")}</DialogCancel>
+          <button type="submit" form="ticket-edit" className="primary" disabled={busy || !location.trim() || !description.trim()}>{t("app.save")}</button>
+        </>
+      }
+    >
+      <form id="ticket-edit" className="form" onSubmit={submit}>
+        <label>{t("maintenance.location")}<input required value={location} onChange={(e) => setLocation(e.target.value)} autoFocus /></label>
+        <label>{t("maintenance.description")}<textarea required rows={4} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+        <Notice kind="error">{error}</Notice>
+      </form>
+    </Dialog>
   );
 }
 
@@ -190,7 +283,7 @@ function TicketText({ text }: { text: string }) {
 
 export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onClose: () => void; onDone: () => void }) {
   const { t, locale } = useI18n();
-  const { isManagement, post } = useAuth();
+  const { isManagement: management, isStation, post } = useAuth();
   const staffList = useStaffList();
   const [events, setEvents] = useState<Event[] | null>(null);
   const [historyFailed, setHistoryFailed] = useState(false);
@@ -199,7 +292,10 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
   const [deadline, setDeadline] = useState<Date | null>(new Date(ticket.deadline_at));
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const canResolve = isManagement || (post?.function === "office" && post.lodge_id === ticket.lodge_id);
+  // Cancelado só mostra o que houve; para mexer, Reopen no menu.
+  const closed = ticket.status === "cancelled";
+  const isManagement = management && !closed;
+  const canResolve = isManagement || (!closed && (isStation || (post?.function === "office" && post.lodge_id === ticket.lodge_id)));
 
   useEffect(() => {
     void supabase
@@ -235,6 +331,7 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
     return t(`maintenance.ev_${e.kind}` as MessageKey);
   };
 
+  const cancelled = closed ? events?.find((e) => e.kind === "cancelled") : undefined;
   const { steps, flag } = maintenanceSteps(ticket, events);
   const stepState = {
     done: t("maintenance.stepDone"), current: t("maintenance.stepCurrent"), upcoming: t("maintenance.stepUpcoming"),
@@ -271,6 +368,7 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
           hint: s.at ? [formatDateTime(s.at, locale), s.by && nameOf(s.by)].filter(Boolean).join(" · ") : undefined,
         }))}
       />
+      {cancelled?.note && <p>{t("maintenance.cancelReason", { reason: cancelled.note })}</p>}
       <p>{ticket.description}</p>
       <p className="muted small-text">
         {t(PRIORITY_LABEL[ticket.priority])} · {t("maintenance.deadline")}: {formatDateTime(ticket.deadline_at, locale)}
@@ -282,7 +380,7 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
           <label>
             {t("maintenance.setStatus")}
             <select value={status} onChange={(e) => setStatus(e.target.value as TicketStatus)}>
-              {(Object.keys(STATUS_LABEL) as TicketStatus[]).map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}
+              {(Object.keys(STATUS_LABEL) as TicketStatus[]).filter((s) => s !== "cancelled").map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}
             </select>
           </label>
           {ticket.status !== "resolved" && <button type="button" className="primary" onClick={() => void save("resolved", null)}><Check size={16} aria-hidden="true" /> {t("maintenance.resolve")}</button>}

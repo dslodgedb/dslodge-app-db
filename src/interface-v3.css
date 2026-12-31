@@ -659,8 +659,8 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 @media (max-width:719px) { .seen-meter .check-toggle { display:flex;margin:4px 0 } :root[data-theme] .seen-btn { min-height:44px } .seen-meter-side { justify-items:start } }
 
 @media (min-width:720px) { .table .when { width:152px;white-space:nowrap } }
-@media (min-width:1100px) { .warnings-table th:nth-child(1) { width:168px } .warnings-table th:nth-child(2) { width:128px } .warnings-table th:nth-child(4) { width:208px } .warnings-table th:nth-child(5) { width:160px } .warnings-table th:nth-child(6) { width:216px } .warnings-table td:last-child button { white-space:nowrap } }
-.warnings-table td > .tag:first-child { margin-left:0 }
+@media (min-width:1100px) { .warnings-table th:nth-child(1) { width:168px } .warnings-table th:nth-child(2) { width:128px } .warnings-table th:nth-child(4) { width:208px } .warnings-table th:nth-child(5) { width:160px } .warnings-table th:nth-child(6) { width:72px } .warnings-table td:last-child button { white-space:nowrap } }
+.warnings-table td > .tag { margin:2px 4px 2px 0 }
 .warning-code small { display:block;line-height:1.125rem }
 :root[data-theme] .warning-code button.tag { margin-top:4px;white-space:normal;text-align:left }
 
@@ -778,3 +778,25 @@ button.user-menu-btn { width:auto;display:inline-flex;align-items:center;gap:4px
 .status-box select { width:100% }
 /* Etiqueta que passa para a linha de baixo alinha com o texto da célula. */
 .deliveries-table td > .tag { margin:0 }
+
+/* Ação principal da linha e menu "···" juntos, no fim. */
+:root[data-theme] td.row-actions { white-space:nowrap }
+td.row-actions > * + * { margin-left:8px }
+td.row-actions > * { vertical-align:middle }
+@media (min-width:720px) { :root[data-theme] td.row-actions { display:table-cell;text-align:right } }
+.warning-code > * + * { display:flex;width:fit-content;margin-top:4px }
+@media (max-width:719px) { .warnings-table .warning-code > * + * { margin:0 0 0 124px } }
+/* Maintenance: o menu fica no fim da linha; no celular, ao lado do prazo. */
+.ticket-menu { position:relative;z-index:1;justify-self:end }
+@media (min-width:1024px) { div.ticket { grid-template-columns:104px 160px minmax(0,1fr) auto 144px 40px } }
+@media (max-width:1023px) { .ticket .ticket-deadline { grid-column:1/-1;grid-row:4;align-self:center;padding-right:48px } .ticket-menu { grid-column:1/-1;grid-row:4 } }
+:root[data-theme] .late-day .task-item { grid-template-columns:96px minmax(0,1fr) auto }
+.late-pick { display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer }
+@media (max-width:719px) { :root[data-theme] .late-day .task-item { grid-template-columns:72px minmax(0,1fr);column-gap:12px } }
+/* No celular, só o menu cabe ao lado do título. */
+@media (max-width:719px) {
+  :root[data-theme] .manage-list .task-item.no-check { grid-template-columns:minmax(0,1fr) auto;align-items:center }
+  :root[data-theme] .manage-list .task-item.no-check > .task-actions { grid-column:2 }
+  .task-actions { align-items:center }
+}
+.timeline.compact .timeline-item { padding:12px 16px }

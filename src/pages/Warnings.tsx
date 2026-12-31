@@ -13,9 +13,10 @@ import { residentName, staffName } from "@/lib/types";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { useStaffList } from "@/lib/useStaffList";
-import { Dialog, DialogCancel } from "@/components/Dialog";
 import { LodgeTabs } from "@/components/LodgeTabs";
 import { useLodgeState } from "@/lib/activeLodge";
+import { ReasonDialog } from "@/components/ReasonDialog";
+import { RowMenu } from "@/components/residents/RowMenu";
 import { Skeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/Toast";
 import { WARNING_LABEL, WarningDialog, type WarningType } from "@/components/WarningDialog";
@@ -36,7 +37,7 @@ type WarningRow = {
   residents: { first_name: string; last_name: string } | null;
 };
 
-/** Warnings (s.7): Warning e Final Warning; FW ativo vira etiqueta; só a gestão desativa FW. */
+/** Warnings (s.7): Warning e Final Warning; FW ativo vira etiqueta; só a gestão edita, cancela, reativa e exclui. */
 export function Warnings() {
   const { t, locale } = useI18n();
   const { canWriteLodge, isManagement } = useAuth();
@@ -47,8 +48,8 @@ export function Warnings() {
   const [rows, setRows] = useState<WarningRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [deactivating, setDeactivating] = useState<WarningRow | null>(null);
-  const [reason, setReason] = useState("");
+  const [editing, setEditing] = useState<WarningRow | null>(null);
+  const [ending, setEnding] = useState<{ warning: WarningRow; how: "cancel" | "delete" } | null>(null);
   const [deactivated, setDeactivated] = useState<{ code: string; name: string } | null>(null);
   const [confirming, setConfirming] = useState<WarningRow | null>(null);
   const begin = useLatestRequest();
@@ -89,17 +90,33 @@ export function Warnings() {
     .filter((w) => !fv.by || w.issued_by === fv.by)
     .filter((w) => (!fv.from || w.issued_at.slice(0, 10) >= fv.from) && (!fv.to || w.issued_at.slice(0, 10) <= fv.to));
 
-  async function deactivate() {
-    if (!deactivating) return;
-    const { data, error } = await supabase.rpc("deactivate_final_warning", { p_id: deactivating.id, p_reason: reason });
+  async function reactivate(w: WarningRow) {
+    const { error } = await supabase.rpc("reactivate_warning", { p_id: w.id });
     if (error) return toast.error(t(errorKey(error)));
-    toast.success(t("warnings.deactivated"));
-    const code = (data as { report_code?: string } | null)?.report_code;
-    if (code) setDeactivated({ code, name: deactivating.residents ? residentName(deactivating.residents) : "" });
-    setDeactivating(null);
-    setReason("");
+    toast.success(t("warnings.reactivated"));
     await load();
   }
+  async function end(reason: string) {
+    if (!ending) return null;
+    const { warning, how } = ending;
+    const { data, error } = await supabase.rpc(`${how}_warning`, { p_id: warning.id, p_reason: reason });
+    if (error) return t(errorKey(error));
+    toast.success(t(how === "cancel" ? "warnings.cancelled" : "warnings.deleted"));
+    // Cancelar um Final Warning gera um report: o código aparece aqui.
+    const code = (data as { report_code?: string } | null)?.report_code;
+    setEnding(null);
+    if (code) setDeactivated({ code, name: person(warning) });
+    void load();
+    return null;
+  }
+  const person = (w: WarningRow) => (w.residents ? residentName(w.residents) : "");
+  const menu = (w: WarningRow) => [
+    { key: "edit", label: t("app.edit"), onSelect: () => setEditing(w) },
+    w.active
+      ? { key: "cancel", label: t("warnings.cancel"), onSelect: () => setEnding({ warning: w, how: "cancel" }) }
+      : { key: "reactivate", label: t("warnings.reactivate"), onSelect: () => void reactivate(w) },
+    { key: "delete", label: t("app.delete"), danger: true, onSelect: () => setEnding({ warning: w, how: "delete" }) },
+  ];
 
   const nameOf = (id: string) => staffName(staffList.find((s) => s.id === id)) || "—";
 
@@ -121,9 +138,9 @@ export function Warnings() {
       ) : shown.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("warnings.empty")}</p></div>
       ) : (
-        <div className="table-scroll"><table className="table warnings-table">
+        <div className="table-scroll"><table className="table row-actions-table warnings-table">
           <thead>
-            <tr><th>{t("sheet.resident")}</th><th>{t("warnings.type")}</th><th>{t("warnings.note")}</th><th>{t("warnings.code")}</th><th>{t("warnings.recordedAt")}</th><th /></tr>
+            <tr><th>{t("sheet.resident")}</th><th>{t("warnings.type")}</th><th>{t("warnings.note")}</th><th>{t("warnings.code")}</th><th>{t("warnings.recordedAt")}</th><th><span className="sr-only">{t("app.actions")}</span></th></tr>
           </thead>
           <tbody>
             {shown.map((w) => (
@@ -133,23 +150,24 @@ export function Warnings() {
                 </td>
                 <td data-label={t("warnings.type")}>
                   <span className={`tag${w.type === "final_warning" && w.active ? " tag-danger fw-tag" : ""}`}>{t(WARNING_LABEL[w.type])}</span>
-                  {!w.active && ` ${t("warnings.inactive")}`}
+                  {!w.active && <span className="tag">{t("warnings.inactive")}</span>}
                 </td>
-                <td data-label={t("warnings.note")}>{w.note}</td>
+                <td data-label={t("warnings.note")}>
+                  {w.note || (w.active ? "—" : "")}
+                  {!w.active && w.deactivation_reason && <div className="muted small-text">{w.deactivation_reason}</div>}
+                </td>
                 <td className="warning-code" data-label={t("warnings.code")}>
                   {w.entry?.report_code ? <ReportCodeLink code={w.entry.report_code} /> : "—"}
-                  {w.entry?.report_code && w.code_confirmed_at && <small className="muted">{t("warnings.codeConfirmed")}</small>}
-                  {w.entry?.report_code && !w.code_confirmed_at && (
-                    canWriteLodge(lodgeId) ? (
-                      <button className="small tag tag-warning" onClick={() => setConfirming(w)}>{t("report.unconfirmed")}</button>
-                    ) : <span className="tag tag-warning">{t("report.unconfirmed")}</span>
+                  {w.entry?.report_code && w.code_confirmed_at && <span className="tag tag-ok">{t("warnings.codeConfirmed")}</span>}
+                  {w.entry?.report_code && !w.code_confirmed_at && w.active && (
+                    canWriteLodge(lodgeId)
+                      ? <button className="small" onClick={() => setConfirming(w)}>{t("warnings.confirmCode")}</button>
+                      : <span className="tag tag-warning">{t("report.unconfirmed")}</span>
                   )}
                 </td>
                 <td data-label={t("warnings.recordedAt")}>{formatDateTime(w.issued_at, locale)}<div className="muted small-text">{nameOf(w.issued_by)}</div></td>
-                <td>
-                  {isManagement && w.type === "final_warning" && w.active && (
-                    <button className="small" onClick={() => setDeactivating(w)}>{t("warnings.deactivate")}</button>
-                  )}
+                <td className="row-actions">
+                  {isManagement && <RowMenu label={t("residents.moreFor", { name: person(w) })} items={menu(w)} />}
                 </td>
               </tr>
             ))}
@@ -168,27 +186,32 @@ export function Warnings() {
           }}
         />
       )}
-      {deactivating && (
-        <Dialog
-          title={t("warnings.deactivate")}
-          onClose={() => setDeactivating(null)}
-          footer={
+      {editing && (
+        <WarningDialog
+          residents={[]}
+          editing={{ id: editing.id, type: editing.type, note: editing.note, issued_at: editing.issued_at, name: person(editing) }}
+          onClose={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            toast.success(t("warnings.updated"));
+            void load();
+          }}
+        />
+      )}
+      {ending && (
+        <ReasonDialog
+          title={t(`warnings.${ending.how}`)}
+          action={t(`warnings.${ending.how}`)}
+          danger={ending.how === "delete"}
+          body={
             <>
-              <DialogCancel>{t("report.deactivateNo")}</DialogCancel>
-              <button className="danger" disabled={!reason.trim()} onClick={() => void deactivate()}>{t("report.deactivateYes")}</button>
+              <p><strong>{person(ending.warning)}</strong> · {t(WARNING_LABEL[ending.warning.type])}</p>
+              <p>{t(ending.how === "delete" ? "warnings.deleteBody" : ending.warning.type === "final_warning" ? "warnings.cancelFinalBody" : "warnings.cancelBody")}</p>
             </>
           }
-        >
-          <p>{deactivating.residents ? residentName(deactivating.residents) : ""}</p>
-          {deactivating.entry?.report_code && (
-            <p>{t("report.recordedIn")} <ReportCodeLink code={deactivating.entry.report_code} /></p>
-          )}
-          <p><strong>{t("report.deactivateAsk")}</strong></p>
-          <label className="form">
-            {t("warnings.deactivateReason")}
-            <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
-          </label>
-        </Dialog>
+          onClose={() => setEnding(null)}
+          onConfirm={end}
+        />
       )}
       {deactivated && (
         <ReportCodeDialog

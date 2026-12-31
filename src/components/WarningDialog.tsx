@@ -3,6 +3,7 @@ import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { residentName, type BedOccupancy } from "@/lib/types";
+import { DateTimeInput } from "./DateTimeInput";
 import { Dialog, DialogCancel } from "./Dialog";
 import { Notice } from "./Notice";
 import { Tabs } from "./Tabs";
@@ -18,18 +19,22 @@ export const WARNING_LABEL: Record<WarningType, MessageKey> = {
 export function WarningDialog({
   residents,
   initialStay,
+  editing,
   onClose,
   onDone,
 }: {
   residents: BedOccupancy[];
   initialStay?: string;
+  /** Corrigir um Warning já registrado: o residente e o report não mudam. */
+  editing?: { id: string; type: WarningType; note: string | null; issued_at: string; name: string };
   onClose: () => void;
   onDone: () => void;
 }) {
   const { t } = useI18n();
   const [stayId, setStayId] = useState(initialStay ?? "");
-  const [type, setType] = useState<WarningType>("warning");
-  const [note, setNote] = useState("");
+  const [type, setType] = useState<WarningType>(editing?.type ?? "warning");
+  const [note, setNote] = useState(editing?.note ?? "");
+  const [issuedAt, setIssuedAt] = useState<Date | null>(editing ? new Date(editing.issued_at) : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [useExisting, setUseExisting] = useState(false);
@@ -53,6 +58,11 @@ export function WarningDialog({
     e.preventDefault();
     setBusy(true);
     setError(null);
+    if (editing) {
+      const { error: err } = await supabase.rpc("update_warning", { p_id: editing.id, p_type: type, p_note: note, p_issued_at: issuedAt?.toISOString() ?? null });
+      setBusy(false);
+      return err ? setError(t(errorKey(err))) : onDone();
+    }
     const { data: id, error: err } = await supabase.rpc("record_warning", {
       p_stay: stayId, p_type: type, p_note: note, ...(useExisting && existingId ? { p_report: existingId } : {}),
     });
@@ -82,19 +92,19 @@ export function WarningDialog({
 
   return (
     <Dialog
-      title={t("warnings.record")}
+      title={t(editing ? "warnings.editTitle" : "warnings.record")}
       onClose={onClose}
       footer={
         <>
           <DialogCancel>{t("app.cancel")}</DialogCancel>
-          <button type="submit" form="warning-form" className={type === "final_warning" ? "danger" : "primary"} disabled={busy || !stayId || (useExisting && !existingId)}>
-            {t("warnings.record")}
+          <button type="submit" form="warning-form" className={type === "final_warning" ? "danger" : "primary"} disabled={busy || (editing ? !issuedAt : !stayId || (useExisting && !existingId))}>
+            {t(editing ? "app.save" : "warnings.record")}
           </button>
         </>
       }
     >
       <form id="warning-form" className="form" onSubmit={submit}>
-        <label>
+        {editing ? <p><strong>{editing.name}</strong></p> : <label>
           {t("sheet.resident")}
           <select required value={stayId} onChange={(e) => setStayId(e.target.value)} autoFocus={!initialStay}>
             <option value="" />
@@ -104,7 +114,7 @@ export function WarningDialog({
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         <div className="field">
           <span>{t("warnings.type")}</span>
           <Tabs
@@ -119,10 +129,10 @@ export function WarningDialog({
           <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
           <small className="hint">{t("legal.freeTextHint")}</small>
         </label>
-        <label className="inline-check">
+        {editing ? <label>{t("warnings.recordedAt")}<DateTimeInput required value={issuedAt} onChange={setIssuedAt} /></label> : <label className="inline-check">
           <input type="checkbox" checked={useExisting} onChange={(e) => setUseExisting(e.target.checked)} />
           {t("report.useExisting")}
-        </label>
+        </label>}
         {useExisting && (
           <label>
             {t("report.chooseReport")}

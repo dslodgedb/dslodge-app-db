@@ -153,7 +153,7 @@ it("Warnings: a Final Warning with its code unconfirmed shows both states, each 
   const cell = (name: string) => row.children[heads.indexOf(name)].textContent;
   expect(cell("Type")).toContain("Final Warning");
   expect(cell("Report code")).toContain("AMS261228001");
-  expect(cell("Report code")).toContain("not confirmed");
+  expect(cell("Report code")).toContain("Confirm code");
 });
 
 it("Bed map: every state has a name of its own, not only a colour", async () => {
