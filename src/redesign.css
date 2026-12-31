@@ -35,7 +35,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 :root[data-theme] :is(.card,.dash-card,.shift-bar,.composer,.duty-card,.bento-tile,.timeline,.table) {
   background-image:none!important;border-radius:var(--r-card)!important;border:0!important;box-shadow:var(--sh-1),0 0 0 1px var(--line)!important }
 :root[data-theme] :is(.dash-kpis div,.dash-maint a,.person-stats > div) { border-radius:16px!important;box-shadow:none!important;background:var(--surface-2) }
-:root[data-theme] .today-head { border-radius:24px;box-shadow:var(--sh-2)!important }
 :root[data-theme] .dialog { border-radius:24px!important;box-shadow:var(--sh-3)!important }
 .dash-card header .eyebrow { color:var(--ink-2)!important;font-weight:600 }
 .dash-kpis dd { font-weight:650;letter-spacing:-.02em }
@@ -50,7 +49,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
   box-shadow:0 1px 2px rgb(16 24 40 / 14%)!important }
 :root[data-theme] :is(button.primary,a.button-link.primary):hover:not(:disabled) { transform:none;filter:brightness(1.08) }
 :root[data-theme] button.danger { background-image:none!important;background-color:var(--danger)!important;box-shadow:0 1px 2px rgb(16 24 40 / 14%)!important }
-:root[data-theme] .today-head button.primary { background-image:none!important;background-color:#fff!important;color:var(--hc)!important }
 .icon-btn,.theme-toggle { width:36px;height:36px;min-height:36px!important;padding:0!important;display:inline-grid;place-items:center }
 
 /* ---- campos ---- */
@@ -178,7 +176,6 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
 
 /* ---- Home (tema claro): Notice Board vira cartão branco; o bloco "Today" fica sólido na cor da casa ---- */
 :root[data-theme] .topbar { box-shadow:none!important }
-:root[data-theme="light"] .today-head { background:var(--hc)!important;background-image:none!important }
 
 /* O selo da casa no topo só existe no computador (no celular a casa aparece no logo). */
 @media (max-width:719px) { .topbar .house-chip { display:none!important } }
@@ -203,22 +200,13 @@ body::before { content:"";position:fixed;inset:0 0 auto 0;height:3px;background:
   :root[data-theme] :is(.sidebar,.topbar) { background:var(--surface)!important }
 }
 
-/* ---- abertura da Home: saudação, busca e atalhos em pílula ---- */
-.quickbar { display:grid;gap:.875rem;justify-items:start }
-.quickbar-greet { margin:0;font-size:1.625rem;font-weight:650;letter-spacing:-.025em }
-.quickbar-search { width:min(36rem,100%);display:flex;align-items:center;gap:.625rem;min-height:48px;padding:0 .75rem 0 1rem;border-radius:16px!important;
-  background:var(--surface)!important;color:var(--ink-3)!important;font-weight:400!important;text-align:left;justify-content:flex-start;
-  box-shadow:0 0 0 1px var(--line-strong),var(--sh-1)!important }
-.quickbar-search:hover:not(:disabled) { background:var(--surface)!important;box-shadow:0 0 0 1.5px var(--hc),var(--sh-2)!important }
-.quickbar-search span { flex:1 }
-.quickbar-search kbd { font:inherit;font-size:.75rem;padding:2px 8px;border-radius:8px;background:var(--surface-2);color:var(--ink-3) }
+/* ---- atalhos em pílula ---- */
 .quickbar-actions { display:flex;flex-wrap:wrap;gap:.5rem }
 .pill-action { display:inline-flex;align-items:center;gap:.4rem;min-height:36px;padding:0 .875rem;border-radius:999px;background:var(--surface);color:var(--ink);font-size:.875rem;font-weight:550;
   box-shadow:0 0 0 1px var(--line-strong);transition:background-color 160ms var(--out),transform 160ms var(--out) }
 .pill-action svg { color:var(--hc) }
 .pill-action:hover { background:var(--hc-soft);text-decoration:none }
 .pill-action:active { transform:scale(.96) }
-@media (max-width:719px) { .quickbar-search kbd { display:none } .quickbar-greet { font-size:1.375rem } }
 
 /* ---- indicadores: grade de linhas finas, sem caixas ---- */
 .dash-kpis { gap:0!important;border-top:1px solid var(--line);margin-top:.75rem }

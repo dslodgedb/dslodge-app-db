@@ -1,28 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BedDouble, ClipboardCheck, Eye, NotebookPen, Search, Users, Wrench } from "lucide-react";
+import { BedDouble, ClipboardCheck, Eye, NotebookPen, Users, Wrench } from "lucide-react";
 import { useI18n, type MessageKey } from "@/i18n";
-
-/** Saudação conforme a hora (manhã até 12h, tarde até 18h, depois noite). */
-export function greetingKey(hour: number): "today.greetMorning" | "today.greetAfternoon" | "today.greetEvening" {
-  return hour < 12 ? "today.greetMorning" : hour < 18 ? "today.greetAfternoon" : "today.greetEvening";
-}
-
-/** Abertura da Home: saudação e busca rápida (abre a busca de telas). */
-export function HomeQuickBar({ name, hour }: { name: string; hour: number }) {
-  const { t } = useI18n();
-  const first = name.split(" ")[0] || name;
-  return (
-    <div className="quickbar">
-      <h2 className="quickbar-greet">{t(greetingKey(hour), { name: first })}</h2>
-      <button type="button" className="quickbar-search" onClick={() => window.dispatchEvent(new Event("ds:palette"))}>
-        <Search size={16} aria-hidden="true" />
-        <span>{t("today.quickSearch")}</span>
-        <kbd>Ctrl K</kbd>
-      </button>
-    </div>
-  );
-}
 
 const ACTIONS: { to: string; label: MessageKey; icon: typeof Eye }[] = [
   { to: "/handover", label: "home.quickNewHandover", icon: NotebookPen },

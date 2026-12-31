@@ -8,6 +8,7 @@ vi.mock("@/lib/useOnDuty", async (orig) => ({ ...(await orig<typeof import("@/li
 let onDuty: { posts: unknown[]; loading: boolean };
 let auth: Record<string, unknown> = {};
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/useStaffList", () => ({ useStaffNames: () => new Map(), useStaffList: () => [] }));
 import { I18nProvider } from "@/i18n";
 import { ActiveLodgeProvider, useActiveLodge } from "@/lib/activeLodge";
 import { ScopeSelect } from "@/components/ScopeSelect";
@@ -161,7 +162,7 @@ describe("Home do Admin", () => {
   it("o Notice Board vem logo abaixo do título, um só, em toda Home", async () => {
     const check = (container: HTMLElement) => {
       expect(container.querySelectorAll(".notice-board")).toHaveLength(1);
-      expect(container.querySelector(".page-title,.home-preview,.quickbar")!.nextElementSibling).toBe(container.querySelector(".notice-board"));
+      expect(container.querySelector(".page-title")!.nextElementSibling).toBe(container.querySelector(".notice-board"));
     };
     let { container } = show();
     check(container);

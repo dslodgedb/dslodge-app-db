@@ -29,7 +29,6 @@ export function ManagementHome() {
   return (
     <>
       <p className="home-preview"><strong>{t("home.viewAsHouse")}</strong> <span>{t("home.viewAsHint", { house: lodges.find((l) => l.id === scope)?.short_name ?? "" })}</span></p>
-      <NoticeBoard lodgeId={scope} readOnly />
       <HouseHome key={scope} lodgeId={scope} preview />
     </>
   );

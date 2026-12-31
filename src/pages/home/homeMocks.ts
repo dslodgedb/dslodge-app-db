@@ -12,13 +12,15 @@ export const db = {
   lodges: [] as (typeof A)[],
   tasks: [] as ReturnType<typeof task>[],
   earlier: 0,
+  shifts: [] as { staff_id: string; opened_at: string }[],
+  counts: {} as Record<string, number>,
   fail: [] as string[],
   broken: "", // casa cujas leituras falham
   calls: [] as { name: string; args: Record<string, unknown> }[],
 };
 export function resetDb(lodges: (typeof A)[]) {
   Object.assign(db, {
-    lodges, earlier: 0, fail: [], broken: "", calls: [],
+    lodges, earlier: 0, shifts: [{ staff_id: "s", opened_at: "2026-12-27T07:00:00Z" }], counts: {}, fail: [], broken: "", calls: [],
     tasks: [task("t1", "Bins out", true), task("t2", "Hoover hall", true), task("t3", "Lock gate", true), task("t4", "Check boiler", true),
       task("t5", "Wipe tables", false), task("t6", "Restock linen", false), task("t7", "Post letters", false, "2026-12-27T12:00:00Z")],
   });
@@ -26,7 +28,7 @@ export function resetDb(lodges: (typeof A)[]) {
 const data = (name: string, args: Record<string, unknown>): unknown => {
   switch (name) {
     case "home_dashboard": return { lodges: db.lodges.map((l) => stats(l.id, l.id === "a" ? 29 : 32)), series: [{ day: "2026-12-27", admissions: 0, outs: 0, no_shows: 0, maintenance: 0, occupied: 32 }], maintenance_open: { urgent: 1, normal: 2, low: 0, overdue: 0 } };
-    case "pending_counts": return { tasks: db.earlier, maintenance: args.p_lodge === "a" ? 3 : 0, absences: 0, checks: 0, rounds: 0, no_shows: 0 };
+    case "pending_counts": return { tasks: db.earlier, maintenance: args.p_lodge === "a" ? 3 : 0, absences: 0, checks: 0, rounds: 0, no_shows: 0, ...db.counts };
     case "attention_items": return {};
     case "presence_alert": return { complete: true, pending_slots: [], without_evidence: [] };
     case "round_slots": return ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00", "00:00"];
@@ -35,6 +37,8 @@ const data = (name: string, args: Record<string, unknown>): unknown => {
     case "pending_tasks": return Array.from({ length: db.earlier }, (_, i) => ({ task_id: `e${i}`, operational_day: "2026-12-26", shift: "day", overdue: true }));
     case "room_check_runs": return [{ slot: "12:00", status: "launched" }];
     case "handover_entries": return ["08:00", "10:00", "14:00", "16:00", "20:00"].map((round_slot) => ({ round_slot }));
+    case "handover_shifts": return db.shifts;
+    case "staff_directory": return [];
     default: return [];
   }
 };

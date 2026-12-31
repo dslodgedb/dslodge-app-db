@@ -29,7 +29,6 @@ button.primary { font-weight:600;padding:0 1.4rem }
 .dash-kpis div,.dash-maint a { border-radius:14px!important }
 .ring-value { stroke-linecap:round }
 .barchart-col span { border-radius:6px 6px 2px 2px!important;width:44%!important }
-.today-head { background:var(--hero);border-radius:26px;padding:1.75rem 2rem;color:var(--on-hero) }
 .stack-occ { background:linear-gradient(90deg,var(--accent),#8b5cff) }
 .ring-value,.line-occ { stroke:var(--accent) }
 .barchart-col .bar-in { background:linear-gradient(180deg,#8b5cff,var(--accent))!important }
@@ -56,7 +55,6 @@ button.primary { font-weight:600;padding:0 1.4rem }
 :root[data-theme="dark"] .card, :root[data-theme="dark"] .dash-card, :root[data-theme="dark"] .shift-bar, :root[data-theme="dark"] .composer, :root[data-theme="dark"] .duty-card, :root[data-theme="dark"] .bento-tile, :root[data-theme="dark"] .timeline-item, :root[data-theme="dark"] .table { background:var(--surface)!important;border:none!important;box-shadow:none!important;color:var(--ink) }
 :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { background:var(--surface-2);color:var(--ink);border:none }
 :root[data-theme="dark"] button:not(.primary):not(.house-option) { background:var(--surface-2);color:var(--ink);border:none }
-:root[data-theme="dark"] .today-head .eyebrow, :root[data-theme="dark"] .today-head .today-meta, :root[data-theme="dark"] .today-head .muted, :root[data-theme="dark"] .today-head .small-text { color:rgb(255 255 255 / 80%)!important }
 :root[data-theme="dark"] .dash-kpis div, :root[data-theme="dark"] .dash-maint a, :root[data-theme="dark"] .person-stats>div { background:var(--surface-2) }
 :root[data-theme="dark"] .stack, :root[data-theme="dark"] .meter, :root[data-theme="dark"] .ring-track { background:#26272c;stroke:#26272c }
 :root[data-theme="dark"] .barchart-col .bar-out { background:#3a3c43!important;opacity:1!important }
@@ -83,7 +81,6 @@ button.primary { font-weight:600;padding:0 1.4rem }
 :root[data-theme="light"] .card, :root[data-theme="light"] .dash-card, :root[data-theme="light"] .shift-bar, :root[data-theme="light"] .composer, :root[data-theme="light"] .duty-card, :root[data-theme="light"] .bento-tile, :root[data-theme="light"] .timeline-item, :root[data-theme="light"] .table { border:none!important;box-shadow:0 1px 2px rgb(11 11 16 / 4%),0 8px 24px rgb(11 11 16 / 4%)!important }
 :root[data-theme="light"] input, :root[data-theme="light"] select, :root[data-theme="light"] textarea { background:var(--surface-2);border:none }
 :root[data-theme="light"] button:not(.primary):not(.house-option) { background:var(--surface-2);border:none }
-:root[data-theme="light"] .today-head .eyebrow, :root[data-theme="light"] .today-head .today-meta, :root[data-theme="light"] .today-head .muted, :root[data-theme="light"] .today-head .small-text { color:rgb(255 255 255 / 85%)!important }
 :root[data-theme="light"] .barchart-col .bar-out { background:#d5d8e0!important;opacity:1!important }
 :root[data-theme="light"] .timeline-item.kind-shift { background:#eef0ff!important;color:var(--ink)!important }
 :root[data-theme="light"] .timeline-item.kind-shift .timeline-time, :root[data-theme="light"] .timeline-item.kind-shift strong, :root[data-theme="light"] .timeline-item.kind-shift .timeline-text { color:var(--ink)!important }
@@ -162,7 +159,6 @@ a { color: var(--hc, var(--accent)); }
 /* Botão principal = gradiente da casa; tinta com contraste garantido. */
 :root[data-theme] button.primary, :root[data-theme] .button-link.primary { background:var(--hero)!important;color:var(--on-hero)!important;border:none!important }
 :root[data-theme] button.primary:disabled { opacity:.5 }
-.today-head button.primary, :root[data-theme] .today-head button.primary { background:rgb(255 255 255 / 96%)!important;color:var(--hero-btn-ink)!important }
 :root[data-theme] .stack-occ, :root[data-theme] .barchart-col .bar-in, :root[data-theme] .lg-in { background:var(--hc-vivid)!important }
 :root[data-theme] .ring-value, :root[data-theme] .line-occ { stroke:var(--hc-vivid)!important }
 :root[data-theme] .topbar { box-shadow:inset 0 -3px 0 var(--hc-vivid)!important }

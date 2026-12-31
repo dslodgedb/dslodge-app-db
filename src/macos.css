@@ -26,9 +26,8 @@ body::before { height:2px }
 .nav-group-label { text-transform:none;letter-spacing:0;font-size:.75rem;font-weight:600;color:var(--ink-3) }
 
 /* ---- cartões e janelas ---- */
-:root[data-theme] :is(.card,.dash-card,.shift-bar,.composer,.duty-card,.bento-tile,.timeline,.table,.notice-board) { border-radius:var(--r-card)!important }
+:root[data-theme] :is(.card,.dash-card,.shift-bar,.composer,.bento-tile,.timeline,.table,.notice-board) { border-radius:var(--r-card)!important }
 :root[data-theme] :is(.dash-kpis div,.dash-maint a,.person-stats > div) { border-radius:10px!important }
-:root[data-theme] .today-head { border-radius:var(--r-card)!important }
 :root[data-theme] .dialog { border-radius:var(--r-sheet)!important;box-shadow:var(--sh-3)!important }
 :root[data-theme="dark"] .dialog { background:var(--surface)!important }
 .dialog-header h2 { font-size:1.0625rem;font-weight:600;letter-spacing:-.01em }
@@ -70,7 +69,6 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 .tag,.tag-danger,.tag-ok,.status-pill { border-radius:6px!important;font-weight:600 }
 .rota-shift { border-radius:8px!important }
 .barchart-col .bar-in { border-radius:4px 4px 2px 2px!important }
-.quickbar-search { border-radius:10px!important }
 .pill-action { border-radius:8px }
 :root[data-theme] .timeline-date,:root[data-theme] .timeline-date-sep { border-radius:6px }
 
@@ -205,7 +203,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 :root[data-theme="dark"] .sidebar .nav-item.active svg { color:var(--hc-vivid,var(--hc))!important }
 :root[data-theme="dark"] .sidebar .nav-item.active .nav-badge { background:rgb(255 255 255 / 16%);color:inherit }
 :root[data-theme="dark"] :is(button.primary,a.button-link.primary) { color:var(--on-hc)!important }
-:root[data-theme="dark"] .today-head button.primary { color:var(--hc)!important }
 
 /* =====================  macOS · sistema único de botões  =====================
    Regra: controles isolados = 8px · trilho segmentado = 9px com polegar de 7px (trilho − 2px de respiro) · etiquetas = 6px ·
@@ -312,9 +309,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 @media (max-width:719px) { :root[data-theme] .notice-editor .fmt-bar button.fmt-btn { width:40px; height:40px; min-height:40px } }
 
 /* Home: o cartão do dia tem respiro em cima e embaixo; botão branco com texto escuro nos dois temas e nas duas casas */
-:root[data-theme] .today-top .today-head { padding-block:1.25rem!important }
-:root[data-theme] .today-top .today-head button.primary { background:#fff!important; color:#1d1d1f!important }
-:root[data-theme] .today-top .today-head button.primary:hover:not(:disabled) { background:#f0f0f2!important }
 
 /* Hours: linha de total */
 @media (min-width:720px) { :root[data-theme] .hours-total td { border-top:2px solid var(--line-strong); background:var(--surface-2) } }
@@ -340,7 +334,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .legal-links a { min-height:24px;display:inline-flex;align-items:center }
 @media print { .legal-links { display:none } }
 :root[data-theme="light"][data-house="amiens"] { --hc:#a34a08 }
-:root[data-theme="light"] .today-head :is(.eyebrow,.today-meta,.muted,.small-text) { color:#fff!important }
 :root[data-theme="dark"],:root[data-theme="dark"][data-house] { --danger:#ff9aa3 }
 :root[data-theme="light"] .sidebar .nav-item.active .nav-badge { background:#fff!important;color:var(--hc)!important }
 :root[data-theme="dark"] .sidebar .nav-item.active .nav-badge { background:rgb(0 0 0 / 35%)!important;color:#fff!important }
@@ -462,14 +455,13 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .home-blocks { display:grid;gap:12px;grid-template-columns:minmax(0,1fr) }
 .home-blocks > * { grid-column:1 / -1;margin:0;min-width:0 }
 .home-blocks h2 { margin:0;font-size:1.0625rem }
-:root[data-theme] .today-top { margin-bottom:0 }
-:root[data-theme] .today-top:is(.is-single,.is-single:not(:has(.notice-board))) { grid-template-columns:minmax(0,1fr) }
 .home-pair { display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)) }
 .home-card { display:grid;gap:.625rem;align-content:start;justify-items:start;margin:0 }
 .home-card > :is(.step-ruler,.stack,ul,.skeleton) { width:100%;margin:0 }
 .home-figure { margin:0;font-size:1.25rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums }
 .home-links { display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin:0 }
-.home-link { display:inline-flex;align-items:center;min-height:32px;font-weight:550;text-decoration:underline;text-underline-offset:3px }
+.home-link { display:inline-flex;align-items:center;gap:.375rem;min-height:32px;font-weight:600 }
+.home-link:hover { text-decoration:underline;text-underline-offset:3px }
 .home-link.is-late { color:var(--danger) }
 .home-tasks { list-style:none;padding:0 }
 .home-tasks li { display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-top:1px solid var(--line) }
@@ -479,7 +471,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .home-tasks .is-late .home-task-time { color:var(--danger);font-weight:600 }
 .home-tasks.is-done { color:var(--ink-3) }
 .home-preview { display:flex;flex-wrap:wrap;gap:.25rem .75rem;margin:0;padding:.625rem 1rem;border-radius:var(--r-card);background:var(--surface-2);color:var(--ink-2);font-size:.875rem }
-.today > .tabs + .today-top { margin-top:0 }
 .home-quick { display:grid;gap:.5rem }
 .quickbar-actions .pill-more { display:none }
 .home-beds { margin-top:12px }
@@ -492,7 +483,6 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .house-card dd { margin:0;font-size:1.375rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums }
 
 .attention-strip { padding:.375rem .5rem;border-radius:var(--r-card);background:var(--surface);box-shadow:0 0 0 .5px var(--line-strong) }
-.attention-strip.is-quiet { display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;color:var(--ink-2) }
 .attention-strip ul { list-style:none;margin:0;padding:0 }
 .attention-strip li { display:flex;align-items:center;gap:.75rem }
 .attention-strip li + li { border-top:1px solid var(--line) }
