@@ -121,28 +121,34 @@ export function Warnings() {
       ) : shown.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("warnings.empty")}</p></div>
       ) : (
-        <table className="table table-cards">
+        <table className="table warnings-table">
+          <thead>
+            <tr><th>{t("sheet.resident")}</th><th>{t("warnings.type")}</th><th>{t("warnings.note")}</th><th>{t("warnings.code")}</th><th>{t("warnings.recordedAt")}</th><th /></tr>
+          </thead>
           <tbody>
             {shown.map((w) => (
               <tr key={w.id} className={!w.active ? "row-inactive" : ""}>
                 <td className="cell-main">
                   <Link to={`/residents/${w.resident_id}`}>{w.residents ? residentName(w.residents) : ""}</Link>
-                  {w.type === "final_warning" && w.active && <span className="tag tag-danger fw-tag">FW</span>}
                 </td>
-                <td>{t(WARNING_LABEL[w.type])}{!w.active && ` · ${t("warnings.inactive")}`}</td>
-                <td>
-                  {w.note}
-                  {w.entry?.report_code && <> <ReportCodeLink code={w.entry.report_code} /></>}
+                <td data-label={t("warnings.type")}>
+                  <span className={`tag${w.type === "final_warning" && w.active ? " tag-danger fw-tag" : ""}`}>{t(WARNING_LABEL[w.type])}</span>
+                  {!w.active && ` ${t("warnings.inactive")}`}
+                </td>
+                <td data-label={t("warnings.note")}>{w.note}</td>
+                <td className="warning-code" data-label={t("warnings.code")}>
+                  {w.entry?.report_code ? <ReportCodeLink code={w.entry.report_code} /> : "—"}
+                  {w.entry?.report_code && w.code_confirmed_at && <small className="muted">{t("warnings.codeConfirmed")}</small>}
                   {w.entry?.report_code && !w.code_confirmed_at && (
                     canWriteLodge(lodgeId) ? (
                       <button className="small tag tag-warning" onClick={() => setConfirming(w)}>{t("report.unconfirmed")}</button>
                     ) : <span className="tag tag-warning">{t("report.unconfirmed")}</span>
                   )}
                 </td>
-                <td className="nowrap">{formatDateTime(w.issued_at, locale)} · {nameOf(w.issued_by)}</td>
+                <td data-label={t("warnings.recordedAt")}>{formatDateTime(w.issued_at, locale)}<div className="muted small-text">{nameOf(w.issued_by)}</div></td>
                 <td>
                   {isManagement && w.type === "final_warning" && w.active && (
-                    <button className="small danger-outline" onClick={() => setDeactivating(w)}>{t("warnings.deactivate")}</button>
+                    <button className="small" onClick={() => setDeactivating(w)}>{t("warnings.deactivate")}</button>
                   )}
                 </td>
               </tr>
