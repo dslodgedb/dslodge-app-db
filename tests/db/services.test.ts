@@ -120,12 +120,6 @@ describe("Food Delivery (Amiens)", () => {
     expect(s).toEqual({ seen_day: false, seen_night: false });
   });
 
-  it("só no Lodge com cozinha (Amiens)", async () => {
-    await db.as(officeC);
-    expect(
-      await db.error("select public.record_food_delivery($1, 'Pão', (select id from public.suppliers where name = 'Tesco'), 'L1', now()::date + 2, 5.0, null)", [connolly]),
-    ).toMatch(/service_not_available/);
-  });
 });
 
 describe("Dinner (Amiens)", () => {

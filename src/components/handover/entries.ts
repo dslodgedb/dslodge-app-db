@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 export type Entry = {
   id: string;
   lodge_id: string;
-  kind: "note" | "round" | "maintenance" | "warning" | "laundry" | "shift" | "bed_cancel" | "bed_blacklist" | "bed_out" | "out_withdrawn" | "fw_deactivated" | "fridge_alert";
+  kind: "note" | "round" | "maintenance" | "warning" | "laundry" | "shift" | "bed_cancel" | "bed_blacklist" | "bed_out" | "out_withdrawn" | "fw_deactivated" | "fridge_alert" | "task";
   report_code?: string | null;
   body: string;
   occurred_at: string;
@@ -21,7 +21,7 @@ export type Entry = {
 };
 export type Mention = MentionRow & { entry_id: string; residents?: { first_name: string; last_name: string } | null };
 
-/** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno e lavanderia não. */
+/** Reports que podem ser editados ou anulados (os que têm código); Welfare Check, turno, lavanderia e Daily Task não. */
 export const CORRECTABLE = new Set<Entry["kind"]>(["note", "maintenance", "warning", "bed_cancel", "bed_blacklist", "bed_out", "out_withdrawn", "fw_deactivated", "fridge_alert"]);
 export const COLUMNS = "id, lodge_id, kind, body, occurred_at, operational_day, round_slot, author_id, filled_by, late_reason, status, void_reason, version";
 export const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
@@ -30,6 +30,7 @@ export const KIND_LABEL: Record<Entry["kind"], MessageKey> = {
   maintenance: "handover.filterMaintenance",
   warning: "handover.filterWarnings",
   laundry: "handover.filterLaundry",
+  task: "handover.filterTasks",
   shift: "handover.shiftTag",
   bed_cancel: "report.cancelled",
   bed_blacklist: "report.blacklisted",

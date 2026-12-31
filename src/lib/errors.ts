@@ -62,6 +62,7 @@ const RULES: Array<[RegExp, MessageKey]> = [
   [/delivery_not_linkable/, "errors.deliveryNotLinkable"],
   [/already_linked/, "errors.alreadyLinked"],
   [/order_not_open/, "errors.orderNotOpen"],
+  [/order_in_use/, "errors.orderInUse"],
   [/order_not_cancelled/, "errors.orderNotCancelled"],
   [/order_cancelled/, "errors.orderCancelled"],
   [/order_delivered/, "errors.orderDelivered"],

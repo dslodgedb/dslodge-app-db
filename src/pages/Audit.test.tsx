@@ -9,6 +9,11 @@ const ev = (id: number, over: Record<string, unknown> = {}) => ({
   id, occurred_at: "2026-11-25T10:00:00+00:00", actor_staff_id: ANA, actor_name: "Ana Lima", action: "UPDATE", table_name: "maintenance_tickets",
   record_id: `rec-${id}`, old_data: { status: "open", assigned_to: null, version: 1 }, new_data: { status: "resolved", assigned_to: ANA, version: 2 }, ...over,
 });
+const TASK = "33333333-3333-4333-8333-333333333333";
+const HOUSE = "44444444-4444-4444-8444-444444444444";
+const TABLES: Record<string, unknown[]> = {
+  task_templates: [{ id: TASK, title: { "en-IE": "Cross-checking" } }], task_extras: [], lodges: [{ id: HOUSE, name: "Amiens St." }],
+};
 let auditRows: unknown[] = [];
 let readRows: unknown[] = [];
 const rpc = vi.fn(async (name: string, _a?: unknown) => ({ data: name === "search_audit" ? auditRows : name === "search_access_log" ? readRows : null, error: null }));
@@ -20,7 +25,7 @@ function query(result: unknown) {
 }
 vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
-  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => query([{ id: ANA, full_name: "Ana Lima", display_name: null, role: "manager" }]) },
+  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: (table: string) => query(TABLES[table] ?? [{ id: ANA, full_name: "Ana Lima", display_name: null, role: "manager" }]) },
 }));
 
 import { I18nProvider } from "@/i18n";
@@ -32,6 +37,20 @@ beforeEach(() => { auditRows = [ev(3), ev(2, { action: "INSERT", old_data: null,
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Audit", () => {
+  it("filtro Daily Tasks: só as assinaturas, com o nome da tarefa e de quem assinou logo na linha", async () => {
+    auditRows = [ev(7, {
+      action: "INSERT", table_name: "task_signatures", actor_name: "Amiens Reception", old_data: null,
+      new_data: { id: "x", shift: "day", lodge_id: HOUSE, operational_day: "2026-12-31", signed_at: "2026-12-31T18:40:00Z", staff_id: ANA, extra_id: null, template_id: TASK, duty_function: "office" },
+    })];
+    show("/audit?module=tasks");
+    const row = (await screen.findByText("Task signature")).closest("tr")!;
+    expect((lastArgs("search_audit").p_tables as string[]).sort()).toEqual(["task_extras", "task_signatures", "task_templates"]);
+    await waitFor(() => expect(within(row).getByText("Cross-checking")).toBeTruthy());
+    expect(within(row).getByText("Ana Lima")).toBeTruthy();
+    expect(within(row).getByText("Amiens Reception")).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: "Details" }));
+    expect((await screen.findAllByText("Amiens St.")).length).toBeGreaterThan(0);
+  });
   it("mostra o evento com nome de negócio, quem fez e a mudança legível (antes → depois)", async () => {
     show();
     expect(await screen.findAllByText("Changed")).toHaveLength(1);

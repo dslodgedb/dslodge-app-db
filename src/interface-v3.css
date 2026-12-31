@@ -291,7 +291,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   :root[data-theme] .handover-entries .timeline-item { grid-template-columns:3rem minmax(0,1fr);gap:.625rem;padding-left:1rem }
   .rounds-strip .notice-link { margin-left:auto }
   .entry-search .filter-search { flex-basis:100% }
-  :root[data-theme] button.round-chip { min-height:44px }
+  :root[data-theme] button.round-chip { min-height:44px;gap:4px;padding-inline:4px;white-space:nowrap }
   :root[data-theme] .mention-field > :is(textarea,.mention-layer) { font-size:1rem }
 }
 :root[data-theme] .composer input[type="checkbox"] { flex:none;width:18px;height:18px;min-height:0;box-shadow:inset 0 0 0 1px var(--ink-3)!important }
@@ -623,11 +623,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 :root[data-theme] .task-item:not(.no-check) { grid-template-columns:64px minmax(0,1fr) auto }
 .task-time { font-size:.875rem;line-height:1.25rem;font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums }
 :root[data-theme] .task-sign { width:96px;justify-content:center }
-.task-done { margin-top:16px }
-.task-done summary { display:flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-weight:500;cursor:pointer }
-.task-done summary::before { content:"";width:7px;height:7px;margin-right:12px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform 120ms }
-.task-done[open] summary::before { transform:rotate(45deg) }
-.task-done[open] summary { margin-bottom:8px }
+.task-meta .task-done { margin:0;display:inline-flex;align-items:center;gap:4px }
 @media (max-width:719px) {
   :root[data-theme] .task-item:not(.no-check) { grid-template-columns:48px minmax(0,1fr);align-items:start }
   :root[data-theme] .task-actions button { min-height:44px }
@@ -664,7 +660,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 .room-card .room-code { font-size:1rem;line-height:1.375rem;font-weight:600 }
 .bed { min-height:48px;gap:8px }
 .bed > svg { flex:none;color:var(--ink-2) }
-.bed-number { width:1.75rem;color:var(--ink-2) }
+.bed-number { flex:none;min-width:1.75rem;white-space:nowrap;color:var(--ink-2) }
 
 .continuity-table thead th { height:48px }
 .continuity-table tbody td { height:44px }
@@ -761,3 +757,17 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   :root[data-theme] :is(.table,.table-wrap,.card,.status-strip) { overflow:visible;box-shadow:none }
   :root[data-theme] .toolbar button,.toolbar input,.toolbar .date-input,.page-header button { display:none }
 }
+
+/* ---- Reunião 31/12 ---- */
+/* Toda caixa que abre uma lista mostra uma seta (os fundos dos campos, mais específicos, a apagavam). */
+:root[data-theme] { --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2351606f' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") }
+:root[data-theme="dark"] { --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b4c0cc' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") }
+:root[data-theme] select:not([multiple]) { padding-right:2.25rem!important;background-image:var(--select-arrow)!important;background-repeat:no-repeat!important;background-position:right .65rem center!important;background-size:16px 16px!important }
+button.user-menu-btn { width:auto;display:inline-flex;align-items:center;gap:4px;color:var(--ink-2) }
+/* Maintenance: o Status vem primeiro e em destaque. */
+.status-box { display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:16px 0;padding:16px;border:1px solid var(--line-strong);border-left:3px solid var(--hc);border-radius:12px;background:var(--surface-2) }
+.status-now { display:flex;align-items:center;gap:8px;flex:1 0 100%;margin:0 }
+.status-box label { display:grid;gap:6px;flex:1 1 12rem;min-width:0;font-size:.875rem }
+.status-box select { width:100% }
+/* Etiqueta que passa para a linha de baixo alinha com o texto da célula. */
+.deliveries-table td > .tag { margin:0 }

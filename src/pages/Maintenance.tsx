@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilterBar } from "@/components/FilterBar";
@@ -276,14 +277,20 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
       </p>
 
       {isManagement && (
+        <div className="status-box" role="group" aria-label={t("maintenance.statusBox")}>
+          <p className="status-now"><strong>{t("maintenance.statusBox")}</strong> <span className={`tag${ticket.status === "resolved" ? " tag-ok" : ""}`}>{t(STATUS_LABEL[ticket.status])}</span></p>
+          <label>
+            {t("maintenance.setStatus")}
+            <select value={status} onChange={(e) => setStatus(e.target.value as TicketStatus)}>
+              {(Object.keys(STATUS_LABEL) as TicketStatus[]).map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}
+            </select>
+          </label>
+          {ticket.status !== "resolved" && <button type="button" className="primary" onClick={() => void save("resolved", null)}><Check size={16} aria-hidden="true" /> {t("maintenance.resolve")}</button>}
+        </div>
+      )}
+      {isManagement && (
         <div className="form">
           <div className="form-grid">
-            <label>
-              {t("maintenance.setStatus")}
-              <select value={status} onChange={(e) => setStatus(e.target.value as TicketStatus)}>
-                {(Object.keys(STATUS_LABEL) as TicketStatus[]).map((s) => <option key={s} value={s}>{t(STATUS_LABEL[s])}</option>)}
-              </select>
-            </label>
             <label>
               {t("maintenance.priority")}
               <select value={priority} onChange={(e) => changePriority(e.target.value as Priority)}>

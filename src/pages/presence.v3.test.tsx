@@ -82,14 +82,14 @@ describe("entrada", () => {
 
 describe("Daily Tasks", () => {
   const task = (id: string, title: string, signatures: object[] = []) => ({ kind: "template", task_id: id, title: { "en-IE": title }, suggested_time: "10:00", staff_id: null, due_at: null, signatures });
-  it("what is left comes first; signed tasks are kept in a summary", async () => {
+  it("a signed task stays in its place, marked Done", async () => {
     h.rpc.shift_tasks = [task("1", "Signed one", [{ staff_id: "p", duty_function: "office", signed_at: "2026-12-28T10:05:00Z" }]), task("2", "Left one")];
     show(<Tasks />);
-    const left = await screen.findByText("Left one");
-    const done = screen.getByText("Signed one").closest("details")!;
-    expect(done.querySelector("summary")!.textContent).toMatch(/1 signed/);
-    expect(left.closest("details")).toBeNull();
-    expect(left.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const left = (await screen.findByText("Left one")).closest("li")!;
+    const done = screen.getByText("Signed one").closest("li")!;
+    expect(done.nextElementSibling).toBe(left);
+    expect(within(done).getByText("Done")).toBeTruthy();
+    expect(within(left).queryByText("Done")).toBeNull();
   });
   it("a task signed by the fridge reading says so and takes no second signature", async () => {
     h.tables.staff = [{ id: "house", full_name: "Amiens Reception", display_name: null, role: "station" }];

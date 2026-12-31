@@ -26,6 +26,11 @@ async function order(status: "created" | "placed" | "awaiting" = "created") {
   if (status === "awaiting") await db.query("select public.set_shop_order_status($1, 'awaiting')", [id]);
   return id;
 }
+/** No mesmo dia os produtos entram no pedido que chegou; estes casos são de dias diferentes. */
+async function deliveredYesterday(id: string) {
+  await db.asSuperuser();
+  await db.query("update public.shop_orders set delivered_at = delivered_at - interval '1 day' where id = $1", [id]);
+}
 async function deliver(supplier = tesco, product = "Tesco order") {
   await db.as(station);
   const opts = supplier === ripley ? "'B1', current_date + 40" : "null, null";
@@ -93,6 +98,7 @@ describe("entrega do Tesco liga sozinha ao pedido aberto", () => {
     await order("created");
     const done = await order("awaiting");
     await deliver(); // entrega o pedido "done"
+    await deliveredYesterday(done);
     const cancelled = await order("placed");
     await db.as(admin);
     await db.query("select public.cancel_shop_order($1, 'duplicate')", [cancelled]);
@@ -103,9 +109,10 @@ describe("entrega do Tesco liga sozinha ao pedido aberto", () => {
     expect((await orderState(cancelled)).status).toBe("placed"); // cancelado não é tocado
   });
 
-  it("segunda entrega do Tesco depois do vínculo (nenhum aberto): fica solta e alerta", async () => {
-    await order("awaiting");
+  it("segunda entrega do Tesco em outro dia (nenhum aberto): fica solta e alerta", async () => {
+    const o = await order("awaiting");
     await deliver();
+    await deliveredYesterday(o);
     const d2 = await deliver();
     expect(await deliveryOrder(d2)).toEqual({ order_id: null });
     expect(await alerts()).toHaveLength(1);

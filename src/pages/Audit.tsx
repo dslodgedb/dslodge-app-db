@@ -10,6 +10,7 @@ import { csv, type FilterDef, type FilterValues } from "@/lib/filters";
 import { toCsv } from "@/lib/csv";
 import { useUrlFilters } from "@/lib/useUrlFilters";
 import { formatDateTime } from "@/lib/time";
+import { pickTitle } from "@/lib/occurrences";
 import { staffName, type Staff } from "@/lib/types";
 import { FilterBar } from "@/components/FilterBar";
 import { Notice } from "@/components/Notice";
@@ -53,6 +54,7 @@ export function Audit() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("changes");
   const [staff, setStaff] = useState<Staff[]>([]);
+  const [labels, setLabels] = useState<[string, string][]>([]);
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [reads, setReads] = useState<ReadRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,7 +67,15 @@ export function Audit() {
 
   useEffect(() => {
     void supabase.from("staff").select("*").then(({ data }) => setStaff((data ?? []) as Staff[]));
-  }, []);
+    // Casas e tarefas pelo nome, no lugar do código.
+    type Named = { id: string; name?: string; title?: string | Record<string, string> };
+    void Promise.all([
+      supabase.from("lodges").select("id, name"),
+      supabase.from("task_templates").select("id, title"),
+      supabase.from("task_extras").select("id, title").order("created_at", { ascending: false }).limit(1000),
+    ]).then((all) => setLabels(all.flatMap(({ data }) => ((data ?? []) as Named[]).map((x): [string, string] =>
+      [x.id, x.name ?? (typeof x.title === "string" ? x.title : pickTitle(x.title ?? {}, locale))]))));
+  }, [locale]);
 
   const people = useMemo(() => staff.map((s) => ({ value: s.id, label: staffName(s) })), [staff]);
   const defs: FilterDef[] = useMemo(() => {
@@ -122,9 +132,14 @@ export function Audit() {
     setHasMore(data.length === PAGE);
   }
 
-  const ctx = useMemo(() => ({ names: new Map(staff.map((s) => [s.id, staffName(s)])), format: (iso: string) => formatDateTime(iso, locale) }), [staff, locale]);
+  const ctx = useMemo(() => ({ names: new Map([...labels, ...staff.map((s): [string, string] => [s.id, staffName(s)])]), format: (iso: string) => formatDateTime(iso, locale) }), [staff, labels, locale]);
   const who = (name: string | null) => name ?? t("audit.system");
-  const changesOf = (r: AuditRow) => diffRecord(r.old_data, r.new_data);
+  // Na assinatura de tarefa, a tarefa e quem assinou vêm primeiro.
+  const first = (f: string) => { const at = ["template_id", "extra_id", "staff_id", "signed_at"].indexOf(f); return at < 0 ? 9 : at; };
+  const changesOf = (r: AuditRow) => {
+    const all = diffRecord(r.old_data, r.new_data);
+    return r.table_name === "task_signatures" ? all.sort((a, b) => first(a.field) - first(b.field)) : all;
+  };
   const line = (c: { field: string; before: unknown; after: unknown }, r: AuditRow) => (
     <li key={c.field}>
       <span className="diff-field">{fieldLabel(c.field)}</span>{" "}

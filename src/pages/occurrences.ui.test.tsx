@@ -37,6 +37,7 @@ vi.mock("@/auth/AuthProvider", () => ({
 }));
 
 import { I18nProvider } from "@/i18n";
+import { ToastProvider } from "@/components/Toast";
 import { groupRounds, type Entry } from "@/components/handover/entries";
 import { Handover } from "./Handover";
 import { Tasks } from "./Tasks";
@@ -423,10 +424,27 @@ describe("Manutenção", () => {
     expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
   });
 
+  it("a gestão resolve com um toque, e o Status fica em destaque antes do resto", async () => {
+    management = true;
+    wrap(<TicketDialog ticket={ticket} onClose={() => {}} onDone={() => {}} />);
+    const box = screen.getByRole("group", { name: "Status" });
+    expect(within(box).getByLabelText("Change status")).toBeTruthy();
+    expect(within(box).queryByLabelText("New deadline")).toBeNull();
+    expect(box.compareDocumentPosition(screen.getByLabelText("New deadline")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(box).getByRole("button", { name: "Mark resolved" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("maintenance_set_status", expect.objectContaining({ p_ticket: "k1", p_status: "resolved", p_deadline: null })));
+  });
+
+  it("pedido já resolvido não oferece Mark resolved à gestão", () => {
+    management = true;
+    wrap(<TicketDialog ticket={{ ...ticket, status: "resolved" }} onClose={() => {}} onDone={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
+  });
+
   it("Manager muda status e prazo", async () => {
     management = true;
     wrap(<TicketDialog ticket={ticket} onClose={() => {}} onDone={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "in_progress" } });
+    fireEvent.change(screen.getByLabelText("Change status"), { target: { value: "in_progress" } });
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("maintenance_set_status", expect.objectContaining({ p_ticket: "k1", p_status: "in_progress" })));
   });
@@ -451,6 +469,32 @@ describe("Daily Tasks (de volta na revisão 25/11)", () => {
     wrap(<Tasks />);
     expect(await screen.findByText("Me · Office · 10:05")).toBeTruthy();
     expect(screen.getByText(/Float · 10:07/)).toBeTruthy();
+  });
+
+  it("a tarefa assinada fica no lugar dela, com Done embaixo; a que falta não tem Done", async () => {
+    rpcResult.shift_tasks = [
+      { kind: "template", task_id: "t1", title: { "en-IE": "Cross-checking" }, suggested_time: "09:00", staff_id: null, due_at: null, signatures: [{ staff_id: "me", duty_function: "office", signed_at: "2026-11-20T10:05:00Z" }] },
+      { kind: "template", task_id: "t2", title: { "en-IE": "Clean the fridge" }, suggested_time: "10:00", staff_id: null, due_at: null, signatures: [] },
+    ];
+    rpcResult.pending_tasks = [];
+    wrap(<Tasks />);
+    const done = (await screen.findByText("Cross-checking")).closest("li")!;
+    const left = screen.getByText("Clean the fridge").closest("li")!;
+    expect(done.parentElement).toBe(left.parentElement);
+    expect(done.nextElementSibling).toBe(left);
+    expect(done.closest("details")).toBeNull();
+    expect(within(done).getByText("Done")).toBeTruthy();
+    expect(within(left).queryByText("Done")).toBeNull();
+  });
+
+  it("assinar não abre janela e avisa que foi para o Handover", async () => {
+    rpcResult.shift_tasks = [{ kind: "template", task_id: "t1", title: { "en-IE": "Cross-checking" }, suggested_time: null, staff_id: null, due_at: null, signatures: [] }];
+    rpcResult.pending_tasks = [];
+    wrap(<ToastProvider><Tasks /></ToastProvider>);
+    const row = (await screen.findByText("Cross-checking")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Sign" }));
+    expect(await screen.findByText("Task signed and added to the Handover.")).toBeTruthy();
+    expect(document.querySelector("dialog[open]")).toBeNull();
   });
 
   it("conta da casa assina em nome de quem está no turno aberto do Handover", async () => {

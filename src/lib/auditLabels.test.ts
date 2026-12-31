@@ -17,6 +17,11 @@ describe("nomes amigáveis do Audit", () => {
     expect(moduleTables([])).toEqual([]);
     expect(moduleTables(["nao-existe"])).toEqual([]);
   });
+  it("Daily Tasks é um filtro próprio, e Settings não mistura mais as assinaturas", () => {
+    expect(MODULES.find((m) => m.code === "tasks")?.label).toBe("Daily Tasks");
+    expect(moduleTables(["tasks"]).sort()).toEqual(["task_extras", "task_signatures", "task_templates"]);
+    expect(moduleTables(["settings"])).toEqual(["parameters"]);
+  });
   it("campos: tira _id, troca _ por espaço e põe maiúscula inicial", () => {
     expect(fieldLabel("created_by")).toBe("Created by");
     expect(fieldLabel("resident_id")).toBe("Resident");

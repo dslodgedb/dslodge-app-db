@@ -16,12 +16,13 @@ export const MODULES: { code: string; label: string; tables: string[] }[] = [
   { code: "residents", label: "Residents", tables: ["residents", "stays", "absences", "no_shows", "sightings", "warnings"] },
   { code: "presence", label: "Check-In List", tables: ["room_check_runs", "room_check_marks"] },
   { code: "handover", label: "Handover", tables: ["handover_entries", "handover_entry_staff", "handover_shifts", "handover_tags", "notices"] },
+  { code: "tasks", label: "Daily Tasks", tables: ["task_signatures", "task_templates", "task_extras"] },
   { code: "maintenance", label: "Maintenance", tables: ["maintenance_tickets"] },
   { code: "services", label: "Services", tables: ["dinner_services", "dinner_marks", "laundry_uses", "fridges", "fridge_readings", "food_deliveries"] },
   { code: "roster", label: "Roster and hours", tables: ["rota_shifts", "work_intervals", "vacations", "holiday_locks"] },
   { code: "purchasing", label: "Purchasing", tables: ["purchases", "purchase_lines", "products", "product_movements", "shop_items", "shop_orders", "shop_order_lines", "shop_purchases", "shop_purchase_lines", "shop_purchase_refunds", "receipt_imports", "ai_jobs"] },
   { code: "structure", label: "Houses and beds", tables: ["lodges", "rooms", "beds"] },
-  { code: "settings", label: "Settings", tables: ["parameters", "task_templates", "task_extras", "task_signatures"] },
+  { code: "settings", label: "Settings", tables: ["parameters"] },
 ];
 
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
