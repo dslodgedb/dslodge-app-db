@@ -1,20 +1,23 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
-import { AttentionStrip } from "@/components/home/AttentionStrip";
+import { AttentionTable } from "@/components/home/AttentionTable";
 import { DutyList } from "@/components/home/DutyList";
 import { Fold } from "@/components/home/Fold";
+import { HouseOverview } from "@/components/home/HouseOverview";
 import { BedBoard } from "@/components/BedBoard";
 import { HomeDashboard } from "@/components/HomeDashboard";
 import { QuickActions } from "@/components/HomeQuickBar";
 import { NoticeBoard } from "@/components/NoticeBoard";
 import { PresenceAlertCard } from "@/components/PresenceAlertCard";
 import { ShiftRuler } from "@/components/ShiftRuler";
+import { Skeleton } from "@/components/Skeleton";
 import { useActiveLodge } from "@/lib/activeLodge";
-import { formatCivilDate, formatClock, operationalDay, shiftOf } from "@/lib/time";
+import { useAttention } from "@/lib/useAttention";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { useOnDuty } from "@/lib/useOnDuty";
-import { useServerNow } from "@/lib/useRulerTicks";
 import { HouseHome } from "./HouseHome";
 
 /** Home do Admin: as duas casas, ou uma delas como a equipe vê. Quem escolhe é o seletor do topo. */
@@ -22,47 +25,39 @@ export function ManagementHome() {
   const { t } = useI18n();
   const { lodges } = useAuth();
   const { scope, setScope } = useActiveLodge();
+  if (scope === "all") return <Overview onOpen={setScope} />;
   return (
     <>
-      {scope === "all" ? <NoticeBoard key="board" /> : <NoticeBoard key="board" lodgeId={scope} readOnly />}
-      {scope === "all" ? <Overview onOpen={setScope} /> : (
-        <>
-          <p className="home-preview"><strong>{t("home.viewAsHouse")}</strong> <span>{t("home.viewAsHint", { house: lodges.find((l) => l.id === scope)?.short_name ?? "" })}</span></p>
-          <HouseHome key={scope} lodgeId={scope} preview />
-        </>
-      )}
+      <p className="home-preview"><strong>{t("home.viewAsHouse")}</strong> <span>{t("home.viewAsHint", { house: lodges.find((l) => l.id === scope)?.short_name ?? "" })}</span></p>
+      <NoticeBoard lodgeId={scope} readOnly />
+      <HouseHome key={scope} lodgeId={scope} preview />
     </>
   );
 }
 
 function Overview({ onOpen }: { onOpen: (lodgeId: string) => void }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { lodges } = useAuth();
-  const navigate = useNavigate();
-  const now = useServerNow();
-  const { posts, loading } = useOnDuty();
+  const duty = useOnDuty();
   const ids = lodges.map((l) => l.id);
+  const { items, failed, loading } = useAttention(ids, true);
+  const [notice, setNotice] = useState(0);
   return (
     <>
-      <div className="today-top is-single">
-        <header className="today-head">
-          <span className="eyebrow">{t("today.operationalDay", { date: formatCivilDate(operationalDay(now), locale) })} · {t(shiftOf(now) === "day" ? "today.shiftDay" : "today.shiftNight")}</span>
-          <h1>{formatClock(now, locale).weekday}</h1>
-          <div className="button-row">
-            <button className="primary" onClick={() => navigate("/no-shows")}>{t("nav.noShows")}</button>
-            <span className="muted small-text">{t("today.managementHint")}</span>
-          </div>
-        </header>
-      </div>
-      <div className="home-blocks">
-        <AttentionStrip lodgeIds={ids} showHouse quietText={t("home.nothingNeeded")} />
-        <HomeDashboard part="houses" onOpenHouse={onOpen} />
+      <header className="page-title">
+        <h1>{t("home.overview")}</h1>
+        <button type="button" className="primary" onClick={() => setNotice(notice + 1)}><Plus size={16} aria-hidden="true" />{t("notices.new")}</button>
+      </header>
+      <NoticeBoard newSignal={notice} />
+      <div className="home-blocks is-management">
+        <HouseOverview lodgeIds={ids} duty={duty} onOpen={onOpen} />
+        {loading ? <section className="needs-attention"><h2>{t("report.attention")}</h2><div className="card"><Skeleton rows={3} label={t("app.loading")} /></div></section> : <AttentionTable items={items} failed={failed} />}
         <ShiftRuler lodgeIds={ids} />
         <PresenceAlertCard />
         <QuickActions />
         <section className="card home-card">
           <h2>{t("home.staffing")}</h2>
-          <DutyList lodgeIds={ids} posts={posts} loading={loading} />
+          <DutyList lodgeIds={ids} posts={duty.posts} loading={duty.loading} />
           <p className="home-links">
             <Link className="home-link" to="/rota">{t("nav.rota")}</Link>
             <Link className="home-link" to="/hours">{t("nav.hours")}</Link>
@@ -70,7 +65,7 @@ function Overview({ onOpen }: { onOpen: (lodgeId: string) => void }) {
           </p>
         </section>
         <Fold id="analytics" title={t("home.analytics")} summary={t("home.analyticsHint")}>
-          <HomeDashboard part="charts" />
+          <HomeDashboard />
           <Boards />
         </Fold>
       </div>

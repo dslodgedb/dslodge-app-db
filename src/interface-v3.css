@@ -104,8 +104,61 @@ h1 { font-size:1.625rem!important;line-height:2rem!important;font-weight:600!imp
 @media (max-width:719px) {
   .notice-board { padding:.5rem .75rem .75rem }
   .notice-head-actions { gap:.5rem }
-  :root[data-theme] .notice-arrow { width:44px;height:44px }
+  :root[data-theme] .notice-arrow { width:40px;height:44px }
+  .notice-title svg,.notice-link .is-wide { display:none }
+  .notice-head { gap:0 .25rem }
   .notice-counter { min-width:0 }
   .notice-all .notice-card { flex-wrap:wrap }
   .notice-all .notice-main { flex-basis:100% }
+}
+
+/* ---- Título de página com ação ---- */
+.page-title { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem;min-height:36px;margin:0 }
+.page-title h1 { margin:0;min-width:0 }
+.page-title > button { display:inline-flex;align-items:center;gap:.375rem;white-space:nowrap }
+@media (max-width:719px) { .page-title { flex-wrap:nowrap } :root[data-theme] .page-title > button { flex:none;padding-inline:.75rem } }
+
+/* ---- Home da gestão ---- */
+.page.today { gap:12px }
+:root .home-blocks { gap:16px }
+:root .home-blocks h2 { font-size:1.0625rem;line-height:1.5rem;font-weight:600 }
+[data-house="amiens"] > .house-dot,[data-house="amiens"] > h3 > .house-dot { background:var(--dot-amiens) }
+[data-house="connolly"] > .house-dot,[data-house="connolly"] > h3 > .house-dot { background:var(--dot-connolly) }
+:root { --dot-amiens:#e08a12;--dot-connolly:#1d5fd1 }
+:root[data-theme="dark"] { --dot-amiens:#f5b560;--dot-connolly:#6cb0ff }
+.house-overview { display:grid;gap:8px }
+.house-overview-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:16px }
+:root[data-theme] .house-row { margin:0;padding:.625rem 1rem .375rem }
+.house-row h3 { display:flex;align-items:center;gap:.625rem;margin:0 0 .375rem;font-size:1rem;line-height:1.5rem;font-weight:600 }
+.house-row .house-dot,.at-house .house-dot { flex:none;width:10px;height:10px;border-radius:50% }
+.house-row dl { margin:0 }
+.house-row dl > div { display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:28px;padding:.1875rem 0;border-top:1px solid var(--line) }
+.house-row dt { flex:none;display:inline-flex;align-items:center;gap:.625rem;color:var(--ink) }
+.house-row dt svg { color:var(--ink-3) }
+.house-row dd { margin:0;min-width:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums }
+.house-row .notice-link { display:inline-flex;align-items:center;gap:.375rem;color:var(--ink)!important }
+.needs-attention { display:grid;gap:8px;justify-items:start }
+.needs-attention > .card { width:100%;margin:0 }
+:root[data-theme] .attention-card { padding:0 1rem }
+:root[data-theme] .attention-quiet { display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;color:var(--ink-2) }
+.attention-table { width:100%;border-collapse:collapse }
+.attention-table th { padding:.5rem .75rem .5rem 0;text-align:left;font-size:.8125rem;font-weight:500;color:var(--ink-2) }
+.attention-table td { padding:.375rem .75rem .375rem 0;border-top:1px solid var(--line);vertical-align:middle }
+.at-house { white-space:nowrap;font-weight:600 }
+.at-house .house-dot { display:inline-block;margin-right:.625rem }
+.at-issue { width:60%;overflow-wrap:anywhere }
+.at-due { white-space:nowrap;color:var(--ink-2) }
+.is-urgent .at-due { color:var(--danger);font-weight:600 }
+:root[data-theme] .at-action a { display:inline-flex;align-items:center;min-height:32px;white-space:nowrap }
+.attention-failed { margin:0;padding:.25rem 0;color:var(--warn) }
+@media (max-width:719px) {
+  .is-management .needs-attention { order:-1 }
+  .attention-table,.attention-table tbody { display:block }
+  .attention-table thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+  .attention-table tr { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 .75rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line) }
+  .attention-table tbody tr:first-child { border-top:0 }
+  .attention-table td { padding:0;border:0 }
+  .at-house { grid-area:1/1 } .at-issue { grid-area:2/1;width:auto } .at-due { grid-area:3/1 } .at-action { grid-area:1/2/4/3 }
+  .at-due:not(.danger-text) { display:none }
+  :root[data-theme] .at-action a,:root[data-theme] .house-row .notice-link { min-height:44px }
 }

@@ -485,9 +485,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 .home-beds { margin-top:12px }
 
 .house-card { margin:0 }
-.house-card header { display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem }
 .house-card h3 { margin:0;font-size:1.0625rem }
-.house-card header button { display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap }
 .house-card dl { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.875rem .75rem;margin:0 }
 .house-card dl > div { display:flex;flex-direction:column-reverse;justify-content:flex-end }
 .house-card dt { font-size:.8125rem;color:var(--ink-3) }
@@ -536,7 +534,7 @@ kbd { border-radius:5px;border:0;box-shadow:0 .5px 0 .5px var(--line-strong),0 1
 @media (max-width:640px) {
   .quickbar-actions:not(.is-open) .is-extra { display:none }
   .quickbar-actions .pill-more { display:inline-flex }
-  :root[data-theme] :is(.quickbar-actions .pill-action,.home-link,.home-card button,.house-card header button,.attention-strip > button,.fold-toggle,.notice-link,.notice-board .notice-new,.notice-arrow) { min-height:44px }
+  :root[data-theme] :is(.quickbar-actions .pill-action,.home-link,.home-card button,.attention-strip > button,.fold-toggle,.notice-link,.notice-board .notice-new,.notice-arrow) { min-height:44px }
   .notice-compose,.notice-pair { grid-template-columns:minmax(0,1fr) }
   .notice-live { position:static }
   .house-card dl { grid-template-columns:repeat(2,minmax(0,1fr)) }

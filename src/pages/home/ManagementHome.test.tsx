@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", async () => ({ supabaseConfigured: true, supabase: (await import("./homeMocks")).supabase }));
-vi.mock("@/lib/useOnDuty", async (orig) => ({ ...(await orig<typeof import("@/lib/useOnDuty")>()), useOnDuty: () => ({ posts: [], loading: false }) }));
+vi.mock("@/lib/useOnDuty", async (orig) => ({ ...(await orig<typeof import("@/lib/useOnDuty")>()), useOnDuty: () => onDuty }));
+let onDuty: { posts: unknown[]; loading: boolean };
 let auth: Record<string, unknown> = {};
 vi.mock("@/auth/AuthProvider", () => ({ useAuth: () => auth }));
 import { I18nProvider } from "@/i18n";
@@ -13,9 +14,12 @@ import { ScopeSelect } from "@/components/ScopeSelect";
 import { Today } from "../Today";
 import { A, C, db, READS, resetDb } from "./homeMocks";
 
+HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 beforeEach(() => {
   window.localStorage.clear();
   resetDb([A, C]);
+  onDuty = { posts: [], loading: false };
   auth = { lodges: [A, C], post: null, staff: { full_name: "Seán Murphy", display_name: null, role: "manager", home_lodge_id: null }, isManagement: true, isStation: false, serverOffsetMs: 0 };
 });
 afterEach(cleanup);
@@ -27,18 +31,45 @@ const selected = () => scope().textContent;
 const choose = (name: string) => { fireEvent.click(scope()); fireEvent.click(screen.getByRole("option", { name })); };
 
 describe("Home do Admin", () => {
-  it("abre em Management com as duas casas", async () => {
+  it("each house card shows On duty, Occupied beds and Pending tasks and opens the house", async () => {
+    db.earlier = 5;
+    onDuty = { posts: [
+      { id: "p", staff_id: "s", function: "office", lodge_id: "a", started_at: "2026-12-27T08:00:00Z", staff: { full_name: "Siobhán Doyle", display_name: null } },
+      { id: "f", staff_id: "f", function: "float", lodge_id: null, started_at: "2026-12-27T08:00:00Z", staff: { full_name: "Mark Reilly", display_name: null } }], loading: false };
     show();
     expect(selected()).toBe("Management");
-    const amiens = await screen.findByRole("article", { name: "Amiens St." });
-    expect(within(amiens).getByText("29/32")).toBeTruthy();
-    expect(within(amiens).getByText("1/3")).toBeTruthy();
-    expect(screen.getByRole("article", { name: "Connolly" })).toBeTruthy();
-    expect((await screen.findByRole("link", { name: /maintenance request/ })).textContent).toContain("Amiens");
+    const card = await screen.findByRole("article", { name: "Amiens St." });
+    await within(card).findByText("32 / 37");
+    expect([...card.querySelectorAll("dl > div")].map((d) => d.textContent)).toEqual(["On dutySiobhán Doyle, Mark Reilly (Float)", "Occupied beds32 / 37", "Pending tasks5"]);
+    fireEvent.click(within(card).getByRole("button", { name: "View house: Amiens St." }));
+    expect(selected()).toBe("Amiens St.");
+  });
+  it("order: title, Notice Board, House overview, Needs attention, then the day ruler and the rest", async () => {
+    const { container } = show();
+    await screen.findByRole("heading", { name: "Staffing" });
+    expect(container.querySelector("h1")!.textContent).toBe("Management overview");
+    expect([...container.querySelectorAll("h1,h2")].map((h) => h.textContent)).toEqual(["Management overview", "Notice Board", "House overview", "Needs attention", "Operational day", "Quick actions", "Staffing", "Analytics"]);
+    expect(screen.queryByText(/Good (morning|afternoon|evening)/)).toBeNull();
+  });
+  it("one house failing says so and shows no zeros for it", async () => {
+    db.broken = "c";
+    show();
+    const card = await screen.findByRole("article", { name: "Connolly" });
+    expect(await within(card).findByText(/Connolly could not be checked/)).toBeTruthy();
+    expect(card.textContent).not.toMatch(/\d/);
+    await within(screen.getByRole("article", { name: "Amiens St." })).findByText("32 / 37");
+  });
+  it("New Notice in the title opens the editor; a house preview has none", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "New Notice" }));
+    expect(screen.getByRole("textbox", { name: /^Title/ })).toBeTruthy();
+    cleanup(); show();
+    choose("Amiens St.");
+    expect(screen.queryByRole("button", { name: "New Notice" })).toBeNull();
   });
   it("escolher Amiens troca a casa ativa e mostra View as house; o cartão da casa também abre", async () => {
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Open Connolly" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View house: Connolly" }));
     expect(screen.getByTestId("active").textContent).toBe("c");
     expect(selected()).toBe("Connolly");
     choose("Amiens St.");
@@ -80,7 +111,7 @@ describe("Home do Admin", () => {
   });
   it("Analytics começa fechado; os alertas continuam à vista", async () => {
     show();
-    expect(await screen.findByRole("link", { name: /3 maintenance request/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /Amiens.*3 maintenance request/ })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Period" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Analytics/ }));
     expect(await screen.findByRole("group", { name: "Period" })).toBeTruthy();
@@ -103,10 +134,11 @@ describe("Home do Admin", () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"], now: new Date("2026-12-28T06:59:30Z") });
     try {
       show();
-      await screen.findByRole("article", { name: "Connolly" });
+      await within(await screen.findByRole("article", { name: "Connolly" })).findByText("32 / 37");
       db.fail = ["home_dashboard"];
       await act(async () => { vi.advanceTimersByTime(60_000); });
-      await waitFor(() => expect(screen.queryByRole("article", { name: "Connolly" })).toBeNull());
+      await waitFor(() => expect(screen.queryByText("32 / 37")).toBeNull());
+      expect(screen.getByRole("article", { name: "Connolly" }).textContent).toContain("could not be checked");
     } finally { vi.useRealTimers(); }
   });
   it.each([["Float", { function: "float", lodge_id: null, started_at: "2026-12-27T08:00:00Z" }], ["sem posto", null]])("equipe %s: alertas e avisos das duas casas, e escolhe a casa dos blocos", async (_n, post) => {
@@ -126,10 +158,10 @@ describe("Home do Admin", () => {
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(new Set(db.calls.filter((c) => c.name === "attention_items").map((c) => c.args.p_lodge))).toEqual(new Set(["c"]));
   });
-  it("o Notice Board vem logo abaixo da busca, um só, em toda Home", async () => {
+  it("o Notice Board vem logo abaixo do título, um só, em toda Home", async () => {
     const check = (container: HTMLElement) => {
       expect(container.querySelectorAll(".notice-board")).toHaveLength(1);
-      expect(container.querySelector(".quickbar")!.nextElementSibling).toBe(container.querySelector(".notice-board"));
+      expect(container.querySelector(".page-title,.home-preview,.quickbar")!.nextElementSibling).toBe(container.querySelector(".notice-board"));
     };
     let { container } = show();
     check(container);

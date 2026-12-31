@@ -5,7 +5,6 @@ import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { addDays, formatCivilDate, operationalDay } from "@/lib/time";
-import { HouseCard } from "./home/HouseCard";
 import { Skeleton } from "./Skeleton";
 
 export type LodgeStats = {
@@ -108,9 +107,8 @@ function DashCard({ id, title, summary, collapsed, onToggle, children }: { id: s
 
 /**
  * Home: painéis com dados da própria plataforma — ocupação, Seen, checks, movimento e manutenção; período à escolha.
- * `part`: "houses" mostra só os números de hoje das casas e a manutenção; "charts", só o período e os gráficos.
  */
-export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" | "charts" | "all"; onOpenHouse?: (lodgeId: string) => void }) {
+export function HomeDashboard() {
   const { t, locale } = useI18n();
   const { lodges, serverOffsetMs = 0 } = useAuth();
   const today = operationalDay(new Date(Date.now() + serverOffsetMs));
@@ -128,7 +126,7 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
   const toggle = useCallback((id: string) => setCollapsed((c) => { const n = c.includes(id) ? c.filter((x) => x !== id) : [...c, id]; writeJson(COLLAPSE_KEY, n); return n; }), []);
 
   // Presets terminam sempre em hoje; o personalizado fica como foi escolhido.
-  const range = useMemo(() => (part === "houses" ? { from: today, to: today } : period.kind === "custom" ? { from: period.from, to: period.to } : presetRange(period.kind, today)), [part, period, today]);
+  const range = useMemo(() => (period.kind === "custom" ? { from: period.from, to: period.to } : presetRange(period.kind, today)), [period, today]);
   useEffect(() => {
     let alive = true;
     const load = () => void (async () => {
@@ -149,7 +147,7 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
   const maxBar = Math.max(1, ...series.map((p) => Math.max(p.admissions, p.outs)));
   const label = period.kind === "custom" ? `${formatCivilDate(range.from, locale).slice(0, 5)}–${formatCivilDate(range.to, locale).slice(0, 5)}` : t("home.lastDays", { n: period.kind });
   const totals = data.totals ?? { admissions: series.reduce((s, p) => s + p.admissions, 0), outs: series.reduce((s, p) => s + p.outs, 0), no_shows: series.reduce((s, p) => s + p.no_shows, 0), maintenance: 0, avg_occupancy: 0 };
-  const allIds = part === "charts" ? ["occ", "move"] : [...data.lodges.map((l) => "house:" + l.lodge_id), "maint", "occ", "move"];
+  const allIds = [...data.lodges.map((l) => "house:" + l.lodge_id), "maint", "occ", "move"];
   const allCollapsed = allIds.every((i) => collapsed.includes(i));
   const setAll = (on: boolean) => { const n = [...collapsed.filter((i) => !allIds.includes(i)), ...(on ? allIds : [])]; setCollapsed(n); writeJson(COLLAPSE_KEY, n); };
   const has = (id: string) => collapsed.includes(id);
@@ -157,15 +155,14 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
   return (
     <section className="dash" aria-label={t("home.dashboard")}>
       {failure}
-      {part !== "houses" && <div className="dash-bar">
+      <div className="dash-bar">
         <PeriodFilter value={period} today={today} onChange={change} />
         <button type="button" className="dash-all" onClick={() => setAll(!allCollapsed)} aria-label={t(allCollapsed ? "home.expandAll" : "home.collapseAll")} title={t(allCollapsed ? "home.expandAll" : "home.collapseAll")}>
           {allCollapsed ? <ChevronsUpDown size={16} aria-hidden="true" /> : <ChevronsDownUp size={16} aria-hidden="true" />}
         </button>
-      </div>}
-      {part !== "charts" && <div className="dash-houses">
+      </div>
+      <div className="dash-houses">
         {data.lodges.map((l) => {
-          if (part === "houses") return <HouseCard key={l.lodge_id} stats={l} name={name(l.lodge_id)} openLabel={t("home.openHouse", { house: lodges.find((x) => x.id === l.lodge_id)?.short_name ?? "" })} onOpen={() => onOpenHouse?.(l.lodge_id)} />;
           const free = Math.max(0, l.beds_total - l.occupied - l.out_of_use);
           const present = l.present ?? l.occupied;
           const seenPct = pct(l.seen_today, present);
@@ -201,9 +198,9 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
           </div>
           {data.maintenance_open.overdue > 0 && <p className="warn-text small-text">{t("home.overdue", { n: data.maintenance_open.overdue })}</p>}
         </DashCard>
-      </div>}
+      </div>
 
-      {part !== "houses" && <div className="dash-charts">
+      <div className="dash-charts">
         <DashCard id="occ" title={`${t("home.occupancy")} · ${label}`} collapsed={has("occ")} onToggle={toggle}
           summary={`${t("home.avg", { n: totals.avg_occupancy })} · ${t("home.range", { min: Math.min(...occ), max: Math.max(...occ) })}`}>
           <div className="dash-chart-head"><span className="mono small-text muted">{t("home.avg", { n: totals.avg_occupancy })} · {t("home.range", { min: Math.min(...occ), max: Math.max(...occ) })}</span></div>
@@ -240,7 +237,7 @@ export function HomeDashboard({ part = "all", onOpenHouse }: { part?: "houses" |
           </div>
           <p className="small-text muted">{t("home.noShows14", { n: totals.no_shows })}</p>
         </DashCard>
-      </div>}
+      </div>
     </section>
   );
 }

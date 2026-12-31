@@ -23,7 +23,7 @@ export function Today() {
   const own = office ?? ((roaming && chosen) || activeId || lodges[0]?.id);
   return (
     <section className="page today">
-      <HomeQuickBar name={staffName(staff)} hour={dublinParts(now).hour} />
+      {!isManagement && <HomeQuickBar name={staffName(staff)} hour={dublinParts(now).hour} />}
       {!isManagement && own && <NoticeBoard lodgeId={roaming ? undefined : own} />}
       {roaming && <Tabs label={t("home.view")} value={own} onChange={setChosen} items={lodges.map((l) => ({ value: l.id, label: l.short_name }))} />}
       {isManagement ? <ManagementHome /> : own && <HouseHome key={own} lodgeId={own} alertIds={roaming ? lodges.map((l) => l.id) : undefined} />}

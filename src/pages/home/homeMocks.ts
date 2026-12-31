@@ -13,11 +13,12 @@ export const db = {
   tasks: [] as ReturnType<typeof task>[],
   earlier: 0,
   fail: [] as string[],
+  broken: "", // casa cujas leituras falham
   calls: [] as { name: string; args: Record<string, unknown> }[],
 };
 export function resetDb(lodges: (typeof A)[]) {
   Object.assign(db, {
-    lodges, earlier: 0, fail: [], calls: [],
+    lodges, earlier: 0, fail: [], broken: "", calls: [],
     tasks: [task("t1", "Bins out", true), task("t2", "Hoover hall", true), task("t3", "Lock gate", true), task("t4", "Check boiler", true),
       task("t5", "Wipe tables", false), task("t6", "Restock linen", false), task("t7", "Post letters", false, "2026-12-27T12:00:00Z")],
   });
@@ -39,7 +40,7 @@ const data = (name: string, args: Record<string, unknown>): unknown => {
 };
 const answer = (name: string, args: Record<string, unknown>) => {
   db.calls.push({ name, args });
-  return db.fail.includes(name) ? { data: null, error: { message: "network" } } : { data: data(name, args), error: null };
+  return db.fail.includes(name) || (db.broken && args.p_lodge === db.broken) ? { data: null, error: { message: "network" } } : { data: data(name, args), error: null };
 };
 export const supabase = {
   rpc: vi.fn(async (name: string, args: Record<string, unknown> = {}) => answer(name, args)),
