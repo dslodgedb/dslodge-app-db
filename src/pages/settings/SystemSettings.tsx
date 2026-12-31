@@ -24,18 +24,22 @@ export function currentParams(rows: Row[], now = new Date()): Params {
 }
 
 /** Seção com o próprio botão Salvar: grava só os parâmetros que ela controla. */
-function Section({ id, title, hint, children, onSave }: {
-  id: string; title: MessageKey; hint: MessageKey; children: ReactNode; onSave: () => Promise<void>;
+function Section({ id, title, hint, values, children, onSave }: {
+  id: string; values: unknown; title: MessageKey; hint: MessageKey; children: ReactNode; onSave: () => Promise<void>;
 }) {
   const { t } = useI18n();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // O botão só acende quando algo desta seção mudou; as outras guardam o que ainda não foi salvo.
+  const now = JSON.stringify(values);
+  const [saved, setSaved] = useState(now);
   async function save() {
     setBusy(true);
     setError(null);
     try {
       await onSave();
+      setSaved(now);
       toast.success(t("settings.saved"));
     } catch (e) {
       setError(t(errorKey(e as { message: string })));
@@ -48,7 +52,7 @@ function Section({ id, title, hint, children, onSave }: {
       <p className="hint">{t(hint)}</p>
       <div className="system-fields">{children}</div>
       <Notice kind="error">{error}</Notice>
-      <button type="button" className="primary" disabled={busy} onClick={() => void save()}>{busy ? t("app.saving") : t("app.save")}</button>
+      <button type="button" className="primary" disabled={busy || now === saved} onClick={() => void save()}>{busy ? t("app.saving") : t("app.save")}</button>
     </section>
   );
 }
@@ -58,12 +62,15 @@ async function setParam(key: string, value: unknown) {
   if (error) throw error;
 }
 
-function NumberField({ label, value, onChange, step = 1 }: { label: MessageKey; value: string; onChange: (v: string) => void; step?: number }) {
+function NumberField({ label, value, onChange, unit, step = 1 }: { label: MessageKey; unit?: string; value: string; onChange: (v: string) => void; step?: number }) {
   const { t } = useI18n();
   return (
     <label className="filter-field">
       <span>{t(label)}</span>
-      <input type="number" inputMode="decimal" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
+      <span className="unit-field">
+        <input type="number" inputMode="decimal" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
+        {unit && <span className="unit">{unit}</span>}
+      </span>
     </label>
   );
 }
@@ -110,20 +117,18 @@ const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")))
 export function SystemSettings() {
   const { t } = useI18n();
   const [p, setP] = useState<Params | null>(null);
-  const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("parameters").select("key, value, valid_from, lodge_id").is("lodge_id", null).order("valid_from", { ascending: false });
     setP(currentParams((data ?? []) as Row[]));
-    setVersion((v) => v + 1);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
   if (!p) return <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>;
-  return <SystemForms key={version} p={p} onSaved={load} />;
+  return <SystemForms p={p} />;
 }
 
-function SystemForms({ p, onSaved }: { p: Params; onSaved: () => Promise<void> }) {
+function SystemForms({ p }: { p: Params }) {
   const { t } = useI18n();
   const str = (v: unknown, d = "") => (v === undefined || v === null ? d : String(v));
   const [checks, setChecks] = useState<string[]>((p["presence.check_times"] as string[]) ?? []);
@@ -144,67 +149,66 @@ function SystemForms({ p, onSaved }: { p: Params; onSaved: () => Promise<void> }
   const [nightStart, setNightStart] = useState((p["shift.night_start"] as string) ?? "19:00");
   const [reuseDays, setReuseDays] = useState(str(p["reports.reuse_window_days"], "7"));
   const [retype, setRetype] = useState(p["warnings.require_code_retype"] !== false);
-  const after = (fn: () => Promise<void>) => async () => { await fn(); await onSaved(); };
 
   return (
-    <div className="settings-grid">
+    <div className="settings-grid system-grid">
       <p className="hint settings-wide">{t("settings.systemHint")} <Link to="/audit?module=settings">{t("settings.changeHistory")}</Link></p>
 
-      <Section id="s-checks" title="settings.sRoomCheck" hint="settings.sRoomCheckHint" onSave={after(async () => {
+      <Section id="s-checks" values={[checks, checkWindow]} title="settings.sRoomCheck" hint="settings.sRoomCheckHint" onSave={async () => {
           await setParam("presence.check_times", checks);
           await setParam("presence.check_window_minutes", num(checkWindow));
-        })}>
+        }}>
         <TimeList times={checks} onChange={setChecks} inputLabel="settings.newCheckTime" addLabel="settings.addCheckTime" />
-        <NumberField label="settings.checkWindow" value={checkWindow} onChange={setCheckWindow} />
+        <NumberField label="settings.checkWindow" unit={t("settings.unitMinutes")} value={checkWindow} onChange={setCheckWindow} />
       </Section>
 
-      <Section id="s-shifts" title="settings.sShifts" hint="settings.sShiftsHint" onSave={after(async () => {
+      <Section id="s-shifts" values={[dayStart, nightStart]} title="settings.sShifts" hint="settings.sShiftsHint" onSave={async () => {
           await setParam("shift.night_start", nightStart);
           await setParam("shift.day_start", dayStart);
-        })}>
+        }}>
         <TimeField label="settings.dayStart" value={dayStart} onChange={setDayStart} />
         <TimeField label="settings.nightStart" value={nightStart} onChange={setNightStart} />
       </Section>
 
-      <Section id="s-rounds" title="settings.sRounds" hint="settings.sRoundsHint" onSave={after(() => setParam("rounds.hours", rounds))}>
+      <Section id="s-rounds" values={rounds} title="settings.sRounds" hint="settings.sRoundsHint" onSave={() => setParam("rounds.hours", rounds)}>
         <TimeList times={rounds} onChange={setRounds} inputLabel="settings.newRoundTime" addLabel="settings.addRoundTime" />
       </Section>
 
-      <Section id="s-fridges" title="settings.sFridges" hint="settings.sFridgesHint" onSave={after(() => setParam("fridge.range_celsius", { min: num(fMin), max: num(fMax) }))}>
-        <NumberField label="settings.fridgeMin" value={fMin} onChange={setFMin} step={0.5} />
-        <NumberField label="settings.fridgeMax" value={fMax} onChange={setFMax} step={0.5} />
+      <Section id="s-fridges" values={[fMin, fMax]} title="settings.sFridges" hint="settings.sFridgesHint" onSave={() => setParam("fridge.range_celsius", { min: num(fMin), max: num(fMax) })}>
+        <NumberField label="settings.fridgeMin" unit={"°C"} value={fMin} onChange={setFMin} step={0.5} />
+        <NumberField label="settings.fridgeMax" unit={"°C"} value={fMax} onChange={setFMax} step={0.5} />
       </Section>
 
-      <Section id="s-deliveries" title="settings.sDeliveries" hint="settings.sDeliveriesHint" onSave={after(() => setParam("delivery.expiry_alert_days", num(expiryDays)))}>
-        <NumberField label="settings.expiryDays" value={expiryDays} onChange={setExpiryDays} />
+      <Section id="s-deliveries" values={expiryDays} title="settings.sDeliveries" hint="settings.sDeliveriesHint" onSave={() => setParam("delivery.expiry_alert_days", num(expiryDays))}>
+        <NumberField label="settings.expiryDays" unit={t("settings.unitDays")} value={expiryDays} onChange={setExpiryDays} />
       </Section>
 
-      <Section id="s-maint" title="settings.sMaintenance" hint="settings.sMaintenanceHint"
-        onSave={after(async () => {
+      <Section id="s-maint" values={[dUrgent, dNormal, dLow, reminder]} title="settings.sMaintenance" hint="settings.sMaintenanceHint"
+        onSave={async () => {
           await setParam("maintenance.default_deadline_hours", { urgent: num(dUrgent), normal: num(dNormal), low: num(dLow) });
           await setParam("maintenance.reminder_hours", num(reminder));
-        })}>
-        <NumberField label="settings.deadlineUrgent" value={dUrgent} onChange={setDUrgent} />
-        <NumberField label="settings.deadlineNormal" value={dNormal} onChange={setDNormal} />
-        <NumberField label="settings.deadlineLow" value={dLow} onChange={setDLow} />
-        <NumberField label="settings.reminderHours" value={reminder} onChange={setReminder} />
+        }}>
+        <NumberField label="settings.deadlineUrgent" unit={t("settings.unitHours")} value={dUrgent} onChange={setDUrgent} />
+        <NumberField label="settings.deadlineNormal" unit={t("settings.unitHours")} value={dNormal} onChange={setDNormal} />
+        <NumberField label="settings.deadlineLow" unit={t("settings.unitHours")} value={dLow} onChange={setDLow} />
+        <NumberField label="settings.reminderHours" unit={t("settings.unitHours")} value={reminder} onChange={setReminder} />
       </Section>
 
-      <Section id="s-records" title="settings.sRecords" hint="settings.sRecordsHint"
-        onSave={after(async () => {
+      <Section id="s-records" values={[correction, noShow]} title="settings.sRecords" hint="settings.sRecordsHint"
+        onSave={async () => {
           await setParam("records.correction_window_hours", num(correction));
           await setParam("presence.no_show_monthly_alert", num(noShow));
-        })}>
-        <NumberField label="settings.correctionWindow" value={correction} onChange={setCorrection} />
-        <NumberField label="settings.noShowAlert" value={noShow} onChange={setNoShow} />
+        }}>
+        <NumberField label="settings.correctionWindow" unit={t("settings.unitHours")} value={correction} onChange={setCorrection} />
+        <NumberField label="settings.noShowAlert" unit={t("settings.unitShows")} value={noShow} onChange={setNoShow} />
       </Section>
 
-      <Section id="s-reports" title="settings.sReports" hint="settings.sReportsHint"
-        onSave={after(async () => {
+      <Section id="s-reports" values={[reuseDays, retype]} title="settings.sReports" hint="settings.sReportsHint"
+        onSave={async () => {
           await setParam("reports.reuse_window_days", num(reuseDays));
           await setParam("warnings.require_code_retype", retype);
-        })}>
-        <NumberField label="report.windowDays" value={reuseDays} onChange={setReuseDays} />
+        }}>
+        <NumberField label="report.windowDays" unit={t("settings.unitDays")} value={reuseDays} onChange={setReuseDays} />
         <label className="filter-field">
           <span>{t("report.retypeSetting")}</span>
           <input type="checkbox" checked={retype} onChange={(e) => setRetype(e.target.checked)} />
