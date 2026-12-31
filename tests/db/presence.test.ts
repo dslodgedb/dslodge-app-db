@@ -81,6 +81,13 @@ async function launchAllChecks(actor: Actor, lodge: string, day: string, results
     await db.as(actor);
     await db.query("select public.launch_room_check($1)", [run]);
   }
+  await confirmNightSeen(actor, lodge, day);
+}
+
+/** Seen da noite confirmado sem marcar ninguém além de quem já consta: libera o No Show do dia. */
+async function confirmNightSeen(actor: Actor, lodge: string, day: string) {
+  await db.as(actor);
+  await db.query("select public.confirm_shift_seen($1, $2::date, 'night', '{}', null)", [lodge, day]);
 }
 
 describe("Check-In List: texto no Handover", () => {
@@ -352,6 +359,7 @@ describe("No Show", () => {
     const day = daysAgo(2);
     const run = await openCheck(officeA, amiens, day, "12:00");
     await mark(officeA, run, a.stay, "not_seen"); // por lançar
+    await confirmNightSeen(officeA, amiens, day);
     await db.as(officeA);
     const review = (await db.one("select public.no_show_review($1, $2::date) as r", [amiens, day])).r;
     expect(review.complete).toBe(false);

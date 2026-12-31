@@ -2,11 +2,12 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
-import { useI18n, type MessageKey } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { useOccupancy } from "@/lib/useOccupancy";
 import { errorKey } from "@/lib/errors";
+import { SEEN_SOURCE } from "@/lib/presence";
 import { lastSeenTimes, type LastSeen } from "@/lib/seenTimes";
 import { formatTime, operationalDay, shiftOf } from "@/lib/time";
 import { residentName } from "@/lib/types";
@@ -34,13 +35,6 @@ type SeenRow = {
   seen_night: boolean;
   day_sources: string[];
   night_sources: string[];
-};
-
-const SOURCE_KEY: Record<string, MessageKey> = {
-  check: "seen.source_check",
-  manual: "seen.source_manual",
-  "check-in": "seen.source_check-in",
-  dinner: "seen.source_dinner",
 };
 
 /**
@@ -84,7 +78,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
     void load();
   }, [load]);
 
-  const sources = (list: string[]) => list.map((s) => (SOURCE_KEY[s] ? t(SOURCE_KEY[s]) : s)).join(", ");
+  const sources = (list: string[]) => list.map((s) => (SEEN_SOURCE[s] ? t(SEEN_SOURCE[s]) : s)).join(", ");
   const isSeen = (r: SeenRow) => (shift === "day" ? r.seen_day : r.seen_night);
   const srcOf = (r: SeenRow) => (shift === "day" ? r.day_sources : r.night_sources);
   const seenCount = rows.filter(isSeen).length;
@@ -154,7 +148,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
               {isSeen(r) ? (
                 <span className="seen-state ok-text">
                   <span className="seen-time">{last ? formatTime(last.at, locale) : "✓"}</span>
-                  <span className="seen-source" title={sources(srcOf(r))}>{last ? t(SOURCE_KEY[last.source]) : sources(srcOf(r))}</span>
+                  <span className="seen-source" title={sources(srcOf(r))}>{last ? t(SEEN_SOURCE[last.source]) : sources(srcOf(r))}</span>
                 </span>
               ) : (
                 <button type="button" className="seen-btn" disabled={!live || busy === r.stay_id} onClick={() => void markSeen(r)} aria-label={`${t("seen.markSeen")} — ${residentName(r)}`}>
