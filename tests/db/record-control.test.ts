@@ -378,7 +378,7 @@ describe("casas separadas", () => {
     await db.as(houseA);
     const former = (await db.query("select * from public.former_residents() where id = $1", [resident])).rows;
     expect(former).toHaveLength(1);
-    expect(former[0]).toMatchObject({ first_name: "Rowan", last_name: "Ellis", last_lodge_id: connolly });
+    expect(former[0]).toMatchObject({ first_name: "Rowan", last_name: "Ellis", last_lodge_id: connolly, last_lodge: expect.stringMatching(/Connolly/) });
     expect(former[0].last_bed).toBeTruthy();
     expect(former[0].last_exit).toBeInstanceOf(Date);
     expect((await db.query("select 1 from public.active_blacklist($1)", [resident])).rowCount).toBe(1);

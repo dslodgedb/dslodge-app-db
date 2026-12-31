@@ -857,7 +857,7 @@ AS $function$
 $function$;
 
 create function public.former_residents()
-returns table (id uuid, first_name text, last_name text, date_of_birth date, pass_id text, last_bed text, last_lodge_id uuid, last_exit timestamptz)
+returns table (id uuid, first_name text, last_name text, date_of_birth date, pass_id text, last_bed text, last_lodge_id uuid, last_lodge text, last_exit timestamptz)
 language plpgsql
 stable
 security definer
@@ -867,10 +867,11 @@ as $$
 begin
   if not public.is_active_staff() then raise exception 'not_authorised' using errcode = '42501'; end if;
   return query
-  select r.id, r.first_name, r.last_name, r.date_of_birth, r.pass_id, b.label, s.lodge_id, s.ended_at
+  select r.id, r.first_name, r.last_name, r.date_of_birth, r.pass_id, b.label, s.lodge_id, l.short_name, s.ended_at
   from public.residents r
   cross join lateral (select x.lodge_id, x.bed_id, x.ended_at from public.stays x where x.resident_id = r.id order by x.ended_at desc nulls first, x.admitted_at desc limit 1) s
   join public.beds b on b.id = s.bed_id
+  join public.lodges l on l.id = s.lodge_id
   where s.ended_at is not null
   order by r.last_name, r.id;
 end $$;

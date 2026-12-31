@@ -5,18 +5,16 @@ import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/useOccupancy", async (orig) => ({ ...(await orig<typeof import("@/lib/useOccupancy")>()), useOccupancy: () => ({ loading: false, error: null, reload: vi.fn(), beds: [] }) }));
-const stay = (lodge: string, bed: string, ended: string | null) => ({ status: ended ? "ended" : "active", ended_at: ended, lodge_id: lodge, beds: { label: bed } });
 const people = [
-  { id: "w1", first_name: "Ari", last_name: "West", date_of_birth: null, pass_id: null, stays: [stay("a", "2A", "2026-12-01T12:00:00Z")] },
-  { id: "m1", first_name: "Morgan", last_name: "Vale", date_of_birth: "1988-06-12", pass_id: "900021", stays: [stay("a", "5A", "2026-10-01T12:00:00Z"), stay("a", "3B", "2026-12-20T12:00:00Z"), stay("c", "9C", "2026-12-24T12:00:00Z")] },
-  { id: "x1", first_name: "Still", last_name: "Here", date_of_birth: null, pass_id: null, stays: [stay("a", "1A", "2026-01-01T12:00:00Z"), stay("a", "1B", null)] },
+  { id: "w1", first_name: "Ari", last_name: "West", date_of_birth: null, pass_id: null, last_bed: "2A", last_lodge_id: "a", last_lodge: "Amiens", last_exit: "2026-12-01T12:00:00Z" },
+  { id: "m1", first_name: "Morgan", last_name: "Vale", date_of_birth: "1988-06-12", pass_id: "900021", last_bed: "3B", last_lodge_id: "a", last_lodge: "Amiens", last_exit: "2026-12-20T12:00:00Z" },
+  { id: "k1", first_name: "Kit", last_name: "Oak", date_of_birth: null, pass_id: "900022", last_bed: "9C", last_lodge_id: "c", last_lodge: "Connolly", last_exit: "2026-12-24T12:00:00Z" },
 ];
 let result: { data: unknown; error: unknown } = { data: people, error: null };
-let elsewhere: string[] = [];
-const rpc = vi.fn(async (n: string, _a?: unknown) => ({ data: n === "residents_living_elsewhere" ? elsewhere : [], error: null }));
+const rpc = vi.fn(async (_n: string, _a?: unknown) => ({ data: [], error: null }));
 vi.mock("@/lib/supabase", () => ({
   supabaseConfigured: true,
-  supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: () => { const q: Record<string, unknown> = {}; for (const m of ["select", "order"]) q[m] = () => q; q.range = async () => result; return q; } },
+  supabase: { rpc: (n: string, a: unknown) => (n === "former_residents" ? { range: async () => result } : rpc(n, a)) },
 }));
 vi.mock("@/lib/activeLodge", () => ({ useActiveLodge: () => ({ activeId: "a", setActiveId: vi.fn(), lodge: undefined }) }));
 const lodges = [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }, { id: "c", code: "CONNOLLY", name: "Connolly", short_name: "Connolly" }];
@@ -37,7 +35,6 @@ const openFormer = async () => { show(); fireEvent.click(screen.getByRole("tab",
 const rows = () => screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
 const scrollTo = vi.fn();
 beforeEach(() => {
-  elsewhere = [];
   result = { data: people, error: null };
   auth = { isManagement: true, staff: { id: "me" }, canWriteLodge: () => true, lodges };
   window.scrollTo = scrollTo as unknown as typeof window.scrollTo; scrollTo.mockClear(); rpc.mockClear();
@@ -55,7 +52,7 @@ describe("Former", () => {
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 9));
     expect((screen.getByLabelText("Warnings") as HTMLSelectElement).value).toBe("final");
   });
-  it("ordena pela última saída na casa, com a última cama; quem voltou não aparece", async () => {
+  it("ordena pela última saída, com a última cama, na casa ativa", async () => {
     await openFormer();
     expect(rows()).toEqual([
       ["Morgan Vale", "12 Jun 1988", "900021", "3B", "20 Dec 2026", "Readmit"],
@@ -65,7 +62,7 @@ describe("Former", () => {
   it("com All, vale a última saída em qualquer casa e a casa aparece", async () => {
     await openFormer();
     fireEvent.change(screen.getByLabelText("House"), { target: { value: "" } });
-    expect(rows()[0]).toEqual(["Morgan Vale", "12 Jun 1988", "900021", "9C", "Connolly", "24 Dec 2026", "Readmit"]);
+    expect(rows()[0]).toEqual(["Kit Oak", "Not recorded", "900022", "9C", "Connolly", "24 Dec 2026", "Readmit"]);
   });
   it("ordena por nome quando pedido e busca sem acento", async () => {
     await openFormer();
@@ -122,12 +119,20 @@ describe("Former", () => {
     expect(screen.getByRole("dialog").textContent).toContain("Readmit resident");
     expect(screen.queryByTestId("at")).toBeNull();
   });
-  it("quem saiu daqui mas mora na outra casa não recebe Readmit", async () => {
-    elsewhere = ["m1"];
-    await openFormer();
-    expect(within(screen.getByText("Morgan Vale").closest("tr")!).getByText("Living in the other house")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Readmit Morgan Vale" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Readmit Ari West" })).toBeTruthy();
+  it("a conta da casa filtra e readmite ex-residentes das duas casas", async () => {
+    auth = { ...auth, isManagement: false, post: null, isStation: true, canWriteLodge: (id: string) => id === "a", lodges: [lodges[0]] };
+    show();
+    expect(screen.queryByLabelText("House")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Former" }));
+    await screen.findByText("Morgan Vale");
+    const house = screen.getByLabelText("House") as HTMLSelectElement;
+    expect([...house.options].map((o) => o.textContent)).toEqual(["All", "Amiens St.", "Connolly"]);
+    fireEvent.change(house, { target: { value: "c" } });
+    expect(rows().map((r) => r[0])).toEqual(["Kit Oak"]);
+    expect(screen.getByRole("button", { name: "Readmit Kit Oak" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Living here" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Former" }));
+    expect((await screen.findByLabelText("House") as HTMLSelectElement).value).toBe("a");
   });
   it("enquanto carrega não diz que está vazio", () => {
     show();

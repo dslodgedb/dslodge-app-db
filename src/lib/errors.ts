@@ -1,6 +1,12 @@
 import type { MessageKey } from "@/i18n";
 
 const RULES: Array<[RegExp, MessageKey]> = [
+  [/absence_cancelled/, "errors.absenceCancelled"],
+  [/task_already_signed/, "errors.taskAlreadySigned"],
+  [/^warning_active/, "errors.warningAlreadyActive"],
+  [/ticket_cancelled/, "errors.ticketCancelled"],
+  [/ticket_resolved/, "errors.ticketResolved"],
+  [/other_house_bed/, "errors.otherHouseBed"],
   [/stale_version/, "errors.staleVersion"],
   [/not_author(?!ised)/, "errors.notAuthor"],
   [/correction_window_closed/, "errors.correctionWindowClosed"],

@@ -19,7 +19,7 @@ describe("nomes amigáveis do Audit", () => {
   });
   it("Daily Tasks é um filtro próprio, e Settings não mistura mais as assinaturas", () => {
     expect(MODULES.find((m) => m.code === "tasks")?.label).toBe("Daily Tasks");
-    expect(moduleTables(["tasks"]).sort()).toEqual(["task_extras", "task_signatures", "task_templates"]);
+    expect(moduleTables(["tasks"]).sort()).toEqual(["task_dismissals", "task_extras", "task_signatures", "task_templates"]);
     expect(moduleTables(["settings"])).toEqual(["parameters"]);
   });
   it("campos: tira _id, troca _ por espaço e põe maiúscula inicial", () => {

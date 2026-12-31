@@ -44,7 +44,7 @@ describe("Audit", () => {
     })];
     show("/audit?module=tasks");
     const row = (await screen.findByText("Task signature")).closest("tr")!;
-    expect((lastArgs("search_audit").p_tables as string[]).sort()).toEqual(["task_extras", "task_signatures", "task_templates"]);
+    expect((lastArgs("search_audit").p_tables as string[]).sort()).toEqual(["task_dismissals", "task_extras", "task_signatures", "task_templates"]);
     await waitFor(() => expect(within(row).getByText("Cross-checking")).toBeTruthy());
     expect(within(row).getByText("Ana Lima")).toBeTruthy();
     expect(within(row).getByText("Amiens Reception")).toBeTruthy();
@@ -61,6 +61,13 @@ describe("Audit", () => {
     expect(screen.getAllByText("open").length).toBeGreaterThan(0);
     expect(screen.getAllByText("resolved").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Version/)).toBeNull();
+  });
+  it("na exclusão, o motivo aparece na coluna do depois", async () => {
+    auditRows = [ev(9, { action: "DELETE", old_data: { notes: "Family" }, new_data: { delete_reason: "Duplicated" } })];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
+    const line = (await screen.findByRole("rowheader", { name: "Delete reason" })).closest("tr")!;
+    expect(within(line).getByText("Duplicated")).toBeTruthy();
   });
   it("filtros da URL viram parâmetros do servidor (módulo, ação, pessoa, texto, registro, período)", async () => {
     show(`/audit?module=handover,settings&action=UPDATE&actor=${ANA}&q=fire&record=rec-9&range=7d`);

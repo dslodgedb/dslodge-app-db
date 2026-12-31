@@ -110,6 +110,24 @@ describe("maintenanceSteps", () => {
   });
 });
 
+describe("maintenanceSteps, cancelled", () => {
+  const base = { created_at: "2026-12-20T10:00:00Z", created_by: "ana", resolved_at: null, resolved_by: null };
+  const ev = (over: object) => ({ kind: "status", from_value: null, to_value: null, staff_id: "sam", at: "2026-12-21T10:00:00Z", ...over });
+  const run = (events: ReturnType<typeof ev>[] | null) => maintenanceSteps({ ...base, status: "cancelled" } as Parameters<typeof maintenanceSteps>[0], events);
+  it("never started: Open, then Cancelled, with who and when, and no Resolved", () => {
+    const { steps } = run([ev({ kind: "cancelled", from_value: "open", at: "2026-12-22T10:00:00Z" })]);
+    expect(steps.map((x) => [x.key, x.state])).toEqual([["open", "done"], ["cancelled", "current"]]);
+    expect(steps[1]).toMatchObject({ at: "2026-12-22T10:00:00Z", by: "sam" });
+  });
+  it("started before: In progress stays in the ruler", () => {
+    const { steps } = run([ev({ from_value: "open", to_value: "in_progress" }), ev({ kind: "cancelled", from_value: "in_progress", at: "2026-12-22T10:00:00Z" })]);
+    expect(steps.map((x) => x.key)).toEqual(["open", "in_progress", "cancelled"]);
+  });
+  it("history not loaded: Cancelled is still the end, without a date", () => {
+    expect(run(null).steps.at(-1)).toMatchObject({ key: "cancelled", state: "current", at: null, by: null });
+  });
+});
+
 describe("purchaseSteps", () => {
   const created_at = "2026-12-20T10:00:00Z", placed_at = "2026-12-21T10:00:00Z";
   const p = (over: Partial<Parameters<typeof purchaseSteps>[0]>) => purchaseSteps({ status: "created", created_at, delivered_at: null, delivered_by: null, placed_at: null, ...over });

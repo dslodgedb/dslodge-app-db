@@ -7,7 +7,7 @@ const TABLES: Record<string, string> = {
   maintenance_tickets: "Maintenance request", no_shows: "No Show", product_movements: "Stock movement", products: "Product",
   purchase_lines: "Purchase line", shop_purchases: "Paid purchase", shop_purchase_lines: "Paid purchase line", shop_purchase_refunds: "Purchase refund", receipt_imports: "Receipt draft", ai_jobs: "AI job", purchases: "Purchase", room_check_marks: "Check-In mark", room_check_runs: "Check-In List",
   rota_shifts: "Roster shift", shop_items: "Shop item", shop_order_lines: "Order line", shop_orders: "Order", sightings: "Seen",
-  task_extras: "Extra task", task_signatures: "Task signature", task_templates: "Task", vacations: "Holiday", warnings: "Warning",
+  task_extras: "Extra task", task_dismissals: "Removed task", task_signatures: "Task signature", task_templates: "Task", vacations: "Holiday", warnings: "Warning",
   work_intervals: "Hours entry", notices: "Notice",
 };
 
@@ -16,7 +16,7 @@ export const MODULES: { code: string; label: string; tables: string[] }[] = [
   { code: "residents", label: "Residents", tables: ["residents", "stays", "absences", "no_shows", "sightings", "warnings"] },
   { code: "presence", label: "Check-In List", tables: ["room_check_runs", "room_check_marks"] },
   { code: "handover", label: "Handover", tables: ["handover_entries", "handover_entry_staff", "handover_shifts", "handover_tags", "notices"] },
-  { code: "tasks", label: "Daily Tasks", tables: ["task_signatures", "task_templates", "task_extras"] },
+  { code: "tasks", label: "Daily Tasks", tables: ["task_signatures", "task_templates", "task_extras", "task_dismissals"] },
   { code: "maintenance", label: "Maintenance", tables: ["maintenance_tickets"] },
   { code: "services", label: "Services", tables: ["dinner_services", "dinner_marks", "laundry_uses", "fridges", "fridge_readings", "food_deliveries"] },
   { code: "roster", label: "Roster and hours", tables: ["rota_shifts", "work_intervals", "vacations", "holiday_locks"] },

@@ -276,13 +276,12 @@ function EditResident({ resident, onClose, onDone }: { resident: Resident; onClo
 
 function Transfer({ stay, onClose, onDone }: { stay: Stay; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n();
-  const { canWriteLodge } = useAuth();
   const [bedId, setBedId] = useState("");
   const [bedsLoading, setBedsLoading] = useState(true);
   const [at, setAt] = useState<Date | null>(null);
   const { busy, error, run } = useSubmit(onDone);
-  // Pode transferir quem escreve no Lodge de origem ou de destino.
-  const allow = (lodgeId: string) => canWriteLodge(stay.lodge_id) || canWriteLodge(lodgeId);
+  // Só camas da mesma casa: mudar de casa é outra reserva.
+  const allow = (lodgeId: string) => lodgeId === stay.lodge_id;
   return (
     <Dialog
       title={t("residents.transferTitle")}
@@ -300,6 +299,7 @@ function Transfer({ stay, onClose, onDone }: { stay: Stay; onClose: () => void; 
         {t("residents.bed")}
         <FreeBedSelect value={bedId} onChange={(b) => setBedId(b)} allowLodge={allow} onLoadingChange={setBedsLoading} />
       </label>
+      <p className="hint">{t("residents.otherHouseHint")}</p>
       <DateTimeField label="residents.transferAt" value={at} onChange={setAt} />
       <Notice kind="error">{error}</Notice>
     </Dialog>

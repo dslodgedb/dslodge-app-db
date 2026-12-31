@@ -29,8 +29,10 @@ type Former = {
   last_name: string;
   date_of_birth: string | null;
   pass_id: string | null;
-  stays: { status: string; ended_at: string | null; lodge_id: string; beds: { label: string } | null }[];
-  livesElsewhere: boolean;
+  last_bed: string;
+  last_lodge_id: string;
+  last_lodge: string;
+  last_exit: string | null;
 };
 
 const PERSON = [["first", "residents.firstName"], ["last", "residents.lastName"], ["dob", "residents.dateOfBirth"], ["pass", "residents.passId"]] as const;
@@ -63,11 +65,17 @@ export function Residents() {
   const lodgeFilter = picked && picked.forHouse === activeId ? picked.id : activeId;
   const setLodgeFilter = (id: string) => { setPicked({ forHouse: activeId, id }); setRoom(""); };
   const [status, setStatus] = useState<"current" | "former">(restored?.tab ?? "current");
-  const lodgeName = (id: string) => lodges.find((l) => l.id === id)?.short_name ?? "";
   const [term, setTerm] = useState(restored?.term ?? "");
   const [sort, setSort] = useState<Sort>(restored?.sort ?? LIVING_SORT);
   /** undefined enquanto carrega; null se falhou. */
   const [former, setFormer] = useState<Former[] | null | undefined>(undefined);
+  // A conta da casa só conhece a própria; a outra aparece pelos ex-residentes.
+  const houses = useMemo(() => {
+    const all = new Map(lodges.map((l) => [l.id, { id: l.id, name: l.name, short: l.short_name }]));
+    if (status === "former") for (const r of former ?? []) if (!all.has(r.last_lodge_id)) all.set(r.last_lodge_id, { id: r.last_lodge_id, name: r.last_lodge, short: r.last_lodge });
+    return [...all.values()];
+  }, [lodges, status, former]);
+  const lodgeName = (id: string) => houses.find((l) => l.id === id)?.short ?? "";
   const [formerKey, setFormerKey] = useState(0);
   const [readmitting, setReadmitting] = useState<FormerRow | null>(null);
   const [admitting, setAdmitting] = useState(false);
@@ -78,23 +86,13 @@ export function Residents() {
     if (status !== "former") return;
     let cancelled = false;
     setFormer(undefined);
-    // Quem saiu daqui e mora numa casa que esta conta não vê parece ex-residente, mas não pode ser readmitido.
-    const elsewhere = supabase.rpc("residents_living_elsewhere").then(({ data, error: err }) => {
+    // As duas casas dividem esta lista: só quem não mora em nenhuma, pela última saída.
+    void fetchAllPages<Former>(async (from, to) => {
+      const { data, error: err } = await supabase.rpc("former_residents").range(from, to);
       if (err) throw err;
-      return new Set((data ?? []) as string[]);
-    });
-    const people = fetchAllPages<Former>(async (from, to) => {
-      const { data, error: err } = await supabase
-        .from("residents")
-        .select("id, first_name, last_name, date_of_birth, pass_id, stays(status, ended_at, lodge_id, beds(label))")
-        .order("last_name")
-        .order("id")
-        .range(from, to);
-      if (err) throw err;
-      return (data ?? []) as unknown as Former[];
-    });
-    void Promise.all([people, elsewhere]).then(
-      ([all, away]) => { if (!cancelled) setFormer(all.filter((r) => r.stays.length > 0 && r.stays.every((s) => s.status === "ended")).map((r) => ({ ...r, livesElsewhere: away.has(r.id) }))); },
+      return (data ?? []) as Former[];
+    }).then(
+      (all) => { if (!cancelled) setFormer(all); },
       () => { if (!cancelled) setFormer(null); },
     );
     return () => { cancelled = true; };
@@ -136,11 +134,9 @@ export function Residents() {
 
   const past = useMemo<FormerRow[]>(() => {
     const q = plain(term);
-    const rows = (former ?? []).flatMap((r) => {
-      const last = r.stays.filter((s) => !lodgeFilter || s.lodge_id === lodgeFilter).sort((a, b) => (b.ended_at ?? "").localeCompare(a.ended_at ?? ""))[0];
-      if (!last || !(plain(`${r.first_name} ${r.last_name}`).includes(q) || plain(r.pass_id).includes(q))) return [];
-      return [{ ...r, last: { ended_at: last.ended_at, lodge_id: last.lodge_id, bed: last.beds?.label ?? "" } }];
-    });
+    const rows = (former ?? [])
+      .filter((r) => (!lodgeFilter || r.last_lodge_id === lodgeFilter) && (plain(`${r.first_name} ${r.last_name}`).includes(q) || plain(r.pass_id).includes(q)))
+      .map((r) => ({ ...r, last: { ended_at: r.last_exit, lodge_id: r.last_lodge_id, bed: r.last_bed } }));
     return sortResidents(rows, sort, (r, key) => (key === "exit" ? r.last.ended_at : personValue(r, key)));
   }, [former, lodgeFilter, term, sort]);
 
@@ -174,7 +170,7 @@ export function Residents() {
         <Tabs
           label={t("residents.filterStatus")}
           value={status}
-          onChange={(v) => { setStatus(v as "current" | "former"); setSort(v === "former" ? FORMER_SORT : LIVING_SORT); }}
+          onChange={(v) => { setStatus(v as "current" | "former"); if (v === "current" && lodgeFilter && !lodges.some((l) => l.id === lodgeFilter)) setLodgeFilter(activeId); setSort(v === "former" ? FORMER_SORT : LIVING_SORT); }}
           items={[
             { value: "current", label: t("residents.statusCurrent") },
             { value: "former", label: t("residents.statusPast") },
@@ -190,11 +186,11 @@ export function Residents() {
           {t("residents.filters")}{activeCount > 0 && ` (${activeCount})`}
         </button>
         <div id="res-filters" className={`res-filters${filtersOpen ? " is-open" : ""}`}>
-          {lodges.length > 1 && (
+          {houses.length > 1 && (
             <label className="res-filter"><span>{t("residents.filterLodge")}</span>
               <select value={lodgeFilter} onChange={(e) => setLodgeFilter(e.target.value)}>
                 <option value="">{t("app.all")}</option>
-                {lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+                {houses.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>
           )}
