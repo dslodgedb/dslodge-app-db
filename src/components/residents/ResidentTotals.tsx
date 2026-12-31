@@ -20,7 +20,7 @@ export function ResidentTotals({ totals, filter, onFilter, loading }: { totals: 
     </button>
   );
   return (
-    <div className="res-totals" role="group" aria-label={t("residents.totals")}>
+    <div className="res-strip" role="group" aria-label={t("residents.totals")}>
       {button("", <Users size={20} />, totals.current, t("residents.totalCurrent"))}
       <Link className="res-total" to="/beds">{body(<BedDouble size={20} />, totals.free, t("residents.totalFree"))}</Link>
       {button("any", <AlertTriangle size={20} />, totals.withWarnings, t("residents.totalWarnings"), " is-warn")}

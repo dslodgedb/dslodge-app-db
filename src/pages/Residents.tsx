@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useActiveLodge } from "@/lib/activeLodge";
 import { useI18n } from "@/i18n";
@@ -107,6 +108,9 @@ export function Residents() {
   const current = useMemo(() => filterResidents(beds, { lodge: lodgeFilter, term, room, warnings: activeFilter }, known), [beds, lodgeFilter, term, room, activeFilter, known]);
   const totals = useMemo(() => residentTotals(beds, lodgeFilter, known), [beds, lodgeFilter, known]);
   const filtering = !!(term.trim() || room || activeFilter);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeCount = (lodgeFilter !== activeId ? 1 : 0) + (status === "former" ? (sort !== "ended" ? 1 : 0) : (room ? 1 : 0) + (activeFilter ? 1 : 0));
+  const searchLabel = t(status === "former" ? "residents.searchFormer" : "residents.searchPlaceholder");
   const clear = () => { setTerm(""); setRoom(""); setWarningFilter(""); };
 
   const past = useMemo<FormerRow[]>(() => {
@@ -146,52 +150,65 @@ export function Residents() {
 
       {status === "current" && !loading && !error && <ResidentTotals loading={warnings === undefined} totals={totals} filter={activeFilter} onFilter={(f) => (f ? setWarningFilter(f) : clear())} />}
 
-      <Tabs
-        label={t("residents.filterStatus")}
-        value={status}
-        onChange={(v) => setStatus(v as "current" | "former")}
-        items={[
-          { value: "current", label: t("residents.statusCurrent") },
-          { value: "former", label: t("residents.statusPast") },
-        ]}
-      />
-
       <div className="toolbar res-toolbar">
-        <input type="search" placeholder={t(status === "former" ? "residents.searchFormer" : "residents.searchPlaceholder")} aria-label={t(status === "former" ? "residents.searchFormer" : "residents.searchPlaceholder")} value={term} onChange={(e) => setTerm(e.target.value)} />
-        {lodges.length > 1 && (
-          <label className="res-filter"><span>{t("residents.filterLodge")}</span>
-            <select value={lodgeFilter} onChange={(e) => setLodgeFilter(e.target.value)}>
-              <option value="">{t("app.all")}</option>
-              {lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          </label>
-        )}
-        {status === "former" && (
-          <label className="res-filter"><span>{t("residents.order")}</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as "ended" | "name")}>
-              <option value="ended">{t("residents.orderExit")}</option>
-              <option value="name">{t("residents.orderName")}</option>
-            </select>
-          </label>
-        )}
-        {status === "current" && (
-          <>
-            <label className="res-filter"><span>{t("residents.room")}</span>
-              <select value={room} onChange={(e) => setRoom(e.target.value)}>
-                <option value="">{t("residents.allRooms")}</option>
-                {rooms.map((r) => <option key={r.room_id} value={r.room_id}>{roomLabel(t, r.room_kind, r.room_code)}{lodgeFilter ? "" : ` · ${lodgeName(r.lodge_id)}`}</option>)}
+        <Tabs
+          label={t("residents.filterStatus")}
+          value={status}
+          onChange={(v) => setStatus(v as "current" | "former")}
+          items={[
+            { value: "current", label: t("residents.statusCurrent") },
+            { value: "former", label: t("residents.statusPast") },
+          ]}
+        />
+        <label className="filter-search">
+          <Search size={16} aria-hidden="true" />
+          <input type="search" placeholder={searchLabel} aria-label={searchLabel} value={term} onChange={(e) => setTerm(e.target.value)} />
+        </label>
+        {/* No celular os filtros ficam atrás deste botão; no computador aparecem na mesma linha. */}
+        <button type="button" className="filter-more res-more" aria-expanded={filtersOpen} aria-controls="res-filters" onClick={() => setFiltersOpen((o) => !o)}>
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          {t("residents.filters")}{activeCount > 0 && ` (${activeCount})`}
+        </button>
+        <div id="res-filters" className={`res-filters${filtersOpen ? " is-open" : ""}`}>
+          {lodges.length > 1 && (
+            <label className="res-filter"><span>{t("residents.filterLodge")}</span>
+              <select value={lodgeFilter} onChange={(e) => setLodgeFilter(e.target.value)}>
+                <option value="">{t("app.all")}</option>
+                {lodges.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>
-            <label className="res-filter"><span>{t("residents.warningsCol")}</span>
-              <select value={activeFilter} disabled={!known} onChange={(e) => setWarningFilter(e.target.value as WarningFilter)}>
-                <option value="">{t("residents.allWarnings")}</option>
-                <option value="any">{t("residents.totalWarnings")}</option>
-                <option value="final">{t("residents.totalFinal")}</option>
+          )}
+          {status === "former" && (
+            <label className="res-filter"><span>{t("residents.order")}</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as "ended" | "name")}>
+                <option value="ended">{t("residents.orderExit")}</option>
+                <option value="name">{t("residents.orderName")}</option>
               </select>
             </label>
-            {filtering && <button type="button" className="ghost" onClick={clear}>{t("residents.clearFilters")}</button>}
-            {filtering && <span className="muted small-text" role="status">{t("residents.shownOf", { n: current.length, total: totals.current })}</span>}
-          </>
+          )}
+          {status === "current" && (
+            <>
+              <label className="res-filter"><span>{t("residents.room")}</span>
+                <select value={room} onChange={(e) => setRoom(e.target.value)}>
+                  <option value="">{t("residents.allRooms")}</option>
+                  {rooms.map((r) => <option key={r.room_id} value={r.room_id}>{roomLabel(t, r.room_kind, r.room_code)}{lodgeFilter ? "" : ` · ${lodgeName(r.lodge_id)}`}</option>)}
+                </select>
+              </label>
+              <label className="res-filter"><span>{t("residents.warningsCol")}</span>
+                <select value={activeFilter} disabled={!known} onChange={(e) => setWarningFilter(e.target.value as WarningFilter)}>
+                  <option value="">{t("residents.allWarnings")}</option>
+                  <option value="any">{t("residents.totalWarnings")}</option>
+                  <option value="final">{t("residents.totalFinal")}</option>
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+        {status === "current" && filtering && (
+          <div className="res-filtered">
+            <span className="muted small-text" role="status">{t("residents.shownOf", { n: current.length, total: totals.current })}</span>
+            <button type="button" className="ghost" onClick={clear}>{t("residents.clearFilters")}</button>
+          </div>
         )}
       </div>
       {status === "current" && warnings === null && (
