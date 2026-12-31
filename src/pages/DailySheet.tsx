@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link , useSearchParams } from "react-router-dom";
 import { Check, Keyboard, Pencil } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n, type MessageKey } from "@/i18n";
@@ -11,7 +11,7 @@ import { useRefresh } from "@/lib/useRefresh";
 import { useServerNow } from "@/lib/useRulerTicks";
 import { keyToResult, nextResidentIndex, sheetProgress, slotInstant, type CheckResult, type SheetRow } from "@/lib/presence";
 import { roomLabel } from "@/lib/rooms";
-import { civilDay, formatNamedDate, formatTime, operationalDay } from "@/lib/time";
+import { civilDay, formatNamedDate, formatTime, operationalDay, parseDay } from "@/lib/time";
 import { residentName, staffName } from "@/lib/types";
 import { useStaffList } from "@/lib/useStaffList";
 import { AnticipateDialog } from "@/components/AnticipateDialog";
@@ -73,9 +73,10 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
   const { canWriteLodge, serverOffsetMs, lodges } = useAuth();
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
-  const [day, setDay] = useState(() => operationalDay(new Date(Date.now() + serverOffsetMs)));
+  const [params] = useSearchParams();
+  const [day, setDay] = useState(() => parseDay(params.get("day") ?? "") ?? operationalDay(new Date(Date.now() + serverOffsetMs)));
   const [slots, setSlots] = useState<string[]>([]);
-  const [slot, setSlot] = useState<string | null>(null);
+  const [slot, setSlot] = useState<string | null>(() => params.get("slot"));
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [rows, setRows] = useState<SheetRow[]>([]);
