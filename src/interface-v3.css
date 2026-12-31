@@ -577,3 +577,28 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 .linen-target { display:inline-grid;place-items:center;width:44px;height:44px;cursor:pointer }
 :root[data-theme] .linen-table :is(.row-lit td,.is-lit) { background:var(--hc-soft)!important }
 @media (min-width:720px) and (max-width:1099px) { .review-table td.nowrap[data-label] { white-space:normal } }
+
+/* ---- Holidays: o ano mostra, o mês edita ---- */
+:root[data-theme] button.holiday-day:not([class*=" is-"]) { background:none!important;color:var(--ink-2)!important;opacity:1!important }
+:root[data-theme] .holiday-title { display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 8px;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink);font:inherit;text-transform:capitalize }
+:root[data-theme] .holiday-title:hover { background:var(--hc-soft)!important }
+.holiday-open { padding:16px }
+.holiday-open h2 { margin:0 0 12px;font-size:1.125rem;line-height:1.5rem;font-weight:600 }
+.holiday-cells { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px }
+:root[data-theme] .holiday-cell { display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;min-width:0;min-height:44px;height:auto;padding:8px;border:1px solid var(--line)!important;border-radius:8px!important;background:var(--surface)!important;box-shadow:none!important;color:var(--ink);text-align:left;white-space:normal;transform:none!important;opacity:1!important }
+:root[data-theme] .holiday-cell.is-under_review { background:var(--hol-review)!important;color:#3d3000!important }
+:root[data-theme] .holiday-cell.is-approved { background:var(--hol-approved)!important;color:#3a1d00!important }
+:root[data-theme] .holiday-cell.is-locked { background:var(--hol-locked)!important;color:#fff!important }
+.holiday-cell strong { font-size:.875rem;line-height:1.25rem;font-weight:600;font-variant-numeric:tabular-nums }
+.holiday-cell small { font-size:.75rem;line-height:1rem;font-weight:500 }
+.holiday-names { display:grid;max-width:100%;font-size:.8125rem;line-height:1.125rem }
+.holiday-names span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+@media (min-width:1024px) { :root[data-theme] .holiday-cell { min-height:88px } }
+@media (max-width:719px) {
+  .holiday-open { padding:8px 4px;margin-inline:-8px }
+  .holiday-open h2 { padding-inline:8px }
+  .holiday-cells { gap:2px }
+  :root[data-theme] .holiday-cell { min-height:56px;padding:4px 0;align-items:center;text-align:center }
+  .holiday-cell small { font-size:.6875rem;line-height:.875rem;letter-spacing:-.03em;overflow-wrap:normal;word-break:normal }
+  .holiday-names { display:none }
+}
