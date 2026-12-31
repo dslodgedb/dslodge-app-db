@@ -287,6 +287,65 @@ describe("Manutenção", () => {
     expect((await db.query("select * from public.maintenance_reminders()")).rowCount).toBe(1);
   });
 
+  describe("mudar a prioridade de um pedido aberto", () => {
+    const set = (ticket: string, args: string) => db.query(`select public.maintenance_set_priority($1, ${args})`, [ticket]);
+    const row = async (ticket: string) => {
+      await db.asSuperuser();
+      return db.one("select priority, status, round(extract(epoch from deadline_at - now()) / 3600) as hours from public.maintenance_tickets where id = $1", [ticket]);
+    };
+    const events = async (ticket: string) =>
+      (await db.query("select kind, from_value, to_value, note from public.maintenance_events where ticket_id = $1 and kind <> 'created' order by id", [ticket])).rows;
+
+    it("gestão: o prazo segue a regra da nova prioridade, contado de agora; tudo no histórico", async () => {
+      const r = await create(officeA, amiens);
+      await db.as(manager);
+      await set(r.ticket_id, "'urgent', null, null, 'Segurança'");
+      expect(await row(r.ticket_id)).toEqual({ priority: "urgent", status: "open", hours: "24" });
+      const ev = await events(r.ticket_id);
+      expect(ev.map((e) => e.kind)).toEqual(["priority", "deadline"]);
+      expect(ev[0]).toMatchObject({ from_value: "normal", to_value: "urgent", note: "Segurança" });
+      expect(ev[1].note).toBeNull();
+    });
+
+    it("prazo escolhido à mão e status mudam na mesma operação", async () => {
+      const r = await create(officeA, amiens);
+      await db.as(manager);
+      await set(r.ticket_id, "'low', 'in_progress', now() + interval '50 hours', 'Técnico chamado'");
+      expect(await row(r.ticket_id)).toEqual({ priority: "low", status: "in_progress", hours: "50" });
+      const ev = await events(r.ticket_id);
+      expect(ev.map((e) => e.kind).sort()).toEqual(["deadline", "priority", "status"]);
+      expect(ev.filter((e) => e.note)).toHaveLength(1);
+    });
+
+    it("pedido resolvido: muda a prioridade sem mexer no prazo", async () => {
+      const r = await create(officeA, amiens);
+      await db.as(manager);
+      await set(r.ticket_id, "'urgent', 'resolved', null, null");
+      expect(await row(r.ticket_id)).toEqual({ priority: "urgent", status: "resolved", hours: "168" });
+    });
+
+    it("mesma prioridade não muda nada", async () => {
+      const r = await create(officeA, amiens);
+      await db.as(manager);
+      await set(r.ticket_id, "'normal', null, null, null");
+      expect((await row(r.ticket_id)).hours).toBe("168");
+      expect(await events(r.ticket_id)).toEqual([]);
+    });
+
+    it("recusas: Office, prioridade inválida ou vazia, pedido inexistente, status inválido sem gravar metade", async () => {
+      const r = await create(officeA, amiens);
+      const err = (id: string, args: string) => db.error(`select public.maintenance_set_priority($1, ${args})`, [id]);
+      await db.as(officeA);
+      expect(await err(r.ticket_id, "'urgent', null, null, null")).toMatch(/not_authorised/);
+      await db.as(manager);
+      expect(await err(r.ticket_id, "'asap', null, null, null")).toMatch(/invalid_priority/);
+      expect(await err(r.ticket_id, "null, null, null, null")).toMatch(/invalid_priority/);
+      expect(await err("22222222-2222-2222-2222-222222222222", "'urgent', null, null, null")).toMatch(/ticket_not_found/);
+      expect(await err(r.ticket_id, "'urgent', 'sumiu', null, null")).toMatch(/invalid_status/);
+      expect(await row(r.ticket_id)).toEqual({ priority: "normal", status: "open", hours: "168" });
+    });
+  });
+
   it("Office não muda prazo nem coloca em espera", async () => {
     const r = await create(officeA, amiens);
     await db.as(officeA);

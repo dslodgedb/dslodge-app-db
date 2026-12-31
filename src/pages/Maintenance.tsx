@@ -37,7 +37,7 @@ export type Ticket = {
   resolved_at: string | null;
   overdue: boolean;
 };
-type Event = { id: number; kind: "created" | "status" | "deadline" | "note"; from_value: string | null; to_value: string | null; note: string | null; staff_id: string | null; at: string };
+type Event = { id: number; kind: "created" | "status" | "deadline" | "note" | "priority"; from_value: string | null; to_value: string | null; note: string | null; staff_id: string | null; at: string };
 
 export const STATUS_LABEL: Record<TicketStatus, MessageKey> = {
   open: "maintenance.s_open",
@@ -194,6 +194,7 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
   const [events, setEvents] = useState<Event[] | null>(null);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [status, setStatus] = useState<TicketStatus>(ticket.status);
+  const [priority, setPriority] = useState<Priority>(ticket.priority);
   const [deadline, setDeadline] = useState<Date | null>(new Date(ticket.deadline_at));
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -208,13 +209,19 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
       .then(({ data, error: err }) => (err ? setHistoryFailed(true) : setEvents((data ?? []) as Event[])));
   }, [ticket.id]);
 
+  // Outra prioridade traz outro prazo: a data antiga sai do campo, a não ser que tenha sido trocada à mão.
+  function changePriority(next: Priority) {
+    setPriority(next);
+    const original = new Date(ticket.deadline_at);
+    if (next === ticket.priority) setDeadline((d) => d ?? original);
+    else setDeadline((d) => (d?.getTime() === original.getTime() ? null : d));
+  }
+
   async function save(nextStatus: TicketStatus | null, nextDeadline: Date | null) {
-    const { error: err } = await supabase.rpc("maintenance_set_status", {
-      p_ticket: ticket.id,
-      p_status: nextStatus,
-      p_deadline: nextDeadline ? nextDeadline.toISOString() : null,
-      p_note: note,
-    });
+    const changes = { p_ticket: ticket.id, p_status: nextStatus, p_deadline: nextDeadline ? nextDeadline.toISOString() : null, p_note: note };
+    const { error: err } = priority !== ticket.priority
+      ? await supabase.rpc("maintenance_set_priority", { ...changes, p_priority: priority })
+      : await supabase.rpc("maintenance_set_status", changes);
     if (err) return setError(t(errorKey(err)));
     onDone();
   }
@@ -223,6 +230,7 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
   const describe = (e: Event) => {
     if (e.kind === "status" && e.to_value) return `${t("maintenance.ev_status")}: ${t(STATUS_LABEL[e.to_value as TicketStatus])}`;
     if (e.kind === "deadline" && e.to_value) return `${t("maintenance.ev_deadline")}: ${formatDateTime(e.to_value, locale)}`;
+    if (e.kind === "priority" && e.to_value) return `${t("maintenance.ev_priority")}: ${t(PRIORITY_LABEL[e.to_value as Priority])}`;
     return t(`maintenance.ev_${e.kind}` as MessageKey);
   };
 
@@ -277,10 +285,19 @@ export function TicketDialog({ ticket, onClose, onDone }: { ticket: Ticket; onCl
               </select>
             </label>
             <label>
+              {t("maintenance.priority")}
+              <select value={priority} onChange={(e) => changePriority(e.target.value as Priority)}>
+                {(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => <option key={p} value={p}>{t(PRIORITY_LABEL[p])}</option>)}
+              </select>
+            </label>
+            <label style={{ gridColumn: "1 / -1" }}>
               {t("maintenance.newDeadline")}
               <DateTimeInput value={deadline} onChange={setDeadline} />
             </label>
           </div>
+          {priority !== ticket.priority && !deadline && status !== "resolved" && (
+            <p className="hint" role="status">{t("maintenance.priorityHint", { priority: t(PRIORITY_LABEL[priority]) })}</p>
+          )}
         </div>
       )}
       {(isManagement || canResolve) && (
