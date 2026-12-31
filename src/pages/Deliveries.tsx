@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -22,14 +23,17 @@ export const SUPPLIER_COLUMNS = "id, name, active, require_batch, require_best_b
 /** Fornecedores ativos (para escolher) ou todos (cadastro). */
 export function useSuppliers(onlyActive = true) {
   const [list, setList] = useState<Supplier[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const reload = useCallback(async () => {
     let q = supabase.from("suppliers").select(SUPPLIER_COLUMNS).order("sort_order");
     if (onlyActive) q = q.eq("active", true);
-    const { data } = await q;
+    const { data, error } = await q;
+    setFailed(!!error);
+    if (error) return;
     setList((data ?? []) as Supplier[]);
   }, [onlyActive]);
   useEffect(() => { void reload(); }, [reload]);
-  return { suppliers: list, reload };
+  return { suppliers: list, failed, reload };
 }
 const kitchen = (l: { has_dinner: boolean }) => l.has_dinner;
 
@@ -41,9 +45,10 @@ export function Deliveries() {
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState(kitchen);
   const [rows, setRows] = useState<Delivery[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const [correcting, setCorrecting] = useState<Delivery | null>(null);
-  const { suppliers: allSuppliers } = useSuppliers(false);
+  const { suppliers: allSuppliers, failed: suppliersFailed, reload: reloadSuppliers } = useSuppliers(false);
   const [supFilter, setSupFilter] = useState<string>("all");
   const linksOrder = (d: Delivery) => !!allSuppliers?.find((s) => s.id === d.supplier_id)?.links_order;
   const [alertDays, setAlertDays] = useState(2);
@@ -54,8 +59,10 @@ export function Deliveries() {
     if (!lodgeId) return setRows([]);
     const isLatest = begin();
     setRows(null);
-    const { data } = await supabase.from("food_deliveries").select("id, product, supplier, supplier_id, order_id, batch, expiry_date, temperature, note, received_by, received_at").eq("lodge_id", lodgeId).order("received_at", { ascending: false }).limit(100);
+    setFailed(false);
+    const { data, error } = await supabase.from("food_deliveries").select("id, product, supplier, supplier_id, order_id, batch, expiry_date, temperature, note, received_by, received_at").eq("lodge_id", lodgeId).order("received_at", { ascending: false }).limit(100);
     if (!isLatest()) return;
+    if (error) return setFailed(true);
     setRows((data ?? []) as Delivery[]);
   }, [lodgeId, begin]);
 
@@ -102,7 +109,8 @@ export function Deliveries() {
           ))}
         </div>
       )}
-      {rows === null ? (
+      {(failed || suppliersFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (suppliersFailed) void reloadSuppliers(); }} />}
+      {rows === null ? !failed && (
         <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>
       ) : rows.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("deliveries.empty")}</p></div>

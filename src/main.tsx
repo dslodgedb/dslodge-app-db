@@ -8,6 +8,7 @@ import "./theme.css";
 import "./elevate.css";
 import "./redesign.css";
 import "./macos.css";
+import "./interface-v3.css";
 import { applyTheme, ensureHouse, initialTheme } from "./lib/theme";
 
 applyTheme(initialTheme());

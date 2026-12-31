@@ -275,4 +275,17 @@ describe("Check-In List: régua de passos", () => {
     expect(days.at(-1)).toBe("2026-12-27");
     expect(days.lastIndexOf("2026-12-28")).toBeLessThan(days.indexOf("2026-12-27"));
   });
+
+  it("keeps the selected resident in view while moving with the arrow keys", async () => {
+    const seen: string[] = [];
+    HTMLElement.prototype.scrollIntoView = function () { seen.push(this.textContent ?? ""); };
+    await renderSheet();
+    const table = document.querySelector(".sheet-table-wrap") as HTMLElement;
+    expect(seen).toEqual([]); // abrir a tela não rola a página
+    fireEvent.keyDown(table, { key: "ArrowDown" });
+    await waitFor(() => expect(seen).toHaveLength(2)); // primeiro o quadro (com o rodapé), depois a linha
+    expect(seen[0]).toContain("Resident1");
+    expect(seen[1]).toContain("Resident3");
+    expect(seen[1]).not.toContain("Resident1");
+  });
 });

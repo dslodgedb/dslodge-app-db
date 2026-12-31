@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Link } from "react-router-dom";
@@ -38,6 +39,7 @@ export function Users() {
   const { t, locale } = useI18n();
   const { lodges, staff: me } = useAuth();
   const [list, setList] = useState<Staff[]>([]);
+  const [failed, setFailed] = useState(false);
   const [showActive, setShowActive] = useState(true);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Staff | null>(null);
@@ -49,7 +51,9 @@ export function Users() {
   const toast = useToast();
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from("staff").select("*").order("active", { ascending: false }).order("full_name");
+    const { data, error: e } = await supabase.from("staff").select("*").order("active", { ascending: false }).order("full_name");
+    setFailed(!!e);
+    if (e) return;
     setList((data ?? []) as Staff[]);
   }, []);
 
@@ -109,7 +113,7 @@ export function Users() {
         </Notice>
       )}
 
-      <table className="table table-stack">
+      {failed ? <LoadFailed onRetry={() => load()} /> : <table className="table table-stack">
         <thead>
           <tr>
             <th>{t("users.name")}</th>
@@ -147,7 +151,7 @@ export function Users() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
 
       {creating && (
         <StaffForm
@@ -204,14 +208,19 @@ function PersonDialog({ person, onClose }: { person: Staff; onClose: () => void 
   const { t, locale } = useI18n();
   const { lodges } = useAuth();
   const [data, setData] = useState<Summary | null>(null);
-  useEffect(() => {
-    void supabase.rpc("person_summary", { p_staff: person.id }).then(({ data: d }) => setData((d ?? null) as Summary | null));
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    setFailed(false);
+    const { data: d, error } = await supabase.rpc("person_summary", { p_staff: person.id });
+    if (error) return setFailed(true);
+    setData((d ?? null) as Summary | null);
   }, [person.id]);
+  useEffect(() => void load(), [load]);
   const short = (id: string | null) => lodges.find((l) => l.id === id)?.short_name ?? "Float";
   const fn = data ? Object.entries(data.functions).sort((a, b) => b[1] - a[1]) : [];
   return (
     <Dialog wide title={person.full_name} onClose={onClose}>
-      {!data ? <Skeleton rows={6} label={t("app.loading")} /> : (
+      {failed ? <LoadFailed onRetry={() => load()} /> : !data ? <Skeleton rows={6} label={t("app.loading")} /> : (
         <div className="person-sheet">
           <div className="person-stats">
             <div><span className="eyebrow">{t("users.role")}</span><strong>{t(`users.roles.${person.role}`)}</strong></div>

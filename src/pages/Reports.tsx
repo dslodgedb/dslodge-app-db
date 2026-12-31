@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -74,8 +75,10 @@ export function Reports() {
   const [category, setCategory] = useState("occupancy");
   const [purchases, setPurchases] = useState<Purch | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [purchasesFailed, setPurchasesFailed] = useState(false);
   const [perHouse, setPerHouse] = useState<Record<string, Report>>({});
-  const [detail, setDetail] = useState<{ title: string; rows: Detail[] | null } | null>(null);
+  const [detail, setDetail] = useState<{ metric: string; title: string; rows: Detail[] | null; failed?: boolean } | null>(null);
   const range = periodRange(kind, anchor, custom);
   const selected = house === "both" ? lodges.map((l) => l.id) : [house];
   const key = selected.join(",");
@@ -84,11 +87,13 @@ export function Reports() {
     if (!key) return;
     const isLatest = latest();
     setReport(null);
+    setFailed(false);
     const ids = key.split(",");
     const calls = [supabase.rpc("report_period", { p_lodges: ids, p_from: range.from, p_to: range.to })];
     if (ids.length > 1) for (const id of ids) calls.push(supabase.rpc("report_period", { p_lodges: [id], p_from: range.from, p_to: range.to }));
     const results = await Promise.all(calls);
     if (!isLatest()) return;
+    if (results.some((r) => r.error)) return setFailed(true);
     setReport((results[0].data ?? {}) as Report);
     const split: Record<string, Report> = {};
     if (ids.length > 1) ids.forEach((id, i) => (split[id] = (results[i + 1].data ?? {}) as Report));
@@ -99,16 +104,24 @@ export function Reports() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (category !== "purchases") return;
+  const latestPurchases = useLatestRequest();
+  const loadPurchases = useCallback(async () => {
+    const isLatest = latestPurchases();
     setPurchases(null);
-    void supabase.rpc("report_purchases", { p_from: range.from, p_to: range.to }).then(({ data }) => setPurchases((data ?? null) as Purch | null));
-  }, [category, range.from, range.to]);
+    setPurchasesFailed(false);
+    const { data, error } = await supabase.rpc("report_purchases", { p_from: range.from, p_to: range.to });
+    if (!isLatest()) return;
+    if (error) return setPurchasesFailed(true);
+    setPurchases((data ?? null) as Purch | null);
+  }, [range.from, range.to, latestPurchases]);
+  useEffect(() => {
+    if (category === "purchases") void loadPurchases();
+  }, [category, loadPurchases]);
 
   async function openDetail(metric: string, title: string) {
-    setDetail({ title, rows: null });
-    const { data } = await supabase.rpc("report_details_period", { p_lodges: key.split(","), p_from: range.from, p_to: range.to, p_metric: metric });
-    setDetail({ title, rows: (data ?? []) as Detail[] });
+    setDetail({ metric, title, rows: null });
+    const { data, error } = await supabase.rpc("report_details_period", { p_lodges: key.split(","), p_from: range.from, p_to: range.to, p_metric: metric });
+    setDetail(error ? { metric, title, rows: null, failed: true } : { metric, title, rows: (data ?? []) as Detail[] });
   }
 
   const short = (id: string | null) => lodges.find((l) => l.id === id)?.short_name ?? "";
@@ -131,7 +144,7 @@ export function Reports() {
           <span className="eyebrow">{t("reports.eyebrow")}</span>
           <h1>{t("reports.title")}</h1>
         </div>
-        <button className="no-print" onClick={() => window.print()}>{t("reports.print")}</button>
+        {!(category === "purchases" ? purchasesFailed : failed) && <button className="no-print" onClick={() => window.print()}>{t("reports.print")}</button>}
       </header>
       <div className="toolbar no-print">
         <Tabs
@@ -161,7 +174,9 @@ export function Reports() {
       <Tabs label={t("reports.category")} value={category} onChange={setCategory}
         items={REPORT_CATEGORIES.map((c) => ({ value: c.key, label: t(`reports.c_${c.key}` as MessageKey) }))} />
       {category === "purchases" ? (
-        <PurchasesReport data={purchases} />
+        purchasesFailed ? <LoadFailed onRetry={() => loadPurchases()} /> : <PurchasesReport data={purchases} />
+      ) : failed ? (
+        <LoadFailed onRetry={() => load()} />
       ) : report === null ? (
         <div className="report-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="card"><Skeleton rows={3} label={t("app.loading")} /></div>)}</div>
       ) : (
@@ -212,7 +227,7 @@ export function Reports() {
       )}
       {detail && (
         <Dialog wide title={detail.title} onClose={() => setDetail(null)}>
-          {detail.rows === null ? <Skeleton rows={4} label={t("app.loading")} /> : detail.rows.length === 0 ? <p className="muted">{t("reports.noDetails")}</p> : (
+          {detail.failed ? <LoadFailed onRetry={() => openDetail(detail.metric, detail.title)} /> : detail.rows === null ? <Skeleton rows={4} label={t("app.loading")} /> : detail.rows.length === 0 ? <p className="muted">{t("reports.noDetails")}</p> : (
             <table className="table table-cards">
               <tbody>
                 {detail.rows.map((r) => (

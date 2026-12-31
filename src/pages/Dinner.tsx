@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -34,6 +35,7 @@ export function Dinner() {
   const [day, setDay] = useState(() => operationalDay(now));
   const [rows, setRows] = useState<DinnerRow[] | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [failed, setFailed] = useState(false);
   const [closing, setClosing] = useState(false);
   const begin = useLatestRequest();
   // Beta: liberado a qualquer hora; antes das 18h pede confirmação uma vez.
@@ -48,11 +50,13 @@ export function Dinner() {
     if (!lodgeId) return;
     const isLatest = begin();
     setRows(null);
-    const [{ data }, { data: s }] = await Promise.all([
+    setFailed(false);
+    const [{ data, error }, { data: s, error: sumError }] = await Promise.all([
       supabase.rpc("dinner_sheet", { p_lodge: lodgeId, p_day: day }),
       supabase.rpc("dinner_summary", { p_lodge: lodgeId, p_day: day }),
     ]);
     if (!isLatest()) return;
+    if (error || sumError) { setSummary(null); return setFailed(true); } // sem o fechamento não dá para saber se o jantar ainda aceita marcas
     setRows((data ?? []) as DinnerRow[]);
     setSummary(((s ?? []) as Summary[])[0] ?? null);
   }, [lodgeId, day, begin]);
@@ -98,13 +102,14 @@ export function Dinner() {
         <span className="eyebrow">{formatCivilDate(day, locale)}</span>
       </div>
 
-      <div className="stat-row">
+      {failed && <LoadFailed onRetry={() => load()} />}
+      {!failed && <div className="stat-row">
         <div><span className="big-number">{served}</span><span className="muted"> {t("dinner.served")}</span></div>
         <div><span className="big-number">{notServed}</span><span className="muted"> {t("dinner.notServed")}</span></div>
         {canClose && (
           <button className="primary" onClick={() => setClosing(true)}>{summary?.closed_at ? t("dinner.edit") : t("dinner.close")}</button>
         )}
-      </div>
+      </div>}
       {early && <Notice kind="info">{t("dinner.earlyHint")}</Notice>}
       {!early && !finished && isManagement && <p className="hint">{t("dinner.closeAfter22")}</p>}
       {canWrite && rows && rows.length > 0 && (
@@ -133,7 +138,7 @@ export function Dinner() {
         </Notice>
       )}
 
-      {rows === null ? (
+      {rows === null ? !failed && (
         <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
       ) : (
         <ul className="task-list">

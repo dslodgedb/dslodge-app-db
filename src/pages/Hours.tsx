@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -37,7 +38,9 @@ export function Hours() {
   const [kind, setKind] = useState<Exclude<PeriodKind, "custom">>("month");
   const [anchor, setAnchor] = useState(() => operationalDay(new Date()));
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [logFailed, setLogFailed] = useState(false);
   const [log, setLog] = useState<LogItem[] | null>(null);
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const days = useMemo(() => periodRange(kind, anchor), [kind, anchor]);
@@ -46,13 +49,18 @@ export function Hours() {
   const load = useCallback(async () => {
     const isLatest = latest();
     setRows(null);
-    const { data } = await supabase.rpc("staff_hours", { p_from: range.from.toISOString(), p_to: range.to.toISOString() });
-    if (isLatest()) setRows((data ?? []) as Row[]);
+    setFailed(false);
+    const { data, error } = await supabase.rpc("staff_hours", { p_from: range.from.toISOString(), p_to: range.to.toISOString() });
+    if (!isLatest()) return;
+    if (error) return setFailed(true);
+    setRows((data ?? []) as Row[]);
   }, [range, latest]);
 
   const loadLog = useCallback(async (staffId: string) => {
     setLog(null);
-    const { data } = await supabase.rpc("staff_work_log", { p_staff: staffId, p_from: range.from.toISOString(), p_to: range.to.toISOString() });
+    setLogFailed(false);
+    const { data, error } = await supabase.rpc("staff_work_log", { p_staff: staffId, p_from: range.from.toISOString(), p_to: range.to.toISOString() });
+    if (error) return setLogFailed(true);
     setLog((data ?? []) as LogItem[]);
   }, [range]);
 
@@ -149,7 +157,7 @@ export function Hours() {
         <button type="button" className="small" onClick={exportCsv} disabled={!rows || rows.length === 0}>{t("audit.exportCsv")}</button>
       </div>
       <ShiftReview onConfirmed={() => void load()} />
-      {rows === null ? (
+      {failed ? <LoadFailed onRetry={() => load()} /> : rows === null ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
         <table className="table table-cards hours-table">
@@ -173,7 +181,7 @@ export function Hours() {
                 open === r.staff_id && (
                   <tr key={`${r.staff_id}-log`} className="row-detail">
                     <td colSpan={5}>
-                      {log === null ? <Skeleton rows={2} label={t("app.loading")} /> : log.length === 0 ? <span className="muted">{t("reports.noDetails")}</span> : (
+                      {logFailed ? <LoadFailed onRetry={() => loadLog(r.staff_id)} /> : log === null ? <Skeleton rows={2} label={t("app.loading")} /> : log.length === 0 ? <span className="muted">{t("reports.noDetails")}</span> : (
                         <ul className="log-list">
                           {log.map((l) => (
                             <li key={l.id}>
@@ -305,11 +313,14 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
   const { lodges } = useAuth();
   const toast = useToast();
   const [all, setAll] = useState<ReviewRow[]>([]);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const rows = all.filter((r) => r.hours_status === "pending");
   const confirmed = all.filter((r) => r.hours_status === "confirmed");
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc("shift_hours_review");
+    const { data, error } = await supabase.rpc("shift_hours_review");
+    setFailed(!!error);
+    if (error) return;
     setAll((data ?? []) as ReviewRow[]);
   }, []);
   useEffect(() => void load(), [load]);
@@ -348,6 +359,7 @@ export function ShiftReview({ onConfirmed }: { onConfirmed: () => void }) {
     onConfirmed();
   }
 
+  if (failed) return <LoadFailed text={t("hours.reviewFailed")} onRetry={() => load()} />;
   if (all.length === 0) return null;
   const span = (a: string | null, b: string | null) => (a && b ? `${formatDateTime(a, locale)} → ${formatDateTime(b, locale).slice(-5)}` : t("hours.notOnRoster"));
   const matching = rows.filter((r) => !r.mismatch).length;

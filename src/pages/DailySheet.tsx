@@ -164,9 +164,20 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
     if (info?.absence_active && info.absence_id) setAnticipate(info.absence_id);
   }
 
+  // Pelo teclado, a linha escolhida fica sempre à vista; abrir a tela ou tocar numa linha não rola nada.
+  const byKey = useRef(false);
+  useEffect(() => {
+    if (!byKey.current) return;
+    byKey.current = false;
+    const list = tableRef.current;
+    list?.parentElement?.scrollIntoView?.({ block: "nearest" }); // o quadro inteiro, com o rodapé
+    list?.querySelector("tr.row-selected")?.scrollIntoView?.({ block: "nearest" });
+  }, [selected]);
+
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
+      byKey.current = true;
       setSelected((s) => nextResidentIndex(rows, s, e.key === "ArrowDown" ? 1 : -1));
       return;
     }
@@ -174,7 +185,9 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
     if (!result) return;
     e.preventDefault();
     void mark(selected, result);
-    if (result !== "clear") setSelected((s) => nextResidentIndex(rows, s, 1));
+    if (result === "clear") return;
+    byKey.current = true;
+    setSelected((s) => nextResidentIndex(rows, s, 1));
   }
 
   async function launch() {
@@ -299,6 +312,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
           </div>
 
           {sheetLoading && rows.length === 0 && <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>}
+          <div className="sheet-frame">
           <div ref={tableRef} tabIndex={0} className="sheet-table-wrap" onKeyDown={onKeyDown} aria-label={t("sheet.title")}>
             <table className="table sheet-table">
               <thead>
@@ -360,7 +374,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
             </table>
           </div>
 
-          <div className="button-row sticky-actions">
+          <div className="sheet-footer">
             <span className="progress-text">{t("sheet.progress", { marked: progress.marked, total: progress.total })}</span>
             {canWrite && run.status === "pending" && (
               <button className="primary" disabled={busy || !progress.complete} onClick={() => void launch()}>
@@ -368,6 +382,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
               </button>
             )}
             {canWrite && run.status === "pending" && !progress.complete && <small className="muted">{t("sheet.markAll")}</small>}
+          </div>
           </div>
         </>
       )}

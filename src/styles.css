@@ -427,12 +427,6 @@ input[type="checkbox"], input[type="radio"] { width: 20px; min-height: 20px; hei
 .result-buttons button.selected.result-seen { background: var(--ok); }
 .result-buttons button.selected.result-not_seen { background: var(--danger); }
 .result-buttons button.selected.result-absent { background: var(--warn); }
-.sticky-actions {
-  position: sticky; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 5; justify-content: space-between;
-  padding: 0.5rem 0.5rem 0.5rem 1rem; border-radius: var(--radius-lg); background: var(--surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 8%), 0 0 0 1px var(--line-strong);
-}
-@media (min-width: 1024px) { .sticky-actions { bottom: 16px; } }
 .progress-text { font-weight: 500; }
 
 /* ---------- Impressão da Folha do dia ---------- */

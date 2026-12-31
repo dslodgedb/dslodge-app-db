@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { LoadFailed } from "@/components/LoadFailed";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -15,27 +16,29 @@ export function PurchasesPrint() {
   const [code, setCode] = useState("");
   const [items, setItems] = useState<ExportItem[]>([]);
   const [lines, setLines] = useState<ExportLine[] | null>(null);
-  useEffect(() => {
-    if (!orderId) return;
-    void (async () => {
-      const [{ data: it }, { data: ord }, { data: ln }] = await Promise.all([
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+      setFailed(false);
+      const [{ data: it, error: e1 }, { data: ord, error: e2 }, { data: ln, error: e3 }] = await Promise.all([
         supabase.from("shop_items").select("id, sort_order, category, name").eq("active", true).order("sort_order"),
         supabase.from("shop_orders").select("delivery_date, order_code").eq("id", orderId),
         supabase.from("shop_order_lines").select("item_id, standard_qty, final_qty, unit_price").eq("order_id", orderId),
       ]);
+      if (e1 || e2 || e3) return setFailed(true);
       setItems((it ?? []) as ExportItem[]);
       const o = ((ord ?? []) as { delivery_date: string; order_code: string }[])[0];
       setDate(o?.delivery_date ?? "");
       setCode(o?.order_code ?? "");
       setLines((ln ?? []) as ExportLine[]);
-    })();
   }, [orderId]);
+  useEffect(() => { if (orderId) void load(); }, [orderId, load]);
   useEffect(() => {
     if (lines === null) return;
     const h = window.setTimeout(() => window.print?.(), 400);
     return () => window.clearTimeout(h);
   }, [lines]);
   if (!orderId) return null;
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   const rows = orderRows(items, lines ?? []);
   const totals = orderTotals(rows);
   return (

@@ -1,3 +1,4 @@
+import { useOnlineState } from "@/lib/useOnline";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { residentName, staffName, type BedOccupancy, type Lodge } from "@/lib/types";
@@ -86,13 +87,13 @@ export async function fetchSnapshot(owner: string, lodges: Pick<Lodge, "id" | "n
 /** Atualiza a cópia guardada a cada hora enquanto o sistema estiver aberto (e ao abrir). */
 export function useContinuitySnapshot(owner: string | null, enabled: boolean, lodges: Pick<Lodge, "id" | "name">[], posts: Parameters<typeof fetchSnapshot>[2]) {
   const [snap, setSnap] = useState<Snapshot | null>(() => loadSnapshot(owner));
-  const [online, setOnline] = useState<boolean>(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [online, setOnline] = useOnlineState();
   const refresh = useCallback(async () => {
     if (!owner) return null;
     const s = await fetchSnapshot(owner, lodges, posts);
     if (s) { setSnap(s); setOnline(true); } else setOnline(false);
     return s;
-  }, [owner, lodges, posts]);
+  }, [owner, lodges, posts, setOnline]);
   useEffect(() => {
     if (!enabled || !owner || lodges.length === 0) return;
     void refresh();
@@ -100,10 +101,5 @@ export function useContinuitySnapshot(owner: string | null, enabled: boolean, lo
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, owner, lodges.length]);
-  useEffect(() => {
-    const on = () => setOnline(true), off = () => setOnline(false);
-    window.addEventListener("online", on); window.addEventListener("offline", off);
-    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
-  }, []);
   return { snap, online, refresh };
 }

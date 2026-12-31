@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
@@ -50,6 +51,7 @@ export function Rota() {
   const latest = useLatestRequest();
   const [start, setStart] = useState(() => weekStart(operationalDay(new Date())));
   const [shifts, setShifts] = useState<RotaShift[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [gaps, setGaps] = useState<Gap[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [hours, setHours] = useState<Hours[]>([]);
@@ -62,13 +64,16 @@ export function Rota() {
   const load = useCallback(async () => {
     const isLatest = latest();
     setShifts(null);
-    const [{ data: s }, g, h] = await Promise.all([
+    setFailed(false);
+    const [{ data: s, error: sError }, g, h] = await Promise.all([
       supabase.from("rota_shifts").select("id, staff_id, lodge_id, function, starts_at, ends_at, status, planned_starts_at, planned_ends_at")
         .neq("status", "cancelled").lt("starts_at", to.toISOString()).gt("ends_at", from.toISOString()).order("starts_at"),
-      isManagement ? supabase.rpc("coverage_gaps", { p_from: from.toISOString(), p_to: to.toISOString() }) : Promise.resolve({ data: [] }),
-      isManagement ? supabase.rpc("staff_hours", { p_from: from.toISOString(), p_to: to.toISOString() }) : Promise.resolve({ data: [] }),
+      isManagement ? supabase.rpc("coverage_gaps", { p_from: from.toISOString(), p_to: to.toISOString() }) : Promise.resolve({ data: [], error: null }),
+      isManagement ? supabase.rpc("staff_hours", { p_from: from.toISOString(), p_to: to.toISOString() }) : Promise.resolve({ data: [], error: null }),
     ]);
     if (!isLatest()) return;
+    setFailed(!!(sError || g.error || h.error)); // sem as lacunas, a semana pareceria coberta
+    if (sError) return setGaps([]);
     setShifts((s ?? []) as RotaShift[]);
     setGaps(((g as { data: Gap[] | null }).data ?? []) as Gap[]);
     setHours((((h as { data: Hours[] | null }).data ?? []) as Hours[]).filter((x) => x.planned_minutes > 0 || x.effective_minutes > 0));
@@ -112,7 +117,8 @@ export function Rota() {
       {!isManagement && <p className="hint">{t("rota.teamHint")}</p>}
       {isManagement && gaps.length > 0 && <Notice kind="warning">{t("rota.gaps", { n: gaps.length })}</Notice>}
 
-      {shifts === null ? (
+      {failed && <LoadFailed onRetry={() => load()} />}
+      {shifts === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : (
         <div className="rota-week">

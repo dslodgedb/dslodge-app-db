@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FilterBar } from "@/components/FilterBar";
 import { matchesText, type FilterDef } from "@/lib/filters";
@@ -42,8 +43,9 @@ export function Warnings() {
   const toast = useToast();
   const staffList = useStaffList();
   const [lodgeId, setLodgeId] = useLodgeState();
-  const { beds } = useOccupancy(lodgeId);
+  const { beds, error: bedsError, reload: reloadBeds } = useOccupancy(lodgeId);
   const [rows, setRows] = useState<WarningRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [recording, setRecording] = useState(false);
   const [deactivating, setDeactivating] = useState<WarningRow | null>(null);
   const [reason, setReason] = useState("");
@@ -54,13 +56,15 @@ export function Warnings() {
   const load = useCallback(async () => {
     const isLatest = begin();
     setRows(null);
-    const { data } = await supabase
+    setFailed(false);
+    const { data, error } = await supabase
       .from("warnings")
       .select("id, resident_id, type, note, issued_by, issued_at, active, deactivation_reason, code_confirmed_at, entry:handover_entries!warnings_handover_entry_id_fkey(report_code), residents(first_name, last_name)")
       .eq("lodge_id", lodgeId)
       .order("issued_at", { ascending: false })
       .limit(200);
     if (!isLatest()) return;
+    if (error) return setFailed(true);
     setRows((data ?? []) as unknown as WarningRow[]);
   }, [lodgeId, begin]);
 
@@ -111,7 +115,8 @@ export function Warnings() {
       </div>
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={filtering && rows ? shown.length : undefined} />
 
-      {rows === null ? (
+      {bedsError && !failed ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
+      {failed ? <LoadFailed onRetry={() => Promise.all([load(), bedsError ? reloadBeds() : null])} /> : rows === null ? (
         <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>
       ) : shown.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("warnings.empty")}</p></div>

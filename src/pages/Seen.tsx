@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
@@ -58,7 +59,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
   const [rows, setRows] = useState<SeenRow[]>([]);
   const [recording, setRecording] = useState(false);
   const [anticipate, setAnticipate] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const toast = useToast();
   const [loading, setLoading] = useState(true);
@@ -70,9 +71,9 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
     const { data, error: e } = await supabase.rpc("seen_for_day", { p_lodge: lodgeId, p_day: day });
     if (!isLatest()) return;
     setLoading(false);
-    if (e) return setError(t(errorKey(e)));
-    setRows((data ?? []) as SeenRow[]);
-  }, [lodgeId, day, t, begin]);
+    setFailed(!!e);
+    setRows(e ? [] : (data ?? []) as SeenRow[]);
+  }, [lodgeId, day, begin]);
 
   useEffect(() => {
     void load();
@@ -123,7 +124,7 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
         {canWriteLodge(lodgeId) && <button onClick={() => setRecording(true)}>{t("seen.record")}</button>}
       </div>
 
-      <div className="seen-meter card">
+      {!failed && <div className="seen-meter card">
         <div>
           <span className="big-number">{seenCount}</span><span className="muted"> / {rows.length} {t("seen.seenThisShift")}</span>
           <div className="meter" aria-hidden="true"><span style={{ width: `${rows.length ? (seenCount / rows.length) * 100 : 0}%` }} /></div>
@@ -132,11 +133,10 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
           <span className="mono">{rows.length - seenAllDay}</span> <span className="muted">{t("seen.notSeenToday")}</span>
           <Link to="/no-shows" className="small-text">{t("seen.toNoShows")}</Link>
         </div>
-      </div>
+      </div>}
       {!live && day === today && <p className="hint">{t("seen.otherShiftHint")}</p>}
-      <Notice kind="error">{error}</Notice>
 
-      {loading && rows.length === 0 ? <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div> : list.length === 0 ? (
+      {failed ? <LoadFailed onRetry={() => load()} /> : loading && rows.length === 0 ? <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div> : list.length === 0 ? (
         <div className="card empty-state"><p>{t("seen.allSeen")}</p></div>
       ) : (
         <ul className="seen-list">
@@ -187,7 +187,7 @@ function RecordSighting({
 }) {
   const { t } = useI18n();
   // Só quem está no Lodge agora: quem já saiu aparece na tabela do dia, mas não pode ser "visto" de novo.
-  const { beds } = useOccupancy(lodgeId);
+  const { beds, error: bedsError, reload: reloadBeds } = useOccupancy(lodgeId);
   const current = new Set(beds.filter((b) => b.stay_id).map((b) => b.stay_id));
   const candidates = residents.filter((r) => current.has(r.stay_id));
   const [residentId, setResidentId] = useState("");
@@ -218,6 +218,7 @@ function RecordSighting({
         </>
       }
     >
+      {bedsError ? <LoadFailed onRetry={() => reloadBeds()} /> : null}
       <div className="form">
         <label>
           {t("sheet.resident")}

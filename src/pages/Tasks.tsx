@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { useI18n } from "@/i18n";
@@ -63,7 +64,8 @@ export function Tasks() {
   const [signer, setSigner] = useState("");
   const [shiftPerson, setShiftPerson] = useState("");
   const people = staffList.filter((p) => ["porter", "manager", "owner", "developer"].includes(p.role));
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [templatesFailed, setTemplatesFailed] = useState(false);
   const begin = useLatestRequest();
   const canWrite = canWriteLodge(lodgeId);
 
@@ -75,15 +77,17 @@ export function Tasks() {
   const load = useCallback(async () => {
     const isLatest = begin();
     setTasks(null);
-    const [{ data, error: e }, { data: p }] = await Promise.all([
+    setFailed(false);
+    const [{ data, error: e }, { data: p, error: e2 }] = await Promise.all([
       supabase.rpc("shift_tasks", { p_lodge: lodgeId, p_day: day, p_shift: shift }),
       supabase.rpc("pending_tasks", { p_lodge: lodgeId }),
     ]);
     if (!isLatest()) return;
-    if (e) setError(t(errorKey(e)));
+    setFailed(!!(e || e2));
+    if (e) return setPending([]);
     setTasks((data ?? []) as ShiftTask[]);
     setPending(((p ?? []) as PendingTask[]).filter((x) => x.overdue));
-  }, [lodgeId, day, shift, t, begin]);
+  }, [lodgeId, day, shift, begin]);
 
   useEffect(() => {
     void load();
@@ -91,7 +95,9 @@ export function Tasks() {
 
   const loadTemplates = useCallback(async () => {
     if (!isManagement) return;
-    const { data } = await supabase.from("task_templates").select("id, title, shift, weekdays, suggested_time, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
+    const { data, error: e } = await supabase.from("task_templates").select("id, title, shift, weekdays, suggested_time, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
+    setTemplatesFailed(!!e);
+    if (e) return;
     setTemplates((data ?? []) as Template[]);
   }, [isManagement, lodgeId]);
 
@@ -168,9 +174,9 @@ export function Tasks() {
         {isManagement && <button onClick={() => setAddingRecurring(true)}>{t("tasks.addRecurring")}</button>}
         {isManagement && <button className="primary" onClick={() => setAdding(true)}>{t("tasks.addExtra")}</button>}
       </div>
-      <Notice kind="error">{error}</Notice>
 
-      {tasks === null ? (
+      {(failed || templatesFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (templatesFailed) void loadTemplates(); }} />}
+      {tasks === null ? !failed && (
         <div className="card"><Skeleton rows={8} label={t("app.loading")} /></div>
       ) : tasks.length === 0 ? (
         <div className="card empty-state"><p className="muted">{t("tasks.none")}</p></div>

@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
@@ -119,21 +120,25 @@ function Rooms({ lodgeId }: { lodgeId: string }) {
   const { t } = useI18n();
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [occupied, setOccupied] = useState<Set<string>>(new Set());
+  const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<Room | null>(null);
   const [renamingBed, setRenamingBed] = useState<Bed | null>(null);
 
   const load = useCallback(async () => {
-    const [{ data: r }, { data: o }] = await Promise.all([
+    const [{ data: r, error: e1 }, { data: o, error: e2 }] = await Promise.all([
       supabase.from("rooms").select("id, code, kind, active, sort_order, beds(id, number, label, active, status)").eq("lodge_id", lodgeId).order("sort_order"),
       supabase.from("bed_occupancy").select("bed_id, stay_id").eq("lodge_id", lodgeId),
     ]);
+    setFailed(!!(e1 || e2));
+    if (e1 || e2) return setRooms(null);
     setRooms(((r ?? []) as Room[]).map((x) => ({ ...x, beds: [...x.beds].sort((a, b) => a.number - b.number) })));
     setOccupied(new Set(((o ?? []) as { bed_id: string; stay_id: string | null }[]).filter((x) => x.stay_id).map((x) => x.bed_id)));
   }, [lodgeId]);
   useEffect(() => { setRooms(null); void load(); }, [load]);
   const { run, error } = useAction(load);
 
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!rooms) return <div className="card"><Skeleton rows={5} label={t("app.loading")} /></div>;
   const label = (r: Room) => t(r.kind === "apartment" ? "structure.apartmentN" : "structure.roomN", { code: r.code });
   const active = rooms.filter((r) => r.active);
@@ -238,12 +243,15 @@ function Fridges({ lodgeId }: { lodgeId: string }) {
   const { t } = useI18n();
   const [list, setList] = useState<Fridge[] | null>(null);
   const [dialog, setDialog] = useState<null | "add" | Fridge>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("fridges").select("id, code, name, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
-    setList((data ?? []) as Fridge[]);
+    const { data, error: e } = await supabase.from("fridges").select("id, code, name, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
+    setFailed(!!e);
+    setList(e ? null : (data ?? []) as Fridge[]);
   }, [lodgeId]);
   useEffect(() => { setList(null); void load(); }, [load]);
   const { run, error } = useAction(load);
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!list) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   const active = list.filter((f) => f.active);
   const gone = list.filter((f) => !f.active);
@@ -300,12 +308,15 @@ function Laundry({ lodgeId }: { lodgeId: string }) {
   const { t } = useI18n();
   const [list, setList] = useState<Machine[] | null>(null);
   const [dialog, setDialog] = useState<null | "add" | Machine>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("laundry_machines").select("id, code, label, kind, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
-    setList((data ?? []) as Machine[]);
+    const { data, error: e } = await supabase.from("laundry_machines").select("id, code, label, kind, active, sort_order").eq("lodge_id", lodgeId).order("sort_order");
+    setFailed(!!e);
+    setList(e ? null : (data ?? []) as Machine[]);
   }, [lodgeId]);
   useEffect(() => { setList(null); void load(); }, [load]);
   const { run, error } = useAction(load);
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!list) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   const active = list.filter((m) => m.active);
   const gone = list.filter((m) => !m.active);
@@ -345,11 +356,13 @@ function Houses() {
   const { refresh } = useAuth();
   const toast = useToast();
   const [houses, setHouses] = useState<HouseRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("lodges").select("id, name, short_name, has_dinner, has_laundry, active, report_prefix, linen_weekday").order("created_at");
-    setHouses((data ?? []) as HouseRow[]);
+    const { data, error: e } = await supabase.from("lodges").select("id, name, short_name, has_dinner, has_laundry, active, report_prefix, linen_weekday").order("created_at");
+    setFailed(!!e);
+    setHouses(e ? null : (data ?? []) as HouseRow[]);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -362,6 +375,7 @@ function Houses() {
     await load();
   }
 
+  if (failed) return <LoadFailed onRetry={() => load()} />;
   if (!houses) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   return (
     <>
@@ -464,9 +478,10 @@ function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: s
 
 function Suppliers() {
   const { t } = useI18n();
-  const { suppliers, reload } = useSuppliers(false);
+  const { suppliers, failed, reload } = useSuppliers(false);
   const [dialog, setDialog] = useState<null | "add" | Supplier>(null);
   const { run, error } = useAction(reload);
+  if (failed) return <LoadFailed onRetry={() => reload()} />;
   if (!suppliers) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   const active = suppliers.filter((s) => s.active);
   const gone = suppliers.filter((s) => !s.active);

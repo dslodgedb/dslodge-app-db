@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/lib/supabase";
@@ -58,6 +59,8 @@ export function Audit() {
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const begin = useLatestRequest();
 
   useEffect(() => {
@@ -103,12 +106,12 @@ export function Audit() {
     setOpen(null);
     void fetchPage(null).then(({ data, error: e }) => {
       if (!isLatest()) return;
-      if (e) setError(t(errorKey(e)));
+      setFailed(!!e);
       if (tab === "reads") setReads(data as ReadRow[]); else setRows(data as AuditRow[]);
       setHasMore(data.length === PAGE);
       setLoading(false);
     });
-  }, [fetchPage, begin, tab, t]);
+  }, [fetchPage, begin, tab, attempt]);
 
   async function loadMore() {
     const last = (tab === "reads" ? reads : rows).at(-1);
@@ -165,12 +168,12 @@ export function Audit() {
 
       <FilterBar defs={defs} values={fv} onChange={setFilters} onClear={clear} />
       <div className="audit-bar">
-        <span className="small-text muted" role="status">{loading ? "" : t("audit.count", { n: count })}</span>
-        {tab === "changes" && rows.length > 0 && <button type="button" className="small" onClick={exportCsv}>{t("audit.exportCsv")}</button>}
+        <span className="small-text muted" role="status">{loading || failed ? "" : t("audit.count", { n: count })}</span>
+        {tab === "changes" && !failed && rows.length > 0 && <button type="button" className="small" onClick={exportCsv}>{t("audit.exportCsv")}</button>}
       </div>
       <Notice kind="error">{error}</Notice>
 
-      {loading ? (
+      {failed ? <LoadFailed onRetry={() => setAttempt((n) => n + 1)} /> : loading ? (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : count === 0 ? (
         <div className="card empty-state"><p className="muted">{t("audit.empty")}</p></div>

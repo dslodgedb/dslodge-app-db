@@ -18,9 +18,11 @@ it.each([["manager", null], ["station", "x"]])("%s", async (r, left) => {
   role = r;
   localStorage.setItem("continuity.snapshot.s", "x");
   localStorage.setItem("ui.theme", "dark");
+  sessionStorage.setItem("handover.draft.s.a", "x");
   render(<I18nProvider><AuthProvider><Out /></AuthProvider></I18nProvider>);
   const b = await waitFor(() => screen.getByText("out"));
   await act(async () => b.click());
   expect(localStorage.getItem("continuity.snapshot.s")).toBe(left);
+  expect(sessionStorage.getItem("handover.draft.s.a")).toBeNull();
   expect(localStorage.getItem("ui.theme")).toBe("dark");
 });

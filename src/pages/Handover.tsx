@@ -1,3 +1,6 @@
+import { useHandoverDraft, type DraftContent } from "@/lib/useHandoverDraft";
+import { useOnline } from "@/lib/useOnline";
+import { LoadFailed } from "@/components/LoadFailed";
 import { StaffPicker } from "@/components/StaffPicker";
 import { FilterBar } from "@/components/FilterBar";
 import { csv, type FilterDef } from "@/lib/filters";
@@ -100,12 +103,15 @@ export function Handover() {
   const [doneSlots, setDoneSlots] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [slotsFailed, setSlotsFailed] = useState(false);
   const [mentions, setMentions] = useState<Mention[]>([]);
   const [mentionsError, setMentionsError] = useState<string | null>(null);
   const [roundSlots, setRoundSlots] = useState<string[]>([]);
   const [dialog, setDialog] = useState<"maintenance" | "warning" | null>(null);
   const [editing, setEditing] = useState<{ entry: Entry; mode: "edit" | "void" } | null>(null);
-  const [shiftStaff, setShiftStaff] = useState<string | null>(null);
+  // Por casa: ao trocar, o turno da outra não vale aqui (undefined = ainda não se sabe).
+  const [shiftBy, setShiftBy] = useState<Record<string, string | null>>({});
   const [params, setParams] = useSearchParams();
   const [codes, setCodes] = useState<Map<string, string>>(new Map());
   const [warnLinks, setWarnLinks] = useState<Map<string, { type: string; name: string }[]>>(new Map());
@@ -141,18 +147,19 @@ export function Handover() {
   const load = useCallback(async () => {
     const isLatest = begin();
     setEntries(null);
-    let data: unknown[] | null;
+    setFailed(false);
+    let data: unknown[] | null, listError: unknown;
     if (searching) {
       const to = fv.to || fv.from || day;
       const from = fv.from || addDays(to, -29);
-      ({ data } = await supabase.rpc("search_handover", {
+      ({ data, error: listError } = await supabase.rpc("search_handover", {
         p_lodge: lodgeId, p_from: from, p_to: to < from ? from : to, p_q: fv.q || null,
         p_tags: csv(fv.tags), p_staff: fv.staff || null, p_resident: fv.resident || null,
         p_function: fv.fn || null, p_include_voided: fv.voided === "1", p_limit: 100,
       }));
     } else {
       const { start, end } = civilDayBounds(day);
-      ({ data } = await supabase
+      ({ data, error: listError } = await supabase
         .from("handover_entries")
         .select(COLUMNS)
         .eq("lodge_id", lodgeId)
@@ -160,24 +167,27 @@ export function Handover() {
         .lt("occurred_at", end.toISOString())
         .order("occurred_at", { ascending: false }));
     }
+    if (listError) return isLatest() ? setFailed(true) : undefined;
     const list = (data ?? []) as Entry[];
     const ids = list.map((e) => e.id);
     // Rondas do dia operacional atual (podem ter sido feitas antes da meia-noite, fora da lista do dia civil).
-    const { data: rounds } = await supabase.from("handover_entries").select("round_slot, kind, operational_day").eq("lodge_id", lodgeId).eq("kind", "round").eq("operational_day", opToday);
-    if (isLatest()) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
-    const [{ data: m, error: mErr }, { data: et }, { data: co }] = list.length
+    const { data: rounds, error: roundsError } = await supabase.from("handover_entries").select("round_slot, kind, operational_day").eq("lodge_id", lodgeId).eq("kind", "round").eq("operational_day", opToday);
+    if (isLatest() && !roundsError) setDoneSlots(((rounds ?? []) as { round_slot: string | null; kind: string; operational_day: string }[]).filter((r) => r.kind === "round" && r.operational_day === opToday && r.round_slot).map((r) => r.round_slot!));
+    const [{ data: m, error: mErr }, { data: et, error: etError }, { data: co, error: coError }] = list.length
       ? await Promise.all([
           supabase.from("handover_mentions").select("entry_id, resident_id, staff_id, room_id, bed_id, ref_entry_id, label, residents(first_name, last_name)").in("entry_id", ids).order("id"),
           supabase.from("handover_entry_tags").select("entry_id, tag_id").in("entry_id", ids),
           supabase.from("handover_entry_staff").select("entry_id, staff_id, position").in("entry_id", ids).order("position"),
         ])
-      : [{ data: [], error: null }, { data: [] }, { data: [] }];
-    const [{ data: cd }, { data: att }, { data: wl }] = await Promise.all([
-      ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [] }),
+      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+    const [{ data: cd, error: cdError }, { data: att, error: attError }, { data: wl, error: wlError }] = await Promise.all([
+      ids.length ? supabase.from("handover_entries").select("id, report_code").in("id", ids) : Promise.resolve({ data: [], error: null }),
       supabase.rpc("attention_items", { p_lodge: lodgeId }),
-      ids.length ? supabase.from("warnings").select("id, handover_entry_id, type, residents(first_name, last_name)").in("handover_entry_id", ids) : Promise.resolve({ data: [] }),
+      ids.length ? supabase.from("warnings").select("id, handover_entry_id, type, residents(first_name, last_name)").in("handover_entry_id", ids) : Promise.resolve({ data: [], error: null }),
     ]);
     if (!isLatest()) return;
+    // A lista aparece, mas com o aviso: faltou parte (rondas feitas, nomes, etiquetas ou códigos).
+    setFailed(!!(roundsError || mErr || etError || coError || cdError || attError || wlError));
     const wm = new Map<string, { type: string; name: string }[]>();
     for (const w of ((wl ?? []) as unknown) as { handover_entry_id: string | null; type: string; residents: { first_name: string; last_name: string } | null }[]) {
       if (!w.handover_entry_id) continue;
@@ -244,13 +254,16 @@ export function Handover() {
 
   const onFloatChange = useCallback(() => void load(), [load]);
   const onShiftChange = useCallback((id: string | null) => {
-    setShiftStaff(id);
+    setShiftBy((s) => ({ ...s, [lodgeId]: id }));
     void load();
-  }, [load]);
+  }, [load, lodgeId]);
 
-  useEffect(() => {
-    void supabase.rpc("round_slots").then(({ data }) => setRoundSlots(((data ?? []) as string[]).slice().sort((a, b) => Number(a < "07:00") - Number(b < "07:00") || a.localeCompare(b))));
+  const loadSlots = useCallback(async () => {
+    const { data, error } = await supabase.rpc("round_slots");
+    setSlotsFailed(!!error);
+    if (!error) setRoundSlots(((data ?? []) as string[]).slice().sort((a, b) => Number(a < "07:00") - Number(b < "07:00") || a.localeCompare(b)));
   }, []);
+  useEffect(() => void loadSlots(), [loadSlots]);
 
   // Quem já saiu não está nas camas: o nome vem junto com a menção.
   const residentNames = useMemo(() => new Map([
@@ -319,8 +332,9 @@ export function Handover() {
       {/* Em outro dia fica escondido, não desmontado: abrir um report antigo não perde o que estava sendo escrito. */}
       {canWrite && (
         <div hidden={day !== today}><Composer
+          key={lodgeId}
           lodgeId={lodgeId}
-          shiftStaff={shiftStaff}
+          shiftStaff={shiftBy[lodgeId]}
           residents={beds}
           onPosted={(code) => {
             toast.success(code ? `${t("handover.posted")} ${code}` : t("handover.posted"));
@@ -355,7 +369,8 @@ export function Handover() {
       </div>
       <FilterBar defs={filterDefs} values={fv} onChange={setFilters} onClear={clearFilters} count={searching && entries ? entries.length : undefined} />
 
-      {entries === null ? (
+      {(failed || slotsFailed) && <LoadFailed onRetry={() => { if (failed) void load(); if (slotsFailed) void loadSlots(); }} />}
+      {entries === null ? !failed && (
         <div className="card"><Skeleton rows={6} label={t("app.loading")} /></div>
       ) : visible.length === 0 ? (
         <div className="card empty-state">
@@ -641,9 +656,10 @@ function Composer({
   onWarning: () => void;
 }) {
   const { t } = useI18n();
-  const { isManagement, isStation, serverOffsetMs } = useAuth();
+  const { staff: me, isManagement, isStation, serverOffsetMs } = useAuth();
   const staffList = useStaffList();
   const { posts } = useOnDuty();
+  const online = useOnline();
   // Beta: quem está preenchendo — começa com a pessoa escalada no Roster; dá para trocar.
   // Quem está no turno aberto vem primeiro; sem turno aberto, a pessoa escalada no Roster.
   const rostered = shiftStaff ?? onDutyFor(posts, lodgeId)?.staff_id ?? "";
@@ -653,6 +669,7 @@ function Composer({
   const [coAuthorIds, setCoAuthorIds] = useState<string[]>([]);
   const [body, setBody] = useState("");
   const [occurredAt, setOccurredAt] = useState<Date | null>(() => new Date());
+  const [timeChosen, setTimeChosen] = useState(false); // hora escolhida pela pessoa; senão, é a de agora
   const [reason, setReason] = useState("");
   const [reasons, setReasons] = useState<string[]>([]);
   const tags = useHandoverTags(true);
@@ -660,6 +677,27 @@ function Composer({
   const [picked, setPicked] = useState<PickedMention[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [discarding, setDiscarding] = useState<"draft" | "offered" | null>(null);
+
+  const fill = (d: DraftContent | null) => {
+    setBody(d?.body ?? "");
+    setPicked(d?.picked ?? []);
+    setChosenTags(d?.tags ?? []);
+    setCoAuthorIds(d?.coAuthors ?? []);
+    setFilledBy(d?.filledBy ?? null);
+    setOccurredAt(d?.occurredAt ? new Date(d.occurredAt) : new Date());
+    setTimeChosen(!!d?.occurredAt);
+    setReason(d?.reason ?? "");
+  };
+  const draft = useHandoverDraft({
+    account: me?.id ?? "", lodgeId, shift: shiftStaff, fill, keepAuthor: setFilledBy,
+    content: {
+      body, picked, tags: chosenTags, coAuthors: coAuthorIds, reason,
+      // Sem turno aberto, guarda a pessoa que a tela mostrava como autora.
+      filledBy: filledBy ?? (shiftStaff ? null : body.trim() ? rostered || null : null),
+      occurredAt: timeChosen && occurredAt ? occurredAt.toISOString() : null,
+    },
+  });
 
   useEffect(() => {
     void supabase.rpc("param_value", { p_key: "handover.late_reasons" }).then(({ data }) => setReasons((data ?? []) as string[]));
@@ -673,6 +711,7 @@ function Composer({
     if (!body.trim()) return;
     setBusy(true);
     setError(null);
+    const sent = draft.send(filledBy);
     const { data: noteId, error: err } = await supabase.rpc("add_handover_note", {
       p_lodge: lodgeId,
       p_body: body,
@@ -685,13 +724,8 @@ function Composer({
       ...(chosenFiller && coAuthorIds.length ? { p_co_authors: coAuthorIds } : {}),
     });
     setBusy(false);
+    sent(!err);
     if (err) return setError(t(errorKey(err)));
-    setBody("");
-    setChosenTags([]);
-    setCoAuthorIds([]);
-    setPicked([]);
-    setOccurredAt(new Date());
-    setReason("");
     let code: string | null = null;
     if (typeof noteId === "string") {
       const { data: row } = await supabase.from("handover_entries").select("report_code").eq("id", noteId).maybeSingle();
@@ -702,8 +736,15 @@ function Composer({
 
   return (
     <form className="composer" onSubmit={submit}>
+      {!online && <Notice kind="info">{t(draft.status === "blocked" ? "handover.offlineNoDraft" : "handover.offlineDraft")}</Notice>}
+      {draft.offered.length > 0 && (
+        <Notice kind="info">{t("handover.otherDraft")}{" "}
+          <button type="button" className="small" onClick={draft.restore}>{t("handover.restore")}</button>{" "}
+          <button type="button" className="ghost small" onClick={() => setDiscarding("offered")}>{t("handover.discard")}</button>
+        </Notice>
+      )}
       <MentionTextarea value={body} onChange={setBody} picked={picked} onPicked={setPicked} lodgeId={lodgeId} beds={residents} staff={staffList}
-        label={t("handover.compose")} placeholder={t("handover.compose")} describedBy="compose-hint" />
+        label={t("handover.narrative")} placeholder={t("handover.compose")} describedBy="compose-hint" />
       <p id="compose-hint" className="hint">{t("legal.freeTextHint")}</p>
       {tags.length > 0 && (
         <div className="phrase-chips tag-chips" role="group" aria-label={t("handover.tags")}>
@@ -729,7 +770,7 @@ function Composer({
           onCoAuthors={setCoAuthorIds}
           required={isStation}
         />
-        <DateTimeField label="handover.occurredAt" value={occurredAt} onChange={setOccurredAt} />
+        <DateTimeField label="handover.occurredAt" value={occurredAt} onChange={(d) => { setOccurredAt(d); setTimeChosen(d !== null); }} />
         {late && (
           <label className="field">
             <span>{t("handover.lateReason")}</span>
@@ -742,6 +783,8 @@ function Composer({
           </label>
         )}
         <div className="composer-actions">
+          {draft.status === "saved" && <span className="hint" role="status">{t("handover.draftSaved")}</span>}
+          {body.trim() && <button type="button" className="ghost" disabled={busy} onClick={() => setDiscarding("draft")}>{t("handover.discardDraft")}</button>}
           <button type="button" className="ghost" onClick={onMaintenance}>{t("handover.createMaintenance")}</button>
           <button type="button" className="ghost" onClick={onWarning}>{t("handover.recordWarning")}</button>
           <button type="submit" className="primary" disabled={busy || !body.trim() || (late && !reason) || (isStation && !chosenFiller)}>{t("handover.post")}</button>
@@ -749,6 +792,12 @@ function Composer({
       </div>
       {late && <p className="hint warn-text">{t("handover.lateHint")}</p>}
       <Notice kind="error">{error}</Notice>
+      {discarding && (
+        <Dialog title={t("handover.discardDraft")} onClose={() => setDiscarding(null)}
+          footer={<><DialogCancel>{t("app.cancel")}</DialogCancel><button type="button" className="danger" onClick={() => { if (discarding === "draft") draft.discard(); else draft.drop(); setDiscarding(null); }}>{t("handover.discard")}</button></>}>
+          <p>{t("handover.discardDraftBody")}</p>
+        </Dialog>
+      )}
     </form>
   );
 }

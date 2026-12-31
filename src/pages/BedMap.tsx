@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useEffect, useRef, useState } from "react";
 import { useLodgeState } from "@/lib/activeLodge";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -21,7 +22,7 @@ export function BedMap() {
   const { canWriteLodge, isManagement } = useAuth();
   const navigate = useNavigate();
   const [lodgeId, setLodgeId] = useLodgeState();
-  const { beds, reload, loading } = useOccupancy(lodgeId);
+  const { beds, reload, loading, error: loadError } = useOccupancy(lodgeId);
   const [admitBed, setAdmitBed] = useState<BedOccupancy | null>(null);
   const [manageBed, setManageBed] = useState<BedOccupancy | null>(null);
   const [note, setNote] = useState("");
@@ -66,7 +67,7 @@ export function BedMap() {
         <h1>{t("beds.title")}</h1>
         <LodgeTabs value={lodgeId} onChange={setLodgeId} />
       </header>
-      <p className="muted">{t("beds.summary", { occupied: s.occupied, free: s.free, oos: s.outOfService })}</p>
+      {loadError ? <LoadFailed onRetry={() => reload()} /> : <p className="muted">{t("beds.summary", { occupied: s.occupied, free: s.free, oos: s.outOfService })}</p>}
       <Notice kind="error">{error}</Notice>
       <Notice kind={problem === "beds.notOnMap" ? "info" : "error"}>{problem && t(problem)}</Notice>
 

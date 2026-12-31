@@ -1,3 +1,4 @@
+import { LoadFailed } from "@/components/LoadFailed";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/auth/AuthProvider";
@@ -32,14 +33,17 @@ function useSettingsData() {
   const toast = useToast();
   const [tags, setTags] = useState<HandoverTag[] | null>(null);
   const [prefs, setPrefs] = useState<Pref[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [push, setPush] = useState<PushState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [{ data: g }, { data: p }] = await Promise.all([
+    const [{ data: g, error: e1 }, { data: p, error: e2 }] = await Promise.all([
       supabase.from("handover_tags").select("id, code, label, color, sort_order, visible, notify_default").order("sort_order"),
       supabase.rpc("my_push_prefs"),
     ]);
+    setFailed(!!(e1 || e2));
+    if (e1 || e2) return;
     setTags((g ?? []) as HandoverTag[]);
     setPrefs((p ?? []) as Pref[]);
   }, []);
@@ -82,7 +86,7 @@ function useSettingsData() {
     }
   }
 
-  return { t, tags, prefs, push, error, toggleTag, togglePref, switchPush, reload: load };
+  return { t, tags, prefs, push, error, failed, toggleTag, togglePref, switchPush, reload: load };
 }
 
 export function Settings() {
@@ -121,7 +125,7 @@ export function Settings() {
 }
 
 function NotificationSettings() {
-  const { t, prefs, push, error, togglePref, switchPush } = useSettingsData();
+  const { t, prefs, push, error, failed, togglePref, switchPush, reload } = useSettingsData();
   return (
     <>
       <article className="card settings-push">
@@ -146,7 +150,8 @@ function NotificationSettings() {
         <article className="card">
           <h2 className="section-title">{t("settings.myNotifications")}</h2>
           <p className="hint">{t("settings.myNotificationsHint")}</p>
-          {prefs === null ? <Skeleton rows={6} label={t("app.loading")} /> : GROUPS.map((gr) => (
+          {failed && <LoadFailed onRetry={() => reload()} />}
+          {prefs === null ? !failed && <Skeleton rows={6} label={t("app.loading")} /> : GROUPS.map((gr) => (
             <fieldset key={gr.key} className="settings-group">
               <legend>{t(gr.title)}</legend>
               {prefs.filter((p) => p.group === gr.key).map((p) => (
@@ -165,7 +170,7 @@ function NotificationSettings() {
 }
 
 function HandoverTagSettings() {
-  const { t, tags, toggleTag, reload } = useSettingsData();
+  const { t, tags, failed, toggleTag, reload } = useSettingsData();
   const [dialog, setDialog] = useState<null | "add" | HandoverTag>(null);
   const [error, setError] = useState<string | null>(null);
   async function call(name: string, args: Record<string, unknown>) {
@@ -184,7 +189,8 @@ function HandoverTagSettings() {
         </div>
         <p className="hint">{t("settings.handoverTagsHint")}</p>
         <Notice kind="error">{error}</Notice>
-        {tags === null ? <Skeleton rows={6} label={t("app.loading")} /> : (
+        {failed && <LoadFailed onRetry={() => reload()} />}
+        {tags === null ? !failed && <Skeleton rows={6} label={t("app.loading")} /> : (
           <ul className="tag-admin-list">
             {tags.map((g, i) => (
               <li key={g.id} className={g.visible ? "" : "is-removed"}>
