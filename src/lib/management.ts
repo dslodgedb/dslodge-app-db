@@ -43,14 +43,14 @@ export function defaultTimes(fn: RotaFunction, night: boolean): { start: string;
 
 /** Métricas com lista de origem (report_details) — o número do resumo abre esses registros. */
 export const DETAIL_METRICS = new Set([
-  "occupancy.admissions", "occupancy.outs", "occupancy.transfers_in", "occupancy.transfers_out",
+  "occupancy.admissions", "occupancy.outs", "occupancy.bed_changes",
   "maintenance.opened", "maintenance.resolved", "maintenance.overdue", "maintenance.on_hold", "maintenance.in_progress",
   "no_shows.total", "no_shows.undone", "warnings.warning", "warnings.final_warning",
   "temperature.alerts", "dinner.served", "laundry.uses", "late_entries.total",
 ]);
 
 export function detailMetric(block: string, metric: string): string | null {
-  const key = block === "movements" && (metric === "admissions" || metric === "outs") ? `occupancy.${metric}` : `${block}.${metric}`;
+  const key = block === "movements" && ["admissions", "outs", "bed_changes"].includes(metric) ? `occupancy.${metric}` : `${block}.${metric}`;
   return DETAIL_METRICS.has(key) ? key : null;
 }
 
@@ -64,7 +64,7 @@ export function reportBlocks(report: Record<string, unknown> & { order?: string[
 }
 
 const METRIC_ORDER: Record<string, string[]> = {
-  occupancy: ["beds_total", "occupied", "protected_by_absence", "average_occupancy", "admissions", "outs", "transfers_in", "transfers_out"],
+  occupancy: ["beds_total", "occupied", "protected_by_absence", "average_occupancy", "admissions", "outs", "bed_changes"],
   maintenance: ["opened", "in_progress", "on_hold", "resolved", "reopened", "overdue", "average_hours_to_resolve"],
   no_shows: ["total", "residents_1", "residents_2", "residents_3_plus", "beds_cancelled", "undone"],
   warnings: ["warning", "final_warning"],
@@ -72,7 +72,7 @@ const METRIC_ORDER: Record<string, string[]> = {
   hours: ["planned_minutes", "effective_minutes"],
   tasks: ["done", "not_done"],
   rounds_checks: ["checks_launched", "checks_pending", "rounds_recorded"],
-  movements: ["admissions", "outs", "transfers"],
+  movements: ["admissions", "outs", "bed_changes"],
 };
 
 /** Números simples do bloco, na ordem de leitura definida (o jsonb não preserva a ordem). */
@@ -151,6 +151,24 @@ export function shiftPeriod(kind: PeriodKind, anchor: string, dir: 1 | -1): stri
     }
     default: return addDays(anchor, dir);
   }
+}
+
+type Range = { from: string; to: string };
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+
+/** Período imediatamente anterior, do mesmo tipo: mês antes do mês; nos outros, o mesmo número de dias. */
+export function previousRange(kind: PeriodKind, range: Range): Range {
+  const from = kind === "month" ? shiftPeriod("month", range.from, -1) : addDays(range.from, -daysBetween(range.from, range.to));
+  return { from, to: range.from };
+}
+
+/** Com o que comparar: período em andamento compara só com os mesmos dias do anterior; período futuro não compara. */
+export function comparisonRange(kind: PeriodKind, range: Range, today: string): (Range & { partial: boolean }) | null {
+  if (range.from > today) return null;
+  const prev = previousRange(kind, range);
+  if (range.to <= addDays(today, 1)) return { ...prev, partial: false };
+  const to = addDays(prev.from, daysBetween(range.from, today) + 1);
+  return to < prev.to ? { from: prev.from, to, partial: true } : { ...prev, partial: false };
 }
 
 /** Revisão 25/11: o relatório é dividido em categorias, cada uma com os seus blocos. */
