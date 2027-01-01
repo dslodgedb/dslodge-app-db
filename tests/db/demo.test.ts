@@ -158,7 +158,9 @@ describe("demo.seed", () => {
     expect(a.hours!.planned_minutes).toBeGreaterThan(0);
     expect(a.hours!.effective_minutes).toBeGreaterThan(0);
     expect(a.tasks).toBeUndefined(); // Beta: Daily Tasks voltaram para o papel
-    expect(a.rounds_checks!.checks_pending).toBeLessThanOrEqual(2);
+    // A demonstração cobre 30 dias: no dia 1º, um mês de 31 dias começa antes dela, e esse dia fica com os 3 horários em aberto.
+    const blank = new Date(Date.parse(`${today}T12:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10) > month ? 3 : 0;
+    expect(a.rounds_checks!.checks_pending).toBeLessThanOrEqual(2 + blank);
     for (const [lodge, r] of [[amiens, a], [connolly, c]] as const) {
       for (const [block, metric] of [["occupancy", "admissions"], ["occupancy", "outs"], ["maintenance", "opened"], ["warnings", "warning"], ["no_shows", "total"]]) {
         const n = Number((await db.one<{ n: string }>("select count(*) n from public.report_details($1, $2, $3)", [lodge, month, `${block}.${metric}`])).n);
