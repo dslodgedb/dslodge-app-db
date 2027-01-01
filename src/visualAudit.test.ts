@@ -126,3 +126,12 @@ describe("auditoria visual: aviso de Blacklist", () => {
     expect(v3).toContain(".dialog-header .icon-button { flex:none }");
   });
 });
+
+describe("auditoria visual: cartões do Check-In List", () => {
+  it("dividem a largura por igual e, com muitos horários no celular, rolam em vez de espremer", () => {
+    expect(v3).toContain(".step-cards { display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);");
+  });
+  it("o escolhido tem o contorno na cor da casa", () => {
+    expect(v3).toMatch(/:root\[data-theme\] #root \.step-cards \.step\[aria-selected="true"\] \{ border-color:var\(--hc\)/);
+  });
+});

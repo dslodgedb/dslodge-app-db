@@ -29,4 +29,14 @@ describe("StepRuler", () => {
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
     expect(onChange).toHaveBeenLastCalledWith("00:00");
   });
+  it("cartões: título pequeno, hora, estado e detalhe; o nome lido continua completo", () => {
+    render(<StepRuler cards label="Check-In List" value="12:00" onChange={() => {}} steps={[
+      { key: "12:00", kicker: "Check-In", label: "12:00", state: "done", stateLabel: "Entered", hint: "12:04 · Me" },
+      { key: "18:00", kicker: "Check-In", label: "18:00", state: "late", stateLabel: "Late", hint: "Not entered yet" },
+    ]} />);
+    const tab = screen.getByRole("tab", { name: "Check-In 18:00 Late Not entered yet" });
+    expect(tab.closest('[role="tablist"]')!.className).toContain("step-cards");
+    expect(tab.querySelector(".step-state svg")).toBeTruthy();
+    expect(tab.querySelector(".step-dot")).toBeNull();
+  });
 });
