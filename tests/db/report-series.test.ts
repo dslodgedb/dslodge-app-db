@@ -75,6 +75,11 @@ describe("report_series", () => {
     expect(await series(-2, 5, [amiens])).toHaveLength(0);
   });
 
+  it("o resumo de um período futuro abre com zeros, sem erro", async () => {
+    await admit("AMIENS", 3);
+    const r = await report(-3, 6);
+    expect([r.occupancy.admissions, r.no_shows.total, r.hours.effective_minutes, r.coverage.shifts_below_minimum]).toEqual([0, 0, 0, 0]);
+  });
   it("só a gestão lê; período inválido é recusado", async () => {
     const call = "select * from public.report_series(array[$1]::uuid[], current_date - 3, current_date)";
     await db.as(house);

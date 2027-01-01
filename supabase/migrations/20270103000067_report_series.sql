@@ -246,7 +246,7 @@ begin
                    where e.lodge_id = any (p_lodges) and e.late_reason is not null and e.occurred_at >= v_from and e.occurred_at < v_to group by 1) x), '{}'::jsonb)
     ),
     'coverage', jsonb_build_object(
-      'shifts_below_minimum', (select count(*) from public.coverage_gaps(v_from, v_until) g where g.lodge_id = any (p_lodges) or g.lodge_id is null)
+      'shifts_below_minimum', case when v_until > v_from then (select count(*) from public.coverage_gaps(v_from, v_until) g where g.lodge_id = any (p_lodges) or g.lodge_id is null) else 0 end
     )
   );
   return r;
