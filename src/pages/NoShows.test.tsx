@@ -113,4 +113,10 @@ describe("No Shows", () => {
     render(<I18nProvider><MemoryRouter><NoShows /></MemoryRouter></I18nProvider>);
     await waitFor(() => expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy());
   });
+
+  it("a coluna da caixa tem nome para o leitor de tela e largura própria", async () => {
+    review = { operational_day: "2026-11-19", day_finished: true, complete: true, reviews, pending_slots: [], candidates: [candidate], confirmed: [] };
+    render(<I18nProvider><MemoryRouter><NoShows /></MemoryRouter></I18nProvider>);
+    expect((await screen.findByRole("columnheader", { name: "Select" })).className).toContain("check-cell");
+  });
 });

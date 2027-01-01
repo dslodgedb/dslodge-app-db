@@ -121,15 +121,17 @@ export function Seen({ embedded = false }: { embedded?: boolean } = {}) {
 
       {!failed && <div className="seen-meter card">
         <div>
-          <span className="big-number">{seenCount}</span><span className="muted"> / {rows.length} {t("seen.seenThisShift")}</span>
+          <div className="seen-meter-head">
+          <span><span className="big-number">{seenCount}</span><span className="muted"> / {rows.length} {t("seen.seenThisShift")}</span></span>
           <label className="inline check-toggle">
             <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
             {t("seen.onlyMissing")}
           </label>
+          </div>
           <div className="meter" aria-hidden="true"><span style={{ width: `${rows.length ? (seenCount / rows.length) * 100 : 0}%` }} /></div>
         </div>
         <div className="seen-meter-side">
-          <span className="mono">{rows.length - seenAllDay}</span> <span className="muted">{t("seen.notSeenToday")}</span>
+          <span><strong>{rows.length - seenAllDay}</strong> <span className="muted">{t("seen.notSeenToday")}</span></span>
           <Link to="/no-shows" className="small-text">{t("seen.toNoShows")}</Link>
         </div>
       </div>}

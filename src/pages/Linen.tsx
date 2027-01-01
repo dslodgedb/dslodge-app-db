@@ -247,9 +247,9 @@ function Totals({ weekId, summary, canWrite, onSaved, onError }: {
             {LINEN_ITEMS.map((i) => (
               <tr key={i}>
                 <td>{t(ITEM_LABEL[i])}</td>
-                <td>{summary.distributed[i]}</td>
-                <td>{edit ? field(received, setReceived, i, t("linen.received"), true) : summary.received[i]}</td>
-                <td>{edit ? field(sent, setSent, i, t("linen.sent"), true) : summary.sent[i]}</td>
+                <td data-label={t("linen.distributed")}>{summary.distributed[i]}</td>
+                <td data-label={t("linen.received")}>{edit ? field(received, setReceived, i, t("linen.received"), true) : summary.received[i]}</td>
+                <td data-label={t("linen.sent")}>{edit ? field(sent, setSent, i, t("linen.sent"), true) : summary.sent[i]}</td>
               </tr>
             ))}
           </tbody>

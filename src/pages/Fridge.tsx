@@ -175,7 +175,7 @@ export function Fridge() {
 
       <h2 className="section-title">{t("fridge.history")}</h2>
       {readings && readings.length > 0 && (
-        <table className="table table-cards">
+        <table className="table table-cards fridge-table">
           <tbody>
             {readings.map((r) => (
               <tr key={r.id}>

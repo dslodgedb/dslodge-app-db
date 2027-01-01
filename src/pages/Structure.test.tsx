@@ -169,4 +169,11 @@ describe("Structure", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(screen.getByRole("tab", { name: "Suppliers" }).getAttribute("aria-selected")).toBe("true");
   });
+  it("Deactivate house fica dentro do cartão da casa, ao lado de Save", async () => {
+    tables.lodges = [{ id: "a", name: "Amiens St.", short_name: "Amiens", has_dinner: true, has_laundry: false, active: true }];
+    show("/structure?tab=houses");
+    const button = await screen.findByRole("button", { name: "Deactivate house" });
+    expect(button.closest("article.card")).toBeTruthy();
+    expect(within(button.parentElement!).getByRole("button", { name: "Save" })).toBeTruthy();
+  });
 });

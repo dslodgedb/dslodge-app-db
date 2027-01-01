@@ -166,15 +166,17 @@ export function PriceHistory() {
         </>
       )}
 
+      {purchases.length > 0 && <div className="card recent-purchases">
       <h2>{t("priceHistory.recent")}</h2>
-      <ul className="plain-list" style={{ listStyle: "none", padding: 0, maxWidth: "40rem" }}>
+      <ul>
         {purchases.map((p) => (
-          <li key={p.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+          <li key={p.id}>
             <span>{formatCivilDate(p.purchased_on, locale)} · {p.external_ref ?? t("priceHistory.notRecorded")} · r{p.revision}{p.status === "voided" ? ` · ${t("priceHistory.voided")}` : ""}</span>
             {p.status === "confirmed" && <button className="ghost" onClick={() => setVoiding(p)}><Ban size={14} aria-hidden="true" /> {t("priceHistory.void")}</button>}
           </li>
         ))}
       </ul>
+      </div>}
 
       {recording && <RecordDialog key={recording.importId ?? "new"} items={items} editing={recording} onClose={() => setRecording(null)} onDone={(duplicate) => { setRecording(null); if (duplicate) toast.info(t("priceHistory.already")); else toast.success(t("priceHistory.saved")); void load(); }} />}
       {voiding && <VoidDialog purchase={voiding} onClose={() => setVoiding(null)} onDone={() => { setVoiding(null); void load(); }} />}
@@ -192,7 +194,7 @@ function Detail({ name, pack, points }: { name: string; pack: string; points: Pr
   const y = (v: number) => (max === min ? 50 : 96 - ((v - min) / (max - min)) * 92);
   const days = [...new Set([sorted[0].purchasedOn, sorted[sorted.length - 1].purchasedOn])];
   return (
-    <div className="card">
+    <div className="card price-detail">
       <h2>{name}{pack ? ` · ${pack}` : ""}</h2>
       <div className="price-chart">
         <div className="chart-scale" aria-hidden="true">{[...new Set([max, min])].map((v) => <span key={v}>{formatCents(v)}</span>)}</div>

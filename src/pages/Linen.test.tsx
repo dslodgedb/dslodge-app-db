@@ -128,6 +128,7 @@ describe("Linen: totais e fechamento", () => {
     const cells = within(row).getAllByRole("cell").map((c) => c.textContent);
     expect(cells[0]).toBe("Towel");
     expect(cells[1]).toBe("1");
+    expect(within(row).getAllByRole("cell").slice(1).map((c) => c.getAttribute("data-label"))).toEqual(["In the Rooms", "Received from Supplier", "Sent to Wash"]); // no celular a tabela vira lista
   });
   it("salva Received from Supplier e Sent to Wash com save_linen_totals", async () => {
     show();

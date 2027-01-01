@@ -489,7 +489,7 @@ function UnlinkedRow({ d, orders, who, onLink }: { d: Unlinked; orders: ShopOrde
           {orders.length === 0 && <option value="">{t("purchases.noOpenOrders")}</option>}
           {orders.map((o) => <option key={o.id} value={o.id}>{o.order_code} · {formatCivilDate(o.delivery_date, locale)} · {t(STATUS_LABEL[o.status])}</option>)}
         </select>
-        <button type="button" className="primary small" disabled={!(pick || orders[0]?.id)} onClick={() => onLink(pick || orders[0]!.id)}>{t("purchases.link")}</button>
+        <button type="button" className="primary" disabled={!(pick || orders[0]?.id)} onClick={() => onLink(pick || orders[0]!.id)}>{t("purchases.link")}</button>
       </span>
     </li>
   );

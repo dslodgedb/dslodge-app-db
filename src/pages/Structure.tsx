@@ -382,13 +382,12 @@ function Houses() {
   if (!houses) return <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>;
   return (
     <>
-      <div className="toolbar"><button className="primary" onClick={() => setAdding(true)}>{t("structure.addHouse")}</button></div>
+      <div className="toolbar"><button className="primary" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> {t("structure.addHouse")}</button></div>
       <Notice kind="error">{error}</Notice>
       <div className="settings-grid">
         {houses.map((h) => (
           <div key={h.id}>
-            <HouseForm lodge={h} />
-            <button type="button" className="ghost" onClick={() => void setActive(h, !h.active)}>{h.active ? t("structure.deactivateHouse") : t("structure.reactivateHouse")}</button>
+            <HouseForm lodge={h} action={<button type="button" className="ghost" onClick={() => void setActive(h, !h.active)}>{h.active ? t("structure.deactivateHouse") : t("structure.reactivateHouse")}</button>} />
           </div>
         ))}
       </div>
@@ -426,7 +425,7 @@ function AddHouse({ onClose, onDone }: { onClose: () => void; onDone: () => Prom
   );
 }
 
-function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; report_prefix?: string; linen_weekday?: number } }) {
+function HouseForm({ lodge, action }: { action: ReactNode; lodge: { id: string; name: string; short_name: string; has_dinner: boolean; has_laundry: boolean; report_prefix?: string; linen_weekday?: number } }) {
   const { t } = useI18n();
   const { refresh } = useAuth();
   const toast = useToast();
@@ -473,7 +472,7 @@ function HouseForm({ lodge }: { lodge: { id: string; name: string; short_name: s
       <label className="switch-row"><span>{t("structure.dinner")}</span><input type="checkbox" role="switch" checked={dinner} onChange={(e) => setDinner(e.target.checked)} aria-label={t("structure.dinner")} /></label>
       <label className="switch-row"><span>{t("structure.laundry")}</span><input type="checkbox" role="switch" checked={laundry} onChange={(e) => setLaundry(e.target.checked)} aria-label={t("structure.laundry")} /></label>
       <Notice kind="error">{error}</Notice>
-      <button type="button" className="primary" onClick={() => void save()}>{t("app.save")}</button>
+      <div className="button-row"><button type="button" className="primary" onClick={() => void save()}>{t("app.save")}</button>{action}</div>
     </article>
   );
 }

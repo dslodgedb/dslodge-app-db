@@ -97,11 +97,11 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 :root[data-theme] .order-pool-item .tag { flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:.4rem;min-height:0;padding:0!important;background:transparent!important;
   color:var(--ink-3)!important;font-size:.8125rem;font-weight:500 }
 .order-pool-item .tag::before { content:"";width:8px;height:8px;border-radius:999px;background:currentColor;flex:none }
-:root[data-theme] .order-pool-item .tag.status-created { color:#8e8e93!important }
-:root[data-theme] .order-pool-item .tag.status-placed { color:#e08a00!important }
-:root[data-theme] .order-pool-item .tag.status-awaiting { color:#0a84ff!important }
-:root[data-theme] .order-pool-item .tag.status-delivered { color:#1f9d55!important }
-:root[data-theme] .order-pool-item .tag.status-cancelled { color:#d92d20!important }
+:root[data-theme] .order-pool-item .tag.status-created { color:var(--ink-2)!important }
+:root[data-theme] .order-pool-item .tag.status-placed { color:var(--warn)!important }
+:root[data-theme] .order-pool-item .tag.status-awaiting { color:var(--status-wait)!important }
+:root[data-theme] .order-pool-item .tag.status-delivered { color:var(--ok)!important }
+:root[data-theme] .order-pool-item .tag.status-cancelled { color:var(--danger)!important }
 /* selecionado: fundo da cor da casa, barra à esquerda e anel por dentro (não corta no scroll) */
 :root[data-theme] .order-pool-item.is-on { background:var(--hc-soft)!important;box-shadow:inset 0 0 0 1.5px var(--hc)!important }
 .order-pool-item.is-on::after { content:"";position:absolute;left:5px;width:3px;border-radius:3px;background:var(--hc) }
@@ -156,7 +156,7 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 .table th { height:30px;font-size:.6875rem;text-transform:none;letter-spacing:.01em;border-bottom:1px solid var(--line-strong) }
 .table td { height:36px }
 .table tbody tr:nth-child(even) td { background:color-mix(in srgb,var(--surface-2) 40%,transparent) }
-.table tbody tr:hover td { background:color-mix(in srgb,var(--hc) 9%,transparent)!important }
+@media (hover:hover) { .table tbody tr:hover td { background:color-mix(in srgb,var(--hc) 9%,transparent)!important } }
 
 /* ---- avisos (toast) como notificação do macOS: vidro, cantos 14, ícone à esquerda ---- */
 .toasts { bottom:calc(84px + env(safe-area-inset-bottom)) }

@@ -594,4 +594,16 @@ describe("Revisão 8: filtros em Maintenance e Warnings", () => {
     expect(screen.queryByText("Carla Test")).toBeNull();
     expect(screen.getByText("1 result(s)")).toBeTruthy();
   });
+  it("Warnings: a coluna de ações só existe para a gestão (na casa ficava vazia)", async () => {
+    tables.warnings = [{ id: "1", resident_id: "r-1", type: "warning", note: null, issued_by: "me", issued_at: "2026-11-12T10:00:00Z", active: true, deactivation_reason: null, residents: { first_name: "Alice", last_name: "Test" } }];
+    const page = <I18nProvider><MemoryRouter initialEntries={["/warnings"]}><Warnings /></MemoryRouter></I18nProvider>;
+    render(page);
+    await screen.findByText("Alice Test");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(5);
+    cleanup();
+    management = true;
+    render(page);
+    await screen.findByText("Alice Test");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
+  });
 });
