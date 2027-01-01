@@ -35,6 +35,12 @@ import { Seen } from "./Seen";
 afterEach(cleanup);
 
 describe("Seen — troca de dia", () => {
+  it("o filtro fica na linha da contagem e o total do dia numa frase só", async () => {
+    const { container } = render(<I18nProvider><MemoryRouter><Seen /></MemoryRouter></I18nProvider>);
+    const toggle = (await screen.findByLabelText("Only not seen yet")).closest("label")!;
+    expect(toggle.parentElement!.className).toBe("seen-meter-head");
+    expect(container.querySelector(".seen-meter-side > span")!.textContent).toMatch(/^\d+ Not seen at all today$/);
+  });
   it("mostra o dia escolhido mesmo se a resposta do dia anterior chegar depois", async () => {
     render(<I18nProvider><MemoryRouter><Seen /></MemoryRouter></I18nProvider>);
     fireEvent.click(screen.getByLabelText("Only not seen yet")); // mostra todos, vistos ou não (revisão 25/11)

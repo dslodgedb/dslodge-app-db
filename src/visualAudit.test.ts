@@ -66,3 +66,40 @@ describe("auditoria visual: caixas de diálogo", () => {
     expect(rule(".form > .tag")).toMatch(/align-self:flex-start/);
   });
 });
+
+describe("auditoria visual: cartões", () => {
+  it("cor da situação do pedido vem do tema, não de um hex fixo para claro e escuro", () => {
+    for (const st of ["created", "placed", "awaiting", "delivered", "cancelled"])
+      expect(css).toMatch(new RegExp(`\\.order-pool-item \\.tag\\.status-${st} \\{ color:var\\(--`));
+  });
+  it("vermelho dos feriados bloqueados dá leitura ao texto branco", () => {
+    const hex = css.match(/--hol-locked:\s*#([0-9a-f]{6})/i)![1];
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    expect(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("título do Check-In quebra com espaço entre as linhas", () => {
+    expect(rule(".display-sm")).toMatch(/line-height:1\.2/);
+  });
+  it("totais da semana e detalhe do preço com respiro entre título, tabela e botão", () => {
+    expect(rule(".linen-totals,.price-detail")).toMatch(/display:grid;gap:16px/);
+  });
+  it("semana inteira da escala cabe em 1280", () => {
+    expect(v3).toMatch(/repeat\(7,minmax\(128px,1fr\)\)/);
+  });
+});
+
+describe("auditoria visual: navegação e toque", () => {
+  it("botões da barra de baixo não parecem marcados", () => {
+    expect(v3).toMatch(/:root\[data-theme\] #root \.bottom-nav button \{ background:transparent!important/);
+  });
+  it("o × da etiqueta de hora não vira uma caixa branca", () => {
+    expect(css).toMatch(/:root\[data-theme\] #root \.chip-x \{[^}]*background:transparent!important/);
+  });
+  it("menu lateral rola sem mostrar uma segunda barra", () => {
+    expect(rule(".sidebar")).toMatch(/scrollbar-width:none/);
+    expect(rule(".sidebar::-webkit-scrollbar")).toMatch(/display:none/);
+  });
+  it("no toque, todo botão comum tem 44 px", () => {
+    expect(v3).toMatch(/@media \(pointer:coarse\) \{ :root\[data-theme\] #root :is\(button,a\.button-link\):not\([^{]*\{ min-height:44px/);
+  });
+});

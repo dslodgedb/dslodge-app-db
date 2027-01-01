@@ -186,8 +186,8 @@ a { color: var(--hc, var(--accent)); }
 :root[data-theme] button.person-chip.is-empty, :root[data-theme] button.person-chip.is-add { padding:0 .875rem;color:var(--ink-2)!important;background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--line-strong) }
 :root[data-theme] button.person-chip.is-add { gap:.375rem }
 :root[data-theme] button.person-chip:hover { box-shadow:inset 0 0 0 1.5px var(--hc) }
-.chip-x { display:inline-grid;place-items:center;width:22px;height:22px;min-height:22px;padding:0;border-radius:999px!important;background:transparent!important;color:var(--ink-3)!important;border:none!important }
-.chip-x:hover { background:var(--line-strong)!important;color:var(--ink)!important }
+:root[data-theme] #root .chip-x { display:inline-grid;place-items:center;width:22px;height:22px;min-height:22px;padding:0;border-radius:999px!important;box-shadow:none;background:transparent!important;color:var(--ink-3)!important;border:none!important }
+:root[data-theme] #root .chip-x:hover { background:var(--line-strong)!important;color:var(--ink)!important }
 .staff-pop { display:grid;gap:6px;padding:8px;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--line-strong),0 12px 32px -12px rgb(0 0 0 / 35%) }
 .staff-pop input { min-height:38px }
 .staff-options { list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:13rem;overflow:auto }

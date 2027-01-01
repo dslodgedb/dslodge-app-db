@@ -97,11 +97,11 @@ input[type="checkbox"],input[type="radio"] { accent-color:var(--hc) }
 :root[data-theme] .order-pool-item .tag { flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:.4rem;min-height:0;padding:0!important;background:transparent!important;
   color:var(--ink-3)!important;font-size:.8125rem;font-weight:500 }
 .order-pool-item .tag::before { content:"";width:8px;height:8px;border-radius:999px;background:currentColor;flex:none }
-:root[data-theme] .order-pool-item .tag.status-created { color:#8e8e93!important }
-:root[data-theme] .order-pool-item .tag.status-placed { color:#e08a00!important }
-:root[data-theme] .order-pool-item .tag.status-awaiting { color:#0a84ff!important }
-:root[data-theme] .order-pool-item .tag.status-delivered { color:#1f9d55!important }
-:root[data-theme] .order-pool-item .tag.status-cancelled { color:#d92d20!important }
+:root[data-theme] .order-pool-item .tag.status-created { color:var(--ink-2)!important }
+:root[data-theme] .order-pool-item .tag.status-placed { color:var(--warn)!important }
+:root[data-theme] .order-pool-item .tag.status-awaiting { color:var(--status-wait)!important }
+:root[data-theme] .order-pool-item .tag.status-delivered { color:var(--ok)!important }
+:root[data-theme] .order-pool-item .tag.status-cancelled { color:var(--danger)!important }
 /* selecionado: fundo da cor da casa, barra à esquerda e anel por dentro (não corta no scroll) */
 :root[data-theme] .order-pool-item.is-on { background:var(--hc-soft)!important;box-shadow:inset 0 0 0 1.5px var(--hc)!important }
 .order-pool-item.is-on::after { content:"";position:absolute;left:5px;width:3px;border-radius:3px;background:var(--hc) }
