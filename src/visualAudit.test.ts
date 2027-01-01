@@ -25,11 +25,30 @@ describe("auditoria visual: tabelas", () => {
     expect(rule(".review-table .actions")).toMatch(/display:grid/);
   });
   it("no celular o valor fica na coluna do valor, mesmo quando quebra", () => {
-    expect(rule(".table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label]")).toMatch(/display:grid;grid-template-columns:116px minmax\(0,1fr\)/);
-    expect(rule(".table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] > *")).toMatch(/grid-column:2/);
+    expect(rule(".table:not(.hours-table):not(.linen-table):not(.order-table) > tbody > tr > td[data-label]")).toMatch(/display:grid;grid-template-columns:116px minmax\(0,1fr\)/);
+    expect(rule(".table:not(.hours-table):not(.linen-table):not(.order-table) > tbody > tr > td[data-label] > *")).toMatch(/grid-column:2/);
   });
-  it("perfil em People e leitura da geladeira cabem numa linha", () => {
-    expect(rule(".people-table td:nth-child(2)")).toMatch(/white-space:nowrap/);
+  it("o perfil em People não desce em três linhas; a leitura da geladeira cabe numa", () => {
+    expect(rule(".people-table td:nth-child(2)")).toMatch(/min-width:128px/);
     expect(rule(".fridge-table td:first-child")).toMatch(/white-space:nowrap/);
+  });
+});
+
+describe("auditoria visual: formulários", () => {
+  const ROW = ":root[data-theme] #root :is(.filter-row,.filter-panel,.res-toolbar,.toolbar,.hours-bar,.inline-field,.time-list) :is(.filter-search,select,button:not(.tab):not(.chip):not(.chip-x):not(.date-open):not(.link-button),.date-input > input[data-typed],.time-input > input,input[type=search],input[type=text])";
+  it("busca, lista, data e botão da mesma linha têm a mesma altura: 40 no computador, 44 no toque", () => {
+    expect(rule(ROW)).toMatch(/min-height:40px/);
+    expect(rule(ROW)).toMatch(/min-height:44px/);
+    expect(rule(".filter-panel,.system-fields")).toMatch(/align-items:end/);
+  });
+  it("grupo de dias da semana sem moldura preta", () => {
+    expect(rule("fieldset.chip-row")).toMatch(/border:0/);
+  });
+  it("campo com botão ao lado alinha pela base do campo", () => {
+    expect(rule(".inline-field:has(> label)")).toMatch(/align-items:flex-end/);
+    expect(rule(".profile-list + .inline-field")).toMatch(/margin-top:16px/);
+  });
+  it("no celular as ações da etiqueta ficam numa linha só", () => {
+    expect(rule(".tag-admin-list li > .inline")).toMatch(/flex-wrap:nowrap/);
   });
 });

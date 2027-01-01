@@ -613,7 +613,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 @media (max-width:719px) {
   :root[data-theme] .table:not(.linen-table):not(.audit-diff) > tbody > tr > td { border:0;background:none;height:auto;line-height:1.25rem }
   :root[data-theme] .table:not(.linen-table) > tbody > tr > td:empty { display:none }
-  .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] { display:grid;grid-template-columns:116px minmax(0,1fr);justify-items:start;align-items:center;gap:0 8px;padding:2px 0 }
+  .table:not(.hours-table):not(.linen-table):not(.order-table) > tbody > tr > td[data-label] { display:grid;grid-template-columns:116px minmax(0,1fr);justify-items:start;align-items:center;gap:0 8px;padding:2px 0 }
   .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label]::before { content:attr(data-label);grid-area:1/1/span 5;align-self:start;font-size:.8125rem;line-height:1.125rem;font-weight:500;color:var(--ink-2) }
 }
 .status-strip { display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:48px;margin:0 0 16px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:.875rem;line-height:1.25rem }
@@ -846,7 +846,7 @@ td.row-actions > * + * { margin-left:8px }
 td.row-actions > * { vertical-align:middle }
 @media (min-width:720px) { :root[data-theme] td.row-actions { display:table-cell;text-align:right } }
 .warning-code > * + * { display:flex;width:fit-content;margin-top:4px }
-@media (max-width:719px) { .warnings-table .warning-code > * + * { margin:0 0 0 124px } }
+@media (max-width:719px) { .warnings-table .warning-code > * + * { margin:4px 0 0 } }
 /* Maintenance: o menu fica no fim da linha; no celular, ao lado do prazo. */
 .ticket-menu { position:relative;z-index:1;justify-self:end }
 @media (min-width:1024px) { div.ticket { grid-template-columns:104px 160px minmax(0,1fr) auto 144px 40px } }
@@ -886,14 +886,14 @@ td.row-actions > * { vertical-align:middle }
   .deliveries-table th:nth-child(5) { width:56px }
   .deliveries-table th:last-child { width:96px }
   .people-table td.actions { text-align:right }
-  .people-table td:nth-child(2) { white-space:nowrap }
   .people-table th:last-child { text-align:right }
   .fridge-table td:first-child { white-space:nowrap }
   .hours-table:not(.review-table) td .actions { flex-wrap:nowrap }
   .review-table .actions { display:grid;grid-template-columns:auto auto;gap:8px;justify-content:end }
   .review-table .actions > button:first-child:not(:only-child) { grid-column:1/-1 }
 }
-@media (max-width:719px) { .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] > * { grid-column:2 } }
+@media (max-width:719px) { .table:not(.hours-table):not(.linen-table):not(.order-table) > tbody > tr > td[data-label] > * { grid-column:2 } }
+@media (min-width:1100px) { .people-table td:nth-child(2) { min-width:128px } }
 .review-table td > strong { display:block }
 .review-table td > .tag { margin:4px 0 0 }
 @media (max-width:719px) {
@@ -908,3 +908,18 @@ td.row-actions > * { vertical-align:middle }
   .check-table > tbody > tr > td { grid-column:2 }
   .check-table > tbody > tr > td.check-cell { grid-area:1/1/span 4 }
 }
+
+/* ---- formulários: controles da mesma linha com a mesma altura ---- */
+:root[data-theme] #root :is(.filter-row,.filter-panel,.res-toolbar,.toolbar,.hours-bar,.inline-field,.time-list) :is(.filter-search,select,button:not(.tab):not(.chip):not(.chip-x):not(.date-open):not(.link-button),.date-input > input[data-typed],.time-input > input,input[type=search],input[type=text]) { min-height:40px }
+@media (max-width:719px),(pointer:coarse) {
+  :root[data-theme] #root :is(.filter-row,.filter-panel,.res-toolbar,.toolbar,.hours-bar,.inline-field,.time-list) :is(.filter-search,select,button:not(.tab):not(.chip):not(.chip-x):not(.date-open):not(.link-button),.date-input > input[data-typed],.time-input > input,input[type=search],input[type=text]) { min-height:44px }
+}
+.filter-panel,.system-fields { align-items:end }
+:root[data-theme] #root .filter-search input { min-height:0 }
+fieldset.chip-row { min-width:0;margin:0;padding:0;border:0 }
+fieldset.chip-row > legend { margin-bottom:8px;padding:0 }
+.inline-field:has(> label) { align-items:flex-end }
+.inline-field > label { display:grid;gap:4px }
+.profile-list + .inline-field { margin-top:16px }
+.tag-admin-list li > .inline { flex-wrap:nowrap }
+@media (max-width:719px) { .tag-admin-list li > .inline { grid-column:1/-1 } }
