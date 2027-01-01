@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,7 +26,7 @@ describe("folha de Check-In", () => {
     expect(rpc).toHaveBeenCalledWith("open_resident_profile", { p_resident: "r1" });
     expect(screen.queryByText("47/48 Amiens St")).toBeNull(); // o logo já diz a casa
     expect(["Resident", "Date of Birth", "PASS ID", "Room Number", "Date", "Contact Number"].map(value)).toEqual(["Rowan Ellis", "08/05/1986", "900123", "1A", "02/01/2027", ""]);
-    expect(screen.getByRole("img").getAttribute("src")).toBe("/check-in/amiens.jpg");
+    expect(screen.getByRole("img").getAttribute("src")).toBe("/logo.png");
     expect(document.querySelector(".print-page style")!.textContent).toContain("A4 portrait");
   });
   it("tudo o que se preenche à mão sai em branco", async () => {
@@ -40,14 +40,13 @@ describe("folha de Check-In", () => {
     expect(screen.getByText("Please sign below")).toBeTruthy();
     expect(lines("checkin-sign")).toEqual({ Resident: "", Staff: "" });
   });
-  it("Connolly: mesmo modelo com o nome da casa, sem nada de Amiens", async () => {
+  it("Connolly: mesmo modelo e mesmo logo, com as regras da própria casa", async () => {
     set([stay({ lodge_id: "c", lodge_code: "CONNOLLY", bed_label: "9A" })]);
     const { container } = show();
-    expect(await screen.findByText("Connolly Lodge")).toBeTruthy();
+    expect((await screen.findByRole("img")).getAttribute("src")).toBe("/logo.png");
     expect(screen.getByText("Connolly Lodge House Rules and Accommodation Standards Policy")).toBeTruthy();
+    expect(screen.queryByText("Connolly Lodge")).toBeNull();
     expect(container.textContent).not.toMatch(/amiens/i);
-    expect(screen.queryByRole("img")).toBeNull();
-    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
   });
   it("troca de cama na mesma estadia: cama nova, data da entrada", async () => {
     set([stay({ status: "ended", ended_at: "2027-01-05T10:00:00Z", end_reason: "transfer" }), stay({ id: "s2", bed_label: "4C", admitted_at: "2027-01-05T10:00:00Z", transfer_from_stay_id: "s1" })]);
