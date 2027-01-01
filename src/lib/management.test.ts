@@ -106,7 +106,7 @@ describe("Revisão 25/11: relatório por categorias", () => {
     const { REPORT_CATEGORIES, blocksOf } = await import("./management");
     const all = REPORT_CATEGORIES.flatMap((c) => c.blocks);
     expect(new Set(all).size).toBe(all.length);
-    for (const b of ["occupancy", "maintenance", "no_shows", "warnings", "dinner", "laundry", "hours", "rounds_checks", "temperature", "movements", "late_entries", "coverage"]) expect(all).toContain(b);
+    for (const b of ["occupancy", "maintenance", "no_shows", "warnings", "dinner", "laundry", "hours", "rounds_checks", "temperature", "late_entries", "coverage"]) expect(all).toContain(b);
     const blocks = [{ key: "warnings", data: {} }, { key: "no_shows", data: {} }, { key: "hours", data: {} }];
     expect(blocksOf("presence", blocks).map((b) => b.key)).toEqual(["no_shows", "warnings"]);
   });
@@ -136,11 +136,11 @@ describe("período anterior", () => {
     expect(previousRange("custom", { from: "2026-12-10", to: "2026-12-15" })).toEqual({ from: "2026-12-05", to: "2026-12-10" });
   });
   it("período em andamento compara com os mesmos dias do anterior; período futuro não compara", () => {
-    expect(comparisonRange("month", { from: "2027-01-01", to: "2027-02-01" }, "2027-01-03")).toEqual({ from: "2026-12-01", to: "2026-12-04", partial: true });
-    expect(comparisonRange("month", { from: "2026-12-01", to: "2027-01-01" }, "2026-12-31")).toEqual({ from: "2026-11-01", to: "2026-12-01", partial: false });
-    expect(comparisonRange("month", { from: "2026-12-01", to: "2027-01-01" }, "2027-01-03")).toEqual({ from: "2026-11-01", to: "2026-12-01", partial: false });
+    expect(comparisonRange("month", { from: "2027-01-01", to: "2027-02-01" }, "2027-01-03")).toEqual({ from: "2026-12-01", to: "2026-12-04" });
+    expect(comparisonRange("month", { from: "2026-12-01", to: "2027-01-01" }, "2026-12-31")).toEqual({ from: "2026-11-01", to: "2026-12-01" });
+    expect(comparisonRange("month", { from: "2026-12-01", to: "2027-01-01" }, "2027-01-03")).toEqual({ from: "2026-11-01", to: "2026-12-01" });
     // 30 dias de março não cabem em fevereiro: fica o fevereiro inteiro
-    expect(comparisonRange("month", { from: "2027-03-01", to: "2027-04-01" }, "2027-03-30")).toEqual({ from: "2027-02-01", to: "2027-03-01", partial: false });
+    expect(comparisonRange("month", { from: "2027-03-01", to: "2027-04-01" }, "2027-03-30")).toEqual({ from: "2027-02-01", to: "2027-03-01" });
     expect(comparisonRange("month", { from: "2027-02-01", to: "2027-03-01" }, "2027-01-03")).toBeNull();
   });
 });

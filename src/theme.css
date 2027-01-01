@@ -13,7 +13,6 @@
 button,.button-link,.chip,.post-chip,input,select,.tag { border-radius:22px!important }
 button,.button-link { max-width:100%;overflow-wrap:anywhere }
 .tab { flex:none }
-.metric-link { border-radius:0!important }
 .link-button { border-radius:6px!important }
 button > span,.button-link > span { min-width:0;overflow-wrap:anywhere }
 textarea { border-radius:16px!important }

@@ -163,17 +163,17 @@ export function previousRange(kind: PeriodKind, range: Range): Range {
 }
 
 /** Com o que comparar: período em andamento compara só com os mesmos dias do anterior; período futuro não compara. */
-export function comparisonRange(kind: PeriodKind, range: Range, today: string): (Range & { partial: boolean }) | null {
+export function comparisonRange(kind: PeriodKind, range: Range, today: string): Range | null {
   if (range.from > today) return null;
   const prev = previousRange(kind, range);
-  if (range.to <= addDays(today, 1)) return { ...prev, partial: false };
+  if (range.to <= addDays(today, 1)) return prev;
   const to = addDays(prev.from, daysBetween(range.from, today) + 1);
-  return to < prev.to ? { from: prev.from, to, partial: true } : { ...prev, partial: false };
+  return to < prev.to ? { from: prev.from, to } : prev;
 }
 
 /** Revisão 25/11: o relatório é dividido em categorias, cada uma com os seus blocos. */
 export const REPORT_CATEGORIES: { key: string; blocks: string[] }[] = [
-  { key: "occupancy", blocks: ["occupancy", "movements"] },
+  { key: "occupancy", blocks: ["occupancy"] },
   { key: "presence", blocks: ["no_shows", "warnings", "rounds_checks", "late_entries"] },
   { key: "maintenance", blocks: ["maintenance"] },
   { key: "services", blocks: ["dinner", "laundry", "temperature"] },
