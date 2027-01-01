@@ -52,9 +52,9 @@ import { orderedMetrics } from "./management";
 
 describe("ordem dos números de cada bloco", () => {
   it("segue a leitura natural, não a ordem do jsonb (que ordena chaves por tamanho)", () => {
-    const jsonbOrder = { outs: 4, occupied: 0, admissions: 4, beds_total: 44, transfers_in: 0, transfers_out: 0, average_occupancy: 0.4, protected_by_absence: 0 };
+    const jsonbOrder = { outs: 4, occupied: 0, admissions: 4, beds_total: 44, bed_changes: 2, average_occupancy: 0.4, protected_by_absence: 0 };
     expect(orderedMetrics("occupancy", jsonbOrder).map(([k]) => k)).toEqual([
-      "beds_total", "occupied", "protected_by_absence", "average_occupancy", "admissions", "outs", "transfers_in", "transfers_out",
+      "beds_total", "occupied", "protected_by_absence", "average_occupancy", "admissions", "outs", "bed_changes",
     ]);
     expect(orderedMetrics("hours", { effective_minutes: 1, planned_minutes: 2 }).map(([k]) => k)).toEqual(["planned_minutes", "effective_minutes"]);
     expect(orderedMetrics("x", { b: 1, a: 2, nested: { y: 1 } }).map(([k]) => k)).toEqual(["b", "a"]);
@@ -106,7 +106,7 @@ describe("Revisão 25/11: relatório por categorias", () => {
     const { REPORT_CATEGORIES, blocksOf } = await import("./management");
     const all = REPORT_CATEGORIES.flatMap((c) => c.blocks);
     expect(new Set(all).size).toBe(all.length);
-    for (const b of ["occupancy", "maintenance", "no_shows", "warnings", "dinner", "laundry", "hours", "rounds_checks", "temperature", "movements", "late_entries", "coverage"]) expect(all).toContain(b);
+    for (const b of ["occupancy", "maintenance", "no_shows", "warnings", "dinner", "laundry", "hours", "rounds_checks", "temperature", "late_entries", "coverage"]) expect(all).toContain(b);
     const blocks = [{ key: "warnings", data: {} }, { key: "no_shows", data: {} }, { key: "hours", data: {} }];
     expect(blocksOf("presence", blocks).map((b) => b.key)).toEqual(["no_shows", "warnings"]);
   });
@@ -121,5 +121,26 @@ describe("shiftPeriod (revisão 14)", () => {
     expect(shiftPeriod("month", "2027-01-31", 1)).toBe("2027-02-01");
     expect(shiftPeriod("month", "2026-01-15", -1)).toBe("2025-12-01");
     expect(shiftPeriod("month", "2026-12-20", 1)).toBe("2027-01-01");
+  });
+});
+
+import { comparisonRange, previousRange } from "./management";
+
+describe("período anterior", () => {
+  it("mês, semana, quinzena, dia e intervalo", () => {
+    expect(previousRange("month", { from: "2026-12-01", to: "2027-01-01" })).toEqual({ from: "2026-11-01", to: "2026-12-01" });
+    expect(previousRange("month", { from: "2027-01-01", to: "2027-02-01" })).toEqual({ from: "2026-12-01", to: "2027-01-01" });
+    expect(previousRange("week", { from: "2026-12-28", to: "2027-01-04" })).toEqual({ from: "2026-12-21", to: "2026-12-28" });
+    expect(previousRange("fortnight", { from: "2026-12-21", to: "2027-01-04" })).toEqual({ from: "2026-12-07", to: "2026-12-21" });
+    expect(previousRange("day", { from: "2027-01-01", to: "2027-01-02" })).toEqual({ from: "2026-12-31", to: "2027-01-01" });
+    expect(previousRange("custom", { from: "2026-12-10", to: "2026-12-15" })).toEqual({ from: "2026-12-05", to: "2026-12-10" });
+  });
+  it("período em andamento compara com os mesmos dias do anterior; período futuro não compara", () => {
+    expect(comparisonRange("month", { from: "2027-01-01", to: "2027-02-01" }, "2027-01-03")).toEqual({ from: "2026-12-01", to: "2026-12-04" });
+    expect(comparisonRange("month", { from: "2026-12-01", to: "2027-01-01" }, "2026-12-31")).toEqual({ from: "2026-11-01", to: "2026-12-01" });
+    expect(comparisonRange("month", { from: "2026-12-01", to: "2027-01-01" }, "2027-01-03")).toEqual({ from: "2026-11-01", to: "2026-12-01" });
+    // 30 dias de março não cabem em fevereiro: fica o fevereiro inteiro
+    expect(comparisonRange("month", { from: "2027-03-01", to: "2027-04-01" }, "2027-03-30")).toEqual({ from: "2027-02-01", to: "2027-03-01" });
+    expect(comparisonRange("month", { from: "2027-02-01", to: "2027-03-01" }, "2027-01-03")).toBeNull();
   });
 });

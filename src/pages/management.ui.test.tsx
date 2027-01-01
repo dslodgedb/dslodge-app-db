@@ -355,17 +355,20 @@ describe("Reports (Beta: período e casa)", () => {
     rpcResult.report_period = report;
     rpcResult.report_details_period = [{ ref_id: "x", label: "Ana X — bed 4/1", at: "2026-11-03T15:00:00Z", extra: null, lodge_id: "a" }];
     wrap(<Reports />);
-    const headings = (await screen.findAllByRole("heading", { level: 2 })).map((h) => h.textContent);
-    expect(headings).toEqual(["Bed occupancy"]);
-    fireEvent.click(screen.getByRole("tab", { name: "Services" }));
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Laundry"]);
-    fireEvent.click(screen.getByRole("tab", { name: "Hours & Roster" }));
-    expect(screen.getByText("24 h 00")).toBeTruthy();
+    const headings = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    await screen.findByText("Average occupied");
+    expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: "Occupancy" }));
-    fireEvent.click(screen.getByRole("button", { name: "3" }));
+    expect(headings()).toEqual(["Occupied beds per day", "Bed occupancy"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Services" }));
+    expect(headings()).toEqual(["Laundry"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Hours & Roster" }));
+    expect(screen.getAllByText("24 h 00").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: "Occupancy" }));
+    fireEvent.click(screen.getByRole("button", { name: /^admissions: 3$/i }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("report_details_period", expect.objectContaining({ p_metric: "occupancy.admissions" })));
     expect(await screen.findByText("Ana X — bed 4/1")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "44" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /44/ })).toBeNull();
   });
 
   it("Revisão 25/11: categoria Compras mostra pedidos, gasto e gasto por categoria", async () => {
@@ -379,10 +382,70 @@ describe("Reports (Beta: período e casa)", () => {
     expect(rpc).toHaveBeenCalledWith("report_purchases", expect.objectContaining({ p_from: expect.any(String) }));
   });
 
+  it("Overview: os seis números abrem os registros; Warnings junta os dois tipos", async () => {
+    rpcResult.report_period = { ...report, warnings: { warning: 2, final_warning: 1 } };
+    rpcResult.report_details_period = [{ ref_id: "x", label: "Ana X", at: "2026-11-03T15:00:00Z", extra: null, lodge_id: "a" }];
+    wrap(<Reports />);
+    fireEvent.click(await screen.findByRole("button", { name: "Warnings: 3" }));
+    await waitFor(() => expect(rpc.mock.calls.filter((c) => c[0] === "report_details_period").map((c) => (c[1] as { p_metric: string }).p_metric)).toEqual(["warnings.warning", "warnings.final_warning"]));
+    expect((await screen.findAllByText("Ana X")).length).toBe(2);
+  });
+
+  it("pede a série do período e o resumo dos mesmos dias do período anterior", async () => {
+    rpcResult.report_period = report;
+    wrap(<Reports />);
+    await screen.findByText("Average occupied");
+    // 25/11: mês em andamento, compara com 01/10 a 25/10
+    expect(rpc).toHaveBeenCalledWith("report_series", { p_lodges: ["a", "c"], p_from: "2026-11-01", p_to: "2026-12-01" });
+    expect(rpc).toHaveBeenCalledWith("report_period", { p_lodges: ["a", "c"], p_from: "2026-10-01", p_to: "2026-10-26" });
+    expect(screen.getAllByText("Same as previous").length).toBeGreaterThan(0);
+    expect(screen.getByText("Previous: 01/10/2026 to 25/10/2026.")).toBeTruthy();
+    expect(screen.getAllByText("No records in this period").length).toBe(2);
+  });
+
+  it("Export PDF junta todas as abas num arquivo com o nome do período; se falhar, avisa", async () => {
+    rpcResult.report_period = report;
+    rpcResult.report_purchases = { orders: 2, placed: 1, items: 40, total: 123.45, lines_without_price: 0, by_category: [], top_items: [] };
+    const saved: { name: string; blob: Blob }[] = [];
+    let last: Blob;
+    URL.createObjectURL = (b) => { last = b as Blob; return "blob:x"; };
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push({ name: this.download, blob: last }); });
+    wrap(<Reports />);
+    await screen.findByText("Average occupied");
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0].name).toBe("report-both-houses-2026-11-01-to-2026-11-30.pdf");
+    expect(saved[0].blob.type).toBe("application/pdf");
+    expect(rpc).toHaveBeenCalledWith("report_purchases", expect.anything());
+    URL.createObjectURL = () => { throw new Error("x"); };
+    fireEvent.click(await screen.findByRole("button", { name: "Export PDF" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("The PDF could not be created");
+    click.mockRestore();
+  });
+
+  it("Export PDF pede as compras do período da tela, mesmo depois de trocar o período noutra aba", async () => {
+    rpcResult.report_period = report;
+    rpcResult.report_purchases = { orders: 2, placed: 1, items: 40, total: 1, lines_without_price: 0, by_category: [], top_items: [] };
+    URL.createObjectURL = () => "blob:x";
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    wrap(<Reports />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Purchases" }));
+    await screen.findByText("Spent by category");
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Day" }));
+    await screen.findByText("Average occupied");
+    fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(rpc.mock.calls.filter((c) => c[0] === "report_purchases").at(-1)![1]).toEqual({ p_from: "2026-11-25", p_to: "2026-11-26" });
+    click.mockRestore();
+  });
+
   it("semana e casa: pede o período certo e só a casa escolhida; nas duas casas mostra o número de cada uma", async () => {
     rpcResult.report_period = report;
     wrap(<Reports />);
-    await screen.findAllByRole("heading", { level: 2 });
+    await screen.findByText("Average occupied");
     expect(screen.getAllByText(/Amiens 3 · Connolly 3/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("tab", { name: "Week" }));
     await waitFor(() => {
