@@ -947,3 +947,8 @@ label.form > small { color:var(--ink-3);font-size:.8125rem;font-weight:400 }
 .recent-purchases li { display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;border-top:1px solid var(--line) }
 .recent-purchases li:first-child { border-top:0 }
 @media (min-width:1100px) { .kpi { padding-inline:16px } .kpi dt { font-size:.8125rem;white-space:nowrap } }
+
+/* ---- navegação e toque ---- */
+.sidebar { scrollbar-width:none }
+.sidebar::-webkit-scrollbar { display:none }
+@media (pointer:coarse) { :root[data-theme] #root :is(button:not([class]),button.primary,button.ghost,button.danger-outline,a.button-link):not(.small):not(.icon-btn) { min-height:44px } }

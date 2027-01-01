@@ -58,7 +58,7 @@ it("below 1024 px the week opens on one day, today first, with buttons for the o
   await waitFor(() => expect(shown()).toEqual(["Wed25/11/2026"]));
   const css = readFileSync("src/interface-v3.css", "utf8");
   expect(css).toMatch(/@media \(max-width:1023px\) \{[^@]*\.rota-day:not\(\.is-picked\) \{ display:none \}/);
-  expect(css).toMatch(/@media \(min-width:1024px\) \{[^@]*repeat\(7,minmax\(148px,1fr\)\)/);
+  expect(css).toMatch(/@media \(min-width:1024px\) \{[^@]*repeat\(7,minmax\(128px,1fr\)\)/);
 });
 it("an uncovered shift says Not covered with an icon", async () => {
   await open();

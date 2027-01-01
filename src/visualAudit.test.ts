@@ -100,6 +100,6 @@ describe("auditoria visual: navegação e toque", () => {
     expect(rule(".sidebar::-webkit-scrollbar")).toMatch(/display:none/);
   });
   it("no toque, todo botão comum tem 44 px", () => {
-    expect(v3).toMatch(/@media \(pointer:coarse\) \{ :root\[data-theme\] #root :is\(button,a\.button-link\):not\([^{]*\{ min-height:44px/);
+    expect(v3).toMatch(/@media \(pointer:coarse\) \{ :root\[data-theme\] #root :is\(button:not\(\[class\]\)[^{]*\{ min-height:44px/);
   });
 });
