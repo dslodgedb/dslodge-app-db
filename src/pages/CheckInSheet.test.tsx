@@ -83,11 +83,11 @@ describe("folha de Check-In", () => {
     expect(pairs()).toEqual([["Facility Name", "Amiens St 47/48 Hostel"], ["Facility Address", "Amiens St 47/48, D01 FN24, Dublin 1"], ["Unit Number", "1A"],
       ["Signed", ""], ["Date", ""], ["Print Name", "Rowan Ellis"], ["Signed on behalf of Service", ""], ["Date", ""], ["Print Name", ""]]);
   });
-  it("segunda folha da Connolly: nome da casa, e endereço em branco enquanto não o temos", async () => {
+  it("segunda folha da Connolly: nome e endereço da casa", async () => {
     set([stay({ lodge_id: "c", lodge_code: "CONNOLLY", bed_label: "9A" })]);
     show();
     await screen.findByText("Emergency Accommodation Guidelines for Service Users");
-    expect(pairs().slice(0, 3)).toEqual([["Facility Name", "Connolly Lodge"], ["Facility Address", ""], ["Unit Number", "9A"]]);
+    expect(pairs().slice(0, 3)).toEqual([["Facility Name", "Connolly Lodge"], ["Facility Address", "1-3 Buckingham Street Lower, Dublin, D01 AX06"], ["Unit Number", "9A"]]);
   });
   it("imprime uma vez só, depois do logo e do timbre (ou se falharem)", async () => {
     show();

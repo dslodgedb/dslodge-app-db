@@ -1,7 +1,7 @@
-/** Dados da casa como aparecem no recibo da DRHE. Endereço vazio sai como linha em branco. */
+/** Dados da casa como aparecem no recibo da DRHE. */
 const FACILITY = {
   AMIENS: { name: "Amiens St 47/48 Hostel", address: "Amiens St 47/48, D01 FN24, Dublin 1" },
-  CONNOLLY: { name: "Connolly Lodge", address: "" },
+  CONNOLLY: { name: "Connolly Lodge", address: "1-3 Buckingham Street Lower, Dublin, D01 AX06" },
 } as const;
 
 /** Recibo das Guidelines da DRHE: segunda folha do Check-In, no timbre da DRHE e com o texto do documento deles. */
