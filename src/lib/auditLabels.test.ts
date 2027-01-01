@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODULES, fieldLabel, formatAuditValue, moduleTables, tableLabel } from "./auditLabels";
+import { MODULES, fieldLabel, formatAuditValue, rawAuditValue, moduleTables, tableLabel } from "./auditLabels";
 import { toCsv } from "./csv";
 
 describe("nomes amigáveis do Audit", () => {
@@ -42,7 +42,7 @@ describe("valores do Audit", () => {
     expect(formatAuditValue(false, ctx)).toBe("No");
     expect(formatAuditValue(null, ctx)).toBe("—");
     expect(formatAuditValue(42, ctx)).toBe("42");
-    expect(formatAuditValue({ a: 1 }, ctx)).toBe('{"a":1}');
+    expect(formatAuditValue({ a: 1 }, ctx)).toBe("A: 1");
   });
   it("texto longo é cortado com reticências", () => {
     expect(formatAuditValue("x".repeat(200), ctx).length).toBeLessThanOrEqual(81);
@@ -59,5 +59,26 @@ describe("CSV", () => {
   it("usa CRLF entre linhas e começa com BOM para o Excel abrir em UTF-8 quando pedido", () => {
     expect(toCsv([["a"], ["b"]])).toBe("a\r\nb");
     expect(toCsv([["é"]], { bom: true }).charCodeAt(0)).toBe(0xfeff);
+  });
+
+  it("lista e conjunto de valores saem por extenso, nunca como código bruto", () => {
+    const a = "11111111-1111-4111-8111-111111111111", b = "22222222-2222-4222-8222-222222222222";
+    const known = { names: new Map([[a, "Ana"]]), format: (s: string) => s };
+    expect(formatAuditValue([a, b], known)).toBe("2 records");
+    expect(formatAuditValue([a], known)).toBe("Ana");
+    expect(formatAuditValue([b], known)).toBe("1 record");
+    expect(formatAuditValue(["12:00", "18:00"], known)).toBe("12:00, 18:00");
+    expect(formatAuditValue([], known)).toBe("—");
+    expect(formatAuditValue({ no_show_pending: false, max: 5 }, known)).toBe("No show pending: No · Max: 5");
+    expect(formatAuditValue({ types: { fridge: true } }, known)).toBe("Types: Fridge: Yes");
+  });
+  it("o resumo da linha corta o texto longo; o detalhe mostra inteiro", () => {
+    const ctx = { names: new Map<string, string>(), format: (s: string) => s };
+    const long = Array.from({ length: 40 }, (_, i) => `item${i}`);
+    expect(formatAuditValue(long, ctx, 80)).toHaveLength(81);
+    expect(formatAuditValue(long, ctx)).toContain("item39");
+  });
+  it("a exportação guarda o valor completo", () => {
+    expect(rawAuditValue(["22222222-2222-4222-8222-222222222222"], { names: new Map(), format: (s) => s })).toBe('["22222222-2222-4222-8222-222222222222"]');
   });
 });

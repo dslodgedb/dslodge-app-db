@@ -1,0 +1,35 @@
+// Auditoria visual (ponto 14 dos ajustes de 31/12): cada defeito visto na varredura vira uma regra que não pode sumir.
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const css = readdirSync("src").filter((f) => f.endsWith(".css")).map((f) => readFileSync(`src/${f}`, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+const v3 = readFileSync("src/interface-v3.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+/** Corpo de todas as regras da última camada com exatamente este seletor. */
+const rule = (sel: string) => [...v3.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === sel).map((m) => m[2]).join(";");
+
+describe("auditoria visual: tabelas", () => {
+  it("a coluna da caixa do No Shows tem só a largura da caixa", () => {
+    expect(rule(".check-cell")).toMatch(/width:44px/);
+  });
+  it("o destaque da linha só existe com mouse: no toque ele ficava preso em retalhos", () => {
+    expect(css).toMatch(/@media \(hover:hover\) \{ \.table tbody tr:hover td \{/);
+    expect(css.match(/\.table tbody tr:hover td/g)).toHaveLength(1);
+  });
+  it("valores do Audit quebram a linha em vez de alargar a página", () => {
+    expect(rule(".audit-table .diff li")).toMatch(/overflow-wrap:anywhere/);
+  });
+  it("o código de lote não é partido ao meio", () => {
+    expect(rule(".deliveries-table td:nth-child(3)")).toMatch(/white-space:nowrap/);
+  });
+  it("as ações do turno a confirmar formam um bloco, não uma escada", () => {
+    expect(rule(".review-table .actions")).toMatch(/display:grid/);
+  });
+  it("no celular o valor fica na coluna do valor, mesmo quando quebra", () => {
+    expect(rule(".table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label]")).toMatch(/display:grid;grid-template-columns:116px minmax\(0,1fr\)/);
+    expect(rule(".table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] > *")).toMatch(/grid-column:2/);
+  });
+  it("perfil em People e leitura da geladeira cabem numa linha", () => {
+    expect(rule(".people-table td:nth-child(2)")).toMatch(/white-space:nowrap/);
+    expect(rule(".fridge-table td:first-child")).toMatch(/white-space:nowrap/);
+  });
+});

@@ -62,4 +62,14 @@ describe("Usuários", () => {
     expect(screen.getByText(/Office ×5 · Float ×3/)).toBeTruthy();
     expect(screen.getByText("10 h 00 / 12 h 00")).toBeTruthy();
   });
+
+  it("aba sem ninguém diz que está vazia, em vez de ficar em branco", async () => {
+    const all = staff.splice(1, 1);
+    render(<I18nProvider><MemoryRouter><Users /></MemoryRouter></I18nProvider>);
+    await waitFor(() => expect(screen.getByText("Paddy Active")).toBeTruthy());
+    fireEvent.click(screen.getByRole("tab", { name: "Deactivated" }));
+    expect(screen.getByText("No one here.")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    staff.push(...all);
+  });
 });

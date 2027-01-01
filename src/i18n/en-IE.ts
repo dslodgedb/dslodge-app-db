@@ -706,6 +706,7 @@ const enIE = {
     emptyReopens: "Clear the return time if the person has not returned yet.",
   },
   noShows: {
+    select: "Select",
     title: "No Shows",
     pendingSheets: "Check-Ins still to enter",
     opensAt: "Final list opens at 06:30",
@@ -1673,6 +1674,7 @@ const enIE = {
     notOnMap: "This room or bed is not on the map any more.",
   },
   users: {
+    empty: "No one here.",
     tabTeam: "Team",
     tabAccounts: "Sign-in accounts",
     residentsLink: "Residents",

@@ -43,6 +43,8 @@ export function serializeFilters(values: FilterValues, defs: FilterDef[], base: 
 export type ActiveFilter = { key: string; label: string; remove: FilterValues };
 
 /** Chips dos filtros ativos (a busca de texto fica fora: já aparece na caixa). `remove` = novo valor da chave. */
+/** Código de registro (uuid) abreviado: inteiro, ele ocupa a linha toda do celular. */
+const short = (v: string) => (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}$/i.test(v) ? `${v.slice(0, 8)}…` : v);
 export function activeFilters(defs: FilterDef[], values: FilterValues): ActiveFilter[] {
   const chips: ActiveFilter[] = [];
   for (const d of defs) {
@@ -53,7 +55,7 @@ export function activeFilters(defs: FilterDef[], values: FilterValues): ActiveFi
         chips.push({ key: d.key, label: `${d.label}: ${d.options?.find((o) => o.value === item)?.label ?? item}`, remove: { [d.key]: csv(v).filter((x) => x !== item).join(",") } });
       }
     } else {
-      chips.push({ key: d.key, label: `${d.label}: ${d.options?.find((o) => o.value === v)?.label ?? v}`, remove: { [d.key]: "" } });
+      chips.push({ key: d.key, label: `${d.label}: ${d.options?.find((o) => o.value === v)?.label ?? short(v)}`, remove: { [d.key]: "" } });
     }
   }
   return chips;

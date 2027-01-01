@@ -78,6 +78,7 @@ export function Users() {
     await load();
   }
 
+  const shown = list.filter((s) => s.active === showActive && (group === "accounts" ? !!s.user_id : s.role !== "station"));
   const lodgeName = (id: string | null) => lodges.find((l) => l.id === id)?.short_name ?? "";
 
   return (
@@ -113,7 +114,9 @@ export function Users() {
         </Notice>
       )}
 
-      {failed ? <LoadFailed onRetry={() => load()} /> : <div className="table-scroll"><table className="table table-stack people-table">
+      {failed ? <LoadFailed onRetry={() => load()} /> : list.length > 0 && shown.length === 0 ? (
+        <div className="card empty-state"><p className="muted">{t("users.empty")}</p></div>
+      ) : <div className="table-scroll"><table className="table table-stack people-table">
         <thead>
           <tr>
             <th>{t("users.name")}</th>
@@ -125,7 +128,7 @@ export function Users() {
           </tr>
         </thead>
         <tbody>
-          {list.filter((s) => s.active === showActive && (group === "accounts" ? !!s.user_id : s.role !== "station")).map((s) => (
+          {shown.map((s) => (
             <tr key={s.id} className={s.active ? "" : "row-inactive"}>
               <td data-label={t("users.name")}>
                 {s.role === "station" ? <strong>{s.full_name}</strong> : <button type="button" className="link-button person-link" onClick={() => setPerson(s)}>{s.full_name}</button>}

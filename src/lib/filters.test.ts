@@ -40,4 +40,8 @@ describe("filtros na URL", () => {
     expect(matchesText(["abc"], "abc xyz")).toBe(false);
     expect(matchesText(["abc"], "")).toBe(true);
   });
+  it("código longo de registro aparece abreviado no chip", () => {
+    const defs: FilterDef[] = [{ key: "record", label: "Record", type: "text" }];
+    expect(activeFilters(defs, { record: "74b2a429-678e-47fb-a97e-bd43afaaabc7" })[0].label).toBe("Record: 74b2a429…");
+  });
 });

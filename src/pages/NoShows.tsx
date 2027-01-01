@@ -160,10 +160,10 @@ export function NoShows() {
           {review.candidates.length === 0 ? (
             <p className="muted">{t("noShows.noCandidates")}</p>
           ) : (
-            <table className="table">
+            <table className="table check-table">
               <thead>
                 <tr>
-                  <th />
+                  <th className="check-cell"><span className="sr-only">{t("noShows.select")}</span></th>
                   <th>{t("sheet.room")}</th>
                   <th>{t("sheet.bed")}</th>
                   <th>{t("sheet.resident")}</th>
@@ -173,7 +173,7 @@ export function NoShows() {
               <tbody>
                 {review.candidates.map((c) => (
                   <tr key={c.stay_id}>
-                    <td>
+                    <td className="check-cell">
                       <input type="checkbox" aria-label={residentName(c)} checked={selected.has(c.stay_id)} onChange={() => toggle(c.stay_id)} />
                     </td>
                     <td className="room-cell">{roomLabel(t, c.room_kind, c.room_code)}</td>

@@ -140,7 +140,7 @@ export function Warnings() {
       ) : (
         <div className="table-scroll"><table className="table row-actions-table warnings-table">
           <thead>
-            <tr><th>{t("sheet.resident")}</th><th>{t("warnings.type")}</th><th>{t("warnings.note")}</th><th>{t("warnings.code")}</th><th>{t("warnings.recordedAt")}</th><th><span className="sr-only">{t("app.actions")}</span></th></tr>
+            <tr><th>{t("sheet.resident")}</th><th>{t("warnings.type")}</th><th>{t("warnings.note")}</th><th>{t("warnings.code")}</th><th>{t("warnings.recordedAt")}</th>{isManagement && <th><span className="sr-only">{t("app.actions")}</span></th>}</tr>
           </thead>
           <tbody>
             {shown.map((w) => (
@@ -166,9 +166,9 @@ export function Warnings() {
                   )}
                 </td>
                 <td data-label={t("warnings.recordedAt")}>{formatDateTime(w.issued_at, locale)}<div className="muted small-text">{nameOf(w.issued_by)}</div></td>
-                <td className="row-actions">
-                  {isManagement && <RowMenu label={t("residents.moreFor", { name: person(w) })} items={menu(w)} />}
-                </td>
+                {isManagement && (
+                  <td className="row-actions"><RowMenu label={t("residents.moreFor", { name: person(w) })} items={menu(w)} /></td>
+                )}
               </tr>
             ))}
           </tbody>

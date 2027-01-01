@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { errorKey } from "@/lib/errors";
 import { useLatestRequest } from "@/lib/useLatestRequest";
 import { diffRecord } from "@/lib/audit";
-import { MODULES, fieldLabel, formatAuditValue, moduleTables, tableLabel } from "@/lib/auditLabels";
+import { MODULES, fieldLabel, formatAuditValue, moduleTables, rawAuditValue, tableLabel } from "@/lib/auditLabels";
 import { csv, type FilterDef, type FilterValues } from "@/lib/filters";
 import { toCsv } from "@/lib/csv";
 import { useUrlFilters } from "@/lib/useUrlFilters";
@@ -143,8 +143,8 @@ export function Audit() {
   const line = (c: { field: string; before: unknown; after: unknown }, r: AuditRow) => (
     <li key={c.field}>
       <span className="diff-field">{fieldLabel(c.field)}</span>{" "}
-      {r.action !== "INSERT" && <><del>{formatAuditValue(c.before, ctx)}</del> → </>}
-      <ins>{formatAuditValue(c.after, ctx)}</ins>
+      {r.action !== "INSERT" && <><del>{formatAuditValue(c.before, ctx, 80)}</del> → </>}
+      <ins>{formatAuditValue(c.after, ctx, 80)}</ins>
     </li>
   );
 
@@ -155,7 +155,7 @@ export function Audit() {
       const base = [formatDateTime(r.occurred_at, locale), who(r.actor_name), t(ACTION_LABEL[r.action]), tableLabel(r.table_name), r.record_id ?? ""];
       const ch = changesOf(r);
       if (ch.length === 0) body.push([...base, "", "", ""]);
-      for (const c of ch) body.push([...base, fieldLabel(c.field), formatAuditValue(c.before, ctx), formatAuditValue(c.after, ctx)]);
+      for (const c of ch) body.push([...base, fieldLabel(c.field), rawAuditValue(c.before, ctx), rawAuditValue(c.after, ctx)]);
     }
     const blob = new Blob([toCsv([head, ...body], { bom: true })], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);

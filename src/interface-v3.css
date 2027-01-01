@@ -613,8 +613,8 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 @media (max-width:719px) {
   :root[data-theme] .table:not(.linen-table):not(.audit-diff) > tbody > tr > td { border:0;background:none;height:auto;line-height:1.25rem }
   :root[data-theme] .table:not(.linen-table) > tbody > tr > td:empty { display:none }
-  .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] { display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:2px 0 }
-  .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label]::before { content:attr(data-label);flex:0 0 116px;font-size:.8125rem;line-height:1.125rem;font-weight:500;color:var(--ink-2) }
+  .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] { display:grid;grid-template-columns:116px minmax(0,1fr);justify-items:start;align-items:center;gap:0 8px;padding:2px 0 }
+  .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label]::before { content:attr(data-label);grid-area:1/1/span 5;align-self:start;font-size:.8125rem;line-height:1.125rem;font-weight:500;color:var(--ink-2) }
 }
 .status-strip { display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:48px;margin:0 0 16px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-size:.875rem;line-height:1.25rem }
 .status-strip a.tag { display:inline-flex;align-items:center;min-height:32px;padding-inline:12px;font-variant-numeric:tabular-nums }
@@ -876,3 +876,35 @@ td.row-actions > * { vertical-align:middle }
 .seen-review-absent ul { display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none;font-size:.875rem;color:var(--ink-2) }
 /* Lista longa: a ação fica sempre à vista no pé da janela. */
 .dialog:has(.seen-review-list) .dialog-footer { position:sticky;bottom:0;z-index:1;background:var(--surface);border-top:1px solid var(--line) }
+
+/* ==== Auditoria visual (janeiro de 2027) ==== */
+/* ---- tabelas ---- */
+.check-cell { width:44px;padding-inline-end:0 }
+.audit-table .diff li { min-width:0;overflow-wrap:anywhere }
+@media (min-width:720px) {
+  .deliveries-table td:nth-child(3) { white-space:nowrap }
+  .deliveries-table th:nth-child(5) { width:56px }
+  .deliveries-table th:last-child { width:96px }
+  .people-table td.actions { text-align:right }
+  .people-table td:nth-child(2) { white-space:nowrap }
+  .people-table th:last-child { text-align:right }
+  .fridge-table td:first-child { white-space:nowrap }
+  .hours-table:not(.review-table) td .actions { flex-wrap:nowrap }
+  .review-table .actions { display:grid;grid-template-columns:auto auto;gap:8px;justify-content:end }
+  .review-table .actions > button:first-child:not(:only-child) { grid-column:1/-1 }
+}
+@media (max-width:719px) { .table:not(.hours-table):not(.linen-table) > tbody > tr > td[data-label] > * { grid-column:2 } }
+.review-table td > strong { display:block }
+.review-table td > .tag { margin:4px 0 0 }
+@media (max-width:719px) {
+  .audit-table tr:not(.audit-detail) { grid-template-columns:minmax(0,1fr) }
+  /* Cartão: as ações ficam no alto, à direita, como na lista de residentes. */
+  .row-actions-table > tbody > tr:has(> .row-actions) { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px }
+  .row-actions-table > tbody > tr:has(> .row-actions) > td { grid-column:1/-1 }
+  .row-actions-table > tbody > tr > td.cell-main { grid-area:1/1 }
+  .row-actions-table > tbody > tr > td.row-actions { grid-area:1/2 }
+  /* No Shows: caixa à esquerda, quarto, cama e nome à direita. */
+  .check-table > tbody > tr { display:grid;grid-template-columns:44px minmax(0,1fr) }
+  .check-table > tbody > tr > td { grid-column:2 }
+  .check-table > tbody > tr > td.check-cell { grid-area:1/1/span 4 }
+}

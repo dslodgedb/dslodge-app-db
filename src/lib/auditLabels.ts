@@ -35,11 +35,27 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 export type ValueCtx = { names: Map<string, string>; format: (iso: string) => string };
 
 /** Valor legível: pessoa/casa pelo nome, data no formato local, Yes/No, vazio como —, texto longo cortado. */
-export function formatAuditValue(value: unknown, ctx: ValueCtx): string {
+/** `max` corta o resumo da linha; sem ele, o valor sai inteiro. */
+export function formatAuditValue(value: unknown, ctx: ValueCtx, max?: number): string {
+  const text = readable(value, ctx);
+  return max && text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** Valor para a exportação: listas e conjuntos ficam completos, com os códigos. */
+export const rawAuditValue = (value: unknown, ctx: ValueCtx): string =>
+  value !== null && typeof value === "object" ? JSON.stringify(value) : readable(value, ctx);
+
+function readable(value: unknown, ctx: ValueCtx): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
-  if (typeof value === "object") return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "—";
+    // Código sem nome conhecido não ajuda quem lê: fica a quantidade.
+    if (value.some((v) => typeof v === "string" && UUID.test(v) && !ctx.names.has(v))) return `${value.length} ${value.length === 1 ? "record" : "records"}`;
+    return value.map((v) => readable(v, ctx)).join(", ");
+  }
+  if (typeof value === "object") return Object.entries(value).map(([k, v]) => `${fieldLabel(k)}: ${readable(v, ctx)}`).join(" · ") || "—";
   const s = String(value);
   if (UUID.test(s)) return ctx.names.get(s) ?? `${s.slice(0, 8)}…`;
   if (ISO.test(s)) return ctx.format(s);
