@@ -24,7 +24,7 @@ describe("folha de Check-In", () => {
     show();
     await screen.findByText("New Resident Check-In Sheet");
     expect(rpc).toHaveBeenCalledWith("open_resident_profile", { p_resident: "r1" });
-    expect(screen.getByText("47/48 Amiens St")).toBeTruthy();
+    expect(screen.queryByText("47/48 Amiens St")).toBeNull(); // o logo já diz a casa
     expect(["Resident", "Date of Birth", "PASS ID", "Room Number", "Date", "Contact Number"].map(value)).toEqual(["Rowan Ellis", "08/05/1986", "900123", "1A", "02/01/2027", ""]);
     expect(screen.getByRole("img").getAttribute("src")).toBe("/check-in/amiens.jpg");
     expect(document.querySelector(".print-page style")!.textContent).toContain("A4 portrait");

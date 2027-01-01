@@ -10,9 +10,9 @@ import { supabase } from "@/lib/supabase";
 import { civilDay, formatCivilDate } from "@/lib/time";
 import { residentName } from "@/lib/types";
 
-/** O modelo é o mesmo nas duas casas: muda o nome e o logo. Sem logo, o nome aparece em texto. */
+/** O modelo é o mesmo nas duas casas. O logo identifica a casa; o nome em texto só aparece enquanto ela não tem logo. */
 const HOUSE = {
-  AMIENS: { logo: "/check-in/amiens.jpg", name: "47/48 Amiens St", rules: "47/48 Amiens House Rules and Accommodation Standards Policy" },
+  AMIENS: { logo: "/check-in/amiens.jpg", name: null, rules: "47/48 Amiens House Rules and Accommodation Standards Policy" },
   CONNOLLY: { logo: null, name: "Connolly Lodge", rules: "Connolly Lodge House Rules and Accommodation Standards Policy" },
 } as const;
 /** Frases copiadas do formulário em papel: são do documento, não da interface. */
@@ -70,7 +70,7 @@ export function CheckInSheet() {
         <header>
           {house.logo && <img src={house.logo} alt="" role="img" onLoad={() => setLogoDone(true)} onError={() => setLogoDone(true)} />}
           <h1>{t("checkin.title")}</h1>
-          <p className="checkin-house">{house.name}</p>
+          {!house.logo && <p className="checkin-house">{house.name}</p>}
         </header>
         <Lines className="checkin-fields" rows={[
           [t("checkin.resident"), residentName(resident)],

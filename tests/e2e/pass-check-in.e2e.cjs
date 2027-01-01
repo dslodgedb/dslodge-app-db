@@ -143,7 +143,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.goto(`${base}/residents/ra`);
   await page.getByRole("link", { name: "Print check-in sheet" }).waitFor({ timeout: 8000 }).then(() => check("perfil mostra a folha", true), () => check("perfil mostra a folha", false));
   await shot("5-profile");
-  for (const [id, house, name] of [["ra", "47/48 Amiens St", "amiens"], ["rc", "Connolly Lodge", "connolly"]]) {
+  for (const [id, house, name] of [["ra", "47/48 Amiens House Rules and Accommodation Standards Policy", "amiens"], ["rc", "Connolly Lodge", "connolly"]]) {
     await page.goto(`${base}/residents/${id}/check-in-sheet`);
     await page.getByText(house, { exact: true }).waitFor({ timeout: 8000 }).catch(() => undefined);
     await page.waitForTimeout(900);
