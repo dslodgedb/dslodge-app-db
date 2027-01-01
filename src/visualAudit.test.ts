@@ -109,3 +109,20 @@ describe("auditoria visual: caixa larga no celular", () => {
     expect(v3).toMatch(/@media \(max-width:719px\) \{ :root\[data-theme\] \.dialog-wide \{ inset:auto 0 0;margin:0/);
   });
 });
+
+describe("auditoria visual: contadores", () => {
+  it("o número fica no centro da bolha: altura de linha igual à altura da bolha", () => {
+    expect(v3).toContain(":is(.bell-dot,.nav-badge) { line-height:18px }");
+    expect(v3).toContain(".bottom-icon .nav-badge { line-height:16px }");
+  });
+});
+
+describe("auditoria visual: aviso de Blacklist", () => {
+  it("o botão Open report fica em uma linha e desce inteiro quando não cabe ao lado do nome", () => {
+    expect(v3).toContain(".due-list li:has(.button-link) { flex-wrap:wrap;align-items:center }");
+    expect(v3).toContain(".due-list .button-link { flex:none;white-space:nowrap }");
+  });
+  it("o botão de fechar não encolhe ao lado de um título longo", () => {
+    expect(v3).toContain(".dialog-header .icon-button { flex:none }");
+  });
+});

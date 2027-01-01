@@ -956,3 +956,9 @@ label.form > small { color:var(--ink-3);font-size:.8125rem;font-weight:400 }
 @media (min-width:1024px) { :root[data-theme] .rota-week .rota-shift .rota-who { overflow:visible;text-overflow:clip;white-space:normal;line-height:1.25 } }
 @media (min-width:1024px) { .rota-day-head .muted { flex:1 0 100% } }
 @media (max-width:719px) { :root[data-theme] .dialog-wide { inset:auto 0 0;margin:0;max-height:calc(100dvh - 24px) } }
+/* Contadores: sem isto o número herda a linha de 20 px do texto e desce dentro da bolha. */
+:is(.bell-dot,.nav-badge) { line-height:18px }
+.bottom-icon .nav-badge { line-height:16px }
+.due-list li:has(.button-link) { flex-wrap:wrap;align-items:center }
+.due-list .button-link { flex:none;white-space:nowrap }
+.dialog-header .icon-button { flex:none }
