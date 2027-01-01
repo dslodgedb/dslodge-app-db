@@ -143,13 +143,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.goto(`${base}/residents/ra`);
   await page.getByRole("link", { name: "Print check-in sheet" }).waitFor({ timeout: 8000 }).then(() => check("perfil mostra a folha", true), () => check("perfil mostra a folha", false));
   await shot("5-profile");
-  for (const [id, house, name] of [["ra", "47/48 Amiens House Rules and Accommodation Standards Policy", "amiens"], ["rc", "Connolly Lodge", "connolly"]]) {
+  for (const [id, house, name] of [["ra", "47/48 Amiens House Rules and Accommodation Standards Policy", "amiens"], ["rc", "Connolly Lodge House Rules and Accommodation Standards Policy", "connolly"]]) {
     await page.goto(`${base}/residents/${id}/check-in-sheet`);
     await page.getByText(house, { exact: true }).waitFor({ timeout: 8000 }).catch(() => undefined);
     await page.waitForTimeout(900);
     check(`${name}: impressão pedida uma vez`, (await page.evaluate(() => window.prints)) === 1);
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-    check(`${name}: PDF com uma página`, (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length === 1);
+    check(`${name}: PDF com duas páginas`, (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) ?? []).length === 2);
     if (SHOTS) fs.writeFileSync(path.join(SHOTS, `sheet-${name}.pdf`), pdf);
   }
 

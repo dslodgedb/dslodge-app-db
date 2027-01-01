@@ -4,16 +4,17 @@ import { LoadFailed } from "@/components/LoadFailed";
 import { Notice } from "@/components/Notice";
 import { PrintPage } from "@/components/PrintPage";
 import type { Resident, Stay } from "@/components/profile/types";
+import { ReceiptSheet } from "@/components/residents/ReceiptSheet";
 import { useI18n } from "@/i18n";
 import { groupStays } from "@/lib/stayHistory";
 import { supabase } from "@/lib/supabase";
 import { civilDay, formatCivilDate } from "@/lib/time";
 import { residentName } from "@/lib/types";
 
-/** O modelo é o mesmo nas duas casas. O logo identifica a casa; o nome em texto só aparece enquanto ela não tem logo. */
-const HOUSE = {
-  AMIENS: { logo: "/check-in/amiens.jpg", name: null, rules: "47/48 Amiens House Rules and Accommodation Standards Policy" },
-  CONNOLLY: { logo: null, name: "Connolly Lodge", rules: "Connolly Lodge House Rules and Accommodation Standards Policy" },
+/** O modelo e o logo são os mesmos nas duas casas: só muda o nome na linha das regras. */
+const RULES = {
+  AMIENS: "47/48 Amiens House Rules and Accommodation Standards Policy",
+  CONNOLLY: "Connolly Lodge House Rules and Accommodation Standards Policy",
 } as const;
 /** Frases copiadas do formulário em papel: são do documento, não da interface. */
 const PAPER = {
@@ -36,13 +37,14 @@ const Lines = ({ rows, className }: { rows: [string, string][]; className: strin
   </dl>
 );
 
-/** Folha de Check-In com os dados do residente; documentos, P.E.E.P, itens, telefone e assinaturas são preenchidos à mão. */
+/** Duas folhas, grampeadas depois: o Check-In com os dados do residente e o recibo da DRHE. No Check-In, documentos, P.E.E.P, itens, telefone e assinaturas são preenchidos à mão. */
 export function CheckInSheet() {
   const { t, locale } = useI18n();
   const { id = "" } = useParams();
   const [profile, setProfile] = useState<{ resident: Resident; stays: Stay[] } | null>(null);
   const [failed, setFailed] = useState(false);
-  const [logoDone, setLogoDone] = useState(false); // carregou ou falhou: a folha vale também sem o logo
+  const [logoDone, setLogoDone] = useState(false); // carregou ou falhou: a folha vale também sem a imagem
+  const [letterheadDone, setLetterheadDone] = useState(false);
   const load = useCallback(async () => {
     setFailed(false);
     const { data, error } = await supabase.rpc("open_resident_profile", { p_resident: id });
@@ -52,8 +54,9 @@ export function CheckInSheet() {
   useEffect(() => void load(), [load]);
 
   const episode = profile ? groupStays(profile.stays).find((e) => e.current) : undefined;
-  const house = episode && HOUSE[episode.beds[0].lodge_code as keyof typeof HOUSE];
-  const ready = !!house && (!house.logo || logoDone);
+  const lodgeCode = episode?.beds[0].lodge_code as keyof typeof RULES | undefined;
+  const rules = lodgeCode && RULES[lodgeCode];
+  const ready = !!rules && logoDone && letterheadDone;
   useEffect(() => {
     if (!ready) return;
     const h = window.setTimeout(() => window.print?.(), 400);
@@ -62,15 +65,14 @@ export function CheckInSheet() {
 
   if (failed) return <LoadFailed onRetry={load} />;
   if (!profile) return null;
-  if (!episode || !house) return <Notice kind="warning">{t("checkin.noStay")}</Notice>;
+  if (!episode || !lodgeCode || !rules) return <Notice kind="warning">{t("checkin.noStay")}</Notice>;
   const { resident } = profile;
   return (
-    <PrintPage rowMm={8} fontPt={11}>
+    <PrintPage rowMm={8} fontPt={11} note={t("checkin.twoPages")}>
       <div className="checkin-sheet">
         <header>
-          {house.logo && <img src={house.logo} alt="" role="img" onLoad={() => setLogoDone(true)} onError={() => setLogoDone(true)} />}
+          <img src="/logo.png" alt="" role="img" onLoad={() => setLogoDone(true)} onError={() => setLogoDone(true)} />
           <h1>{t("checkin.title")}</h1>
-          {!house.logo && <p className="checkin-house">{house.name}</p>}
         </header>
         <Lines className="checkin-fields" rows={[
           [t("checkin.resident"), residentName(resident)],
@@ -81,7 +83,7 @@ export function CheckInSheet() {
           [t("checkin.contact"), ""],
         ]} />
         <p>{PAPER.accept}</p>
-        <Ticks labels={[...DOCUMENTS.map((k) => t(k)), house.rules]} />
+        <Ticks labels={[...DOCUMENTS.map((k) => t(k)), rules]} />
         <h2>{t("checkin.peep")}</h2>
         <p>{PAPER.peep}</p>
         <Ticks labels={PEEP.map((k) => t(k))} />
@@ -90,6 +92,7 @@ export function CheckInSheet() {
         <h2>{PAPER.sign}</h2>
         <Lines className="checkin-sign" rows={[[t("checkin.resident"), ""], [t("checkin.staff"), ""]]} />
       </div>
+      <ReceiptSheet lodgeCode={lodgeCode} unit={episode.beds[0].bed_label} resident={residentName(resident)} onLetterhead={() => setLetterheadDone(true)} />
     </PrintPage>
   );
 }

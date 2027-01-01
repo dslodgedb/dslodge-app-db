@@ -605,6 +605,7 @@ const enIE = {
   checkin: {
     print: "Print check-in sheet",
     title: "New Resident Check-In Sheet",
+    twoPages: "Prints on two A4 pages, portrait. Staple them together.",
     noStay: "This resident has no current stay.",
     resident: "Resident",
     dob: "Date of Birth",
