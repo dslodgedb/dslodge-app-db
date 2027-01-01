@@ -923,3 +923,12 @@ fieldset.chip-row > legend { margin-bottom:8px;padding:0 }
 .profile-list + .inline-field { margin-top:16px }
 .tag-admin-list li > .inline { flex-wrap:nowrap }
 @media (max-width:719px) { .tag-admin-list li > .inline { grid-column:1/-1 } }
+
+/* ---- caixas de diálogo ---- */
+label.form { flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 8px;color:var(--ink-2);font-size:.875rem;font-weight:500 }
+label.form > :not(small) { flex:1 1 100%;min-width:0 }
+label.form > small { color:var(--ink-3);font-size:.8125rem;font-weight:400 }
+.dialog-body > label.form + label.form { margin-top:16px }
+.dialog-footer button { white-space:nowrap }
+.form > .tag { align-self:flex-start }
+@media (max-width:719px) { .dialog-footer button { flex:1 1 auto } }

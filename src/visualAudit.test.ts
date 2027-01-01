@@ -52,3 +52,17 @@ describe("auditoria visual: formulários", () => {
     expect(rule(".tag-admin-list li > .inline")).toMatch(/flex-wrap:nowrap/);
   });
 });
+
+describe("auditoria visual: caixas de diálogo", () => {
+  it("campo solto na caixa (label.form) segue o mesmo desenho dos outros campos", () => {
+    expect(rule("label.form")).toMatch(/flex-direction:row;flex-wrap:wrap/);
+    expect(rule("label.form > :not(small)")).toMatch(/flex:1 1 100%/);
+    expect(rule(".dialog-body > label.form + label.form")).toMatch(/margin-top:16px/);
+  });
+  it("texto de botão não quebra em duas linhas no rodapé", () => {
+    expect(rule(".dialog-footer button")).toMatch(/white-space:nowrap/);
+  });
+  it("prévia da etiqueta fica do tamanho da etiqueta", () => {
+    expect(rule(".form > .tag")).toMatch(/align-self:flex-start/);
+  });
+});
