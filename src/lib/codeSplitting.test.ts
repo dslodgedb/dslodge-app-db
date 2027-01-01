@@ -17,4 +17,9 @@ describe("code splitting", () => {
   it("há um Suspense para as rotas lazy", () => {
     expect(app + readFileSync("src/components/Layout.tsx", "utf8")).toMatch(/<Suspense/);
   });
+  it("o gerador de PDF só carrega quando alguém exporta", () => {
+    const reports = readFileSync("src/pages/Reports.tsx", "utf8");
+    expect(reports).toMatch(/import\("@\/lib\/reportPdf"\)/);
+    expect(reports).not.toMatch(/^import (?!type)[^;]*reportPdf/m);
+  });
 });
