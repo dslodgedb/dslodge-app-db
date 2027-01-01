@@ -44,7 +44,7 @@ const RUN_COLUMNS = "id, slot, status, sheet_number, checked_at, performed_by, e
 const RESULT_LABEL: Record<CheckResult, MessageKey> = { seen: "sheet.seen", not_seen: "sheet.notSeen", absent: "sheet.absent" };
 
 const STEP_LABEL: Record<StepState, MessageKey> = {
-  done: "sheet.launched", current: "sheet.pending", late: "sheet.late", next: "home.nextStep", upcoming: "today.stateUpcoming", unknown: "sheet.notOpened",
+  done: "sheet.launched", current: "sheet.pending", late: "sheet.late", next: "home.nextStep", upcoming: "sheet.upcoming", unknown: "sheet.notOpened",
 };
 
 /** Régua dos Check-Ins. Tem relógio próprio: a folha não é redesenhada a cada minuto enquanto alguém digita. */
@@ -52,10 +52,10 @@ function CheckRuler({ slots, runs, day, value, onChange, nameOf }: { slots: stri
   const { t, locale } = useI18n();
   const now = useServerNow();
   const steps = checkSteps(slots, runs, day, now).map((s) => ({
-    key: s.key, state: s.state, label: t("sheet.check", { slot: s.key }), stateLabel: t(STEP_LABEL[s.state]),
-    hint: s.at ? `${formatTime(s.at, locale)} · ${nameOf(s.by)}` : undefined,
+    key: s.key, state: s.state, kicker: t("today.check"), label: s.key, stateLabel: t(STEP_LABEL[s.state]),
+    hint: s.at ? `${formatTime(s.at, locale)} · ${nameOf(s.by)}` : s.state === "late" || s.state === "current" ? t("sheet.notEntered") : s.state === "done" ? undefined : t("sheet.notDue"),
   }));
-  return <StepRuler label={t("sheet.title")} steps={steps} value={value ?? undefined} onChange={onChange} />;
+  return <StepRuler cards label={t("sheet.title")} steps={steps} value={value ?? undefined} onChange={onChange} />;
 }
 
 /** A folha pode ser aberta a partir de 1 hora antes. Acompanha o relógio, como a régua. */
@@ -250,9 +250,7 @@ function SheetView({ onView }: { onView: (v: CheckInView) => void }) {
 
       {loadFailed && <p className="warn-text small-text" role="status">{t("home.rulerFailed")}</p>}
       {runs ? (
-        <div className="card ruler-card">
-          <CheckRuler slots={slots} runs={runs} day={day} value={slot} onChange={setSlot} nameOf={nameOf} />
-        </div>
+        <CheckRuler slots={slots} runs={runs} day={day} value={slot} onChange={setSlot} nameOf={nameOf} />
       ) : !loadFailed && <div className="card"><Skeleton rows={3} label={t("app.loading")} /></div>}
 
       <Notice kind="error">{error}</Notice>

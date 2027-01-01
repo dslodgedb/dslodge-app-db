@@ -962,3 +962,23 @@ label.form > small { color:var(--ink-3);font-size:.8125rem;font-weight:400 }
 .due-list li:has(.button-link) { flex-wrap:wrap;align-items:center }
 .due-list .button-link { flex:none;white-space:nowrap }
 .dialog-header .icon-button { flex:none }
+/* Check-In List: um cartão por horário. Estado em etiqueta (ícone + texto), escolhido com contorno na cor da casa. */
+.step-cards { display:grid;grid-auto-flow:column;grid-auto-columns:minmax(104px,1fr);gap:12px;min-width:0;margin:-2px;padding:2px;overflow-x:auto;scrollbar-width:thin }
+:root[data-theme] #root .step-cards .step { display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:start;gap:2px 8px;height:auto;min-width:0;padding:14px 16px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);box-shadow:none;color:var(--ink);text-align:left;white-space:normal }
+:root[data-theme] #root .step-cards .step:hover { border-color:var(--ink-3) }
+:root[data-theme] #root .step-cards .step[aria-selected="true"] { border-color:var(--hc);box-shadow:inset 0 0 0 1px var(--hc),0 4px 14px rgb(15 23 42 / 8%) }
+.step-cards :is(.step-label,.step-kicker,.step-time) { display:block }
+.step-cards .step-kicker { font-size:.8125rem;line-height:1.25rem;font-weight:400;color:var(--ink-2) }
+.step-cards .step-time { font-size:1.375rem;line-height:1.875rem;font-weight:650 }
+.step-cards .step-state { display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:.75rem;line-height:1;font-weight:600;white-space:nowrap }
+.step-cards .step-state svg { flex:none }
+.step-cards .step.is-done .step-state { background:var(--ok-soft);color:var(--ok) }
+.step-cards .step.is-late .step-state { background:var(--danger-soft);color:var(--danger) }
+.step-cards .step-hint { grid-column:1 / -1;font-size:.75rem;line-height:1.125rem;font-weight:400;color:var(--ink-2);overflow-wrap:anywhere }
+@media (max-width:719px) {
+  .step-cards { gap:8px }
+  :root[data-theme] #root .step-cards .step { grid-template-columns:minmax(0,1fr);justify-items:start;gap:4px;padding:10px }
+  .step-cards .step-kicker { font-size:.75rem;line-height:1rem }
+  .step-cards .step-time { font-size:1.125rem;line-height:1.5rem }
+  .step-cards .step-state { height:22px;padding:0 7px }
+}

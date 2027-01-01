@@ -256,6 +256,13 @@ describe("Check-In List: régua de passos", () => {
     expect(await screen.findByText("The checks could not be loaded. Trying again soon.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start entering" })).toBeNull();
   });
+  it("the Check-Ins are cards: what was not entered says so, and the rest waits", async () => {
+    runs = [run("12:00", { status: "launched" })];
+    await renderSheet();
+    expect(step("12:00").closest(".step-cards")).toBeTruthy();
+    expect(step("18:00").textContent).toContain("Not entered");
+    expect(step("22:00").textContent).toContain("Not due yet");
+  });
   it("No Shows is a separate link, not a step", async () => {
     await renderSheet();
     expect(screen.getByRole("link", { name: "No Shows at 06:30" }).getAttribute("href")).toBe("/no-shows");
