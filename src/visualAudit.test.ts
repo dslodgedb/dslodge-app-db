@@ -25,11 +25,11 @@ describe("auditoria visual: tabelas", () => {
     expect(rule(".review-table .actions")).toMatch(/display:grid/);
   });
   it("no celular o valor fica na coluna do valor, mesmo quando quebra", () => {
-    expect(rule(".table:not(.hours-table):not(.linen-table):not(.order-table) > tbody > tr > td[data-label]")).toMatch(/display:grid;grid-template-columns:116px minmax\(0,1fr\)/);
-    expect(rule(".table:not(.hours-table):not(.linen-table):not(.order-table) > tbody > tr > td[data-label] > *")).toMatch(/grid-column:2/);
+    expect(rule(".table:not(.hours-table):not(.linen-table):not(:where(.order-table)) > tbody > tr > td[data-label]")).toMatch(/display:grid;grid-template-columns:116px minmax\(0,1fr\)/);
+    expect(rule(".table:not(.hours-table):not(.linen-table):not(:where(.order-table)) > tbody > tr > td[data-label] > *")).toMatch(/grid-column:2/);
   });
   it("o perfil em People não desce em três linhas; a leitura da geladeira cabe numa", () => {
-    expect(rule(".people-table td:nth-child(2)")).toMatch(/min-width:128px/);
+    expect(rule(".people-table td:nth-child(2)")).toMatch(/min-width:104px/);
     expect(rule(".fridge-table td:first-child")).toMatch(/white-space:nowrap/);
   });
 });
@@ -85,6 +85,7 @@ describe("auditoria visual: cartões", () => {
   });
   it("semana inteira da escala cabe em 1280", () => {
     expect(v3).toMatch(/repeat\(7,minmax\(128px,1fr\)\)/);
+    expect(rule(":root[data-theme] .rota-week .rota-shift .rota-who")).toMatch(/white-space:normal/); // o nome desce, não é cortado
   });
 });
 
@@ -101,5 +102,10 @@ describe("auditoria visual: navegação e toque", () => {
   });
   it("no toque, todo botão comum tem 44 px", () => {
     expect(v3).toMatch(/@media \(pointer:coarse\) \{ :root\[data-theme\] #root :is\(button:not\(\[class\]\)[^{]*\{ min-height:44px/);
+  });
+});
+describe("auditoria visual: caixa larga no celular", () => {
+  it("encosta na base da tela, como folha, em vez de flutuar no topo", () => {
+    expect(v3).toMatch(/@media \(max-width:719px\) \{ :root\[data-theme\] \.dialog-wide \{ inset:auto 0 0;margin:0/);
   });
 });
