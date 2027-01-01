@@ -432,6 +432,20 @@ input[type="checkbox"], input[type="radio"] { width: 20px; min-height: 20px; hei
 .checkin-ticks.is-inline { display: flex; flex-wrap: wrap; gap: 2mm 7mm; }
 .checkin-ticks li { display: flex; align-items: center; gap: 2.5mm; }
 .checkin-box { flex: none; width: 4.5mm; height: 4.5mm; border: 1px solid #000; }
+/* Segunda folha: recibo no papel timbrado da DRHE (a imagem é a página inteira deles, A4). */
+.receipt-sheet { position: relative; width: 100%; max-width: 194mm; aspect-ratio: 1654 / 2339; margin: 0 auto; overflow: hidden; break-before: page; break-inside: avoid; color: #1f2a5c; }
+.receipt-sheet > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.receipt-body { position: absolute; inset: 25% 10% 8% 12%; line-height: 1.35; }
+:root .print-page .receipt-sheet h1 { margin: 0 0 11mm; font-family: var(--font-ui); font-size: 14pt; font-weight: 600; text-align: center; }
+.receipt-sheet p { margin: 9mm 0; }
+.receipt-sheet dl { display: grid; gap: 5mm; margin: 0 0 11mm; }
+.receipt-sheet dl > div { display: grid; grid-template-columns: 38mm minmax(0, 1fr); align-items: end; }
+.receipt-sheet dt { font-weight: 600; }
+.receipt-sheet dt::after { content: ":"; }
+.receipt-sheet dd { min-height: 1.35em; margin: 0; border-bottom: 1px solid currentColor; overflow-wrap: anywhere; }
+.receipt-sheet .receipt-sign { grid-template-columns: 97mm minmax(0, 1fr); column-gap: 6mm; align-items: end; }
+.receipt-sheet .receipt-sign .receipt-date { grid-template-columns: auto minmax(0, 1fr); gap: 2mm; }
+.receipt-sign > div:not(:last-child) dd { height: 9mm; }
 .print-page .print-header { align-items: center; padding-bottom: 1mm; border-bottom-width: 1px; font-size: 9pt; }
 .print-page .print-header h1 { font-size: 12pt; }
 .print-page .print-number { font-size: 10pt; padding: 1mm 2mm; border-width: 1px; }
