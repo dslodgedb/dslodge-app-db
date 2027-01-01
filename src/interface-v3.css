@@ -336,7 +336,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
   .profile-avatar { grid-row:auto;width:52px;height:52px;font-size:1.125rem }
   .profile-id { grid-row:auto }
   .profile-actions,.profile-logged { grid-column:1 / -1;justify-self:stretch;justify-content:flex-start }
-  .profile-actions > * { flex:1 }
+  .profile-actions > * { flex:1 0 auto }
   .profile-actions .row-menu > button { width:100% }
   .profile-panel-head .filter-search { flex-basis:100% }
   .profile-panel-head .filter-row > select { flex:1;min-width:0 }

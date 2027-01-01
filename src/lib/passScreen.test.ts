@@ -55,6 +55,11 @@ describe("parsePassScreen", () => {
     expect(parsePassScreen(narrow(), TODAY)).toEqual(ROWAN);
     expect(parsePassScreen(screen().map((w) => ({ ...w, x0: w.x0 * 2, x1: w.x1 * 2, y0: w.y0 * 2, y1: w.y1 * 2 })), TODAY)).toEqual(ROWAN);
   });
+  it("letra medida mais baixa (rótulo sem perna, como Last Name) não perde o valor de baixo nem pega o da linha seguinte", () => {
+    const low = (list: OcrWord[]) => list.map((w) => ({ ...w, y1: w.y0 + 9 })); // valor a 2,7 alturas; próximo rótulo a 7,1
+    expect(parsePassScreen(low(screen()), TODAY)).toEqual(ROWAN);
+    expect(parsePassScreen(low(without(screen(), "Ellis")), TODAY)).toEqual({ ...ROWAN, lastName: null });
+  });
   it("a ordem das palavras não importa", () => {
     expect(parsePassScreen([...screen()].reverse(), TODAY)).toEqual(ROWAN);
   });

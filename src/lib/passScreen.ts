@@ -32,14 +32,14 @@ function findLabel(words: OcrWord[], label: string[]): OcrWord[] | null {
   return null;
 }
 
-/** O valor é a linha logo abaixo do rótulo, sem invadir a coluna ao lado. */
+/** O valor é a linha logo abaixo do rótulo (no PASS, a 2,0–2,4 alturas de letra; o rótulo seguinte, a 5,4), sem invadir a coluna ao lado. */
 function valueUnder(words: OcrWord[], label: OcrWord[]): OcrWord[] {
   const [first] = label;
   const last = label[label.length - 1];
   const height = Math.max(...label.map((w) => w.y1 - w.y0));
   const nextColumn = rightOf(words, last)[0]?.x0 ?? Infinity;
   const below = words
-    .filter((w) => w.y0 > first.y0 + height / 2 && middle(w) - middle(first) <= height * 2.5 && w.x0 >= first.x0 - height / 2 && w.x0 < nextColumn - height / 2)
+    .filter((w) => w.y0 > first.y0 + height / 2 && middle(w) - middle(first) <= height * 3.5 && w.x0 >= first.x0 - height / 2 && w.x0 < nextColumn - height / 2)
     .sort((a, b) => a.y0 - b.y0);
   return below.filter((w) => sameLine(w, below[0])).sort((a, b) => a.x0 - b.x0);
 }
