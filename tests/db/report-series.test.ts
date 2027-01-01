@@ -60,6 +60,15 @@ describe("report_series", () => {
     expect(own).toEqual([0, 1, 1, 1, 2, 2, 2]);
   });
 
+  it("a ocupação média conta hoje mesmo antes das 23:00 e é a média da série", async () => {
+    await admit("AMIENS", 3); await admit("AMIENS", 1);
+    await db.as(manager);
+    expect(Number((await report(0, 1, [amiens])).occupancy.average_occupancy)).toBe(2);
+    const rows = await series(3, 20, [amiens]);
+    expect(rows.map((r) => r.occupied)).toEqual([1, 1, 2, 2]);
+    expect(Number((await report(3, 20, [amiens])).occupancy.average_occupancy)).toBe(1.5);
+  });
+
   it("dia que ainda não chegou não aparece; período inteiro no futuro vem vazio", async () => {
     await db.as(manager);
     expect(await series(1, 10, [amiens])).toHaveLength(2);

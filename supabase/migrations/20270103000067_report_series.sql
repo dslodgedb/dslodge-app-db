@@ -174,9 +174,9 @@ begin
       'protected_by_absence', (select count(*) from public.stays_present_at_any(p_lodges, v_until - interval '1 second') s
                                where (public.active_absence(s.id, v_until - interval '1 second')).id is not null),
       'average_occupancy', coalesce((
-        select round(avg((select count(*) from public.stays_present_at_any(p_lodges, public.slot_instant(d::date, '23:00')))), 1)
+        select round(avg((select count(*) from public.stays_present_at_any(p_lodges, least(public.slot_instant(d::date, '23:00'), now())))), 1)
         from generate_series(v_d1, v_d2 - 1, interval '1 day') d
-        where public.slot_instant(d::date, '23:00') <= now()), 0),
+        where d::date <= public.operational_day(now())), 0),
       'admissions', (select count(*) from public.report_details_period(p_lodges, p_from, p_to, 'occupancy.admissions')),
       'outs', (select count(*) from public.report_details_period(p_lodges, p_from, p_to, 'occupancy.outs')),
       'bed_changes', (select count(*) from public.report_details_period(p_lodges, p_from, p_to, 'occupancy.bed_changes'))
