@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Lock, Printer } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { formatNamedDate } from "@/lib/time";
 import { residentName } from "@/lib/types";
@@ -7,12 +7,12 @@ import { initials } from "@/components/StaffPicker";
 import { RowMenu, type RowMenuItem } from "@/components/residents/RowMenu";
 import type { Resident, Stay, StayEpisode } from "./types";
 
-export function ProfileHeader({ resident, open, episode, houseName, finalWarning, finalOnRecord, fromFormer, menu, onChangeBed, onReadmit }: {
+export function ProfileHeader({ resident, open, episode, houseName, finalWarning, finalOnRecord, fromFormer, menu, checkInSheetTo, onChangeBed, onReadmit }: {
   resident: Resident; open: Stay | null; finalWarning: boolean; finalOnRecord: boolean; fromFormer: boolean; menu: RowMenuItem[];
   /** A estadia atual ou, para quem já saiu, a última. */
   episode: StayEpisode | null; houseName: (id: string) => string;
   /** Ausentes quando a conta não pode ou não se aplica. */
-  onChangeBed?: () => void; onReadmit?: () => void;
+  checkInSheetTo?: string; onChangeBed?: () => void; onReadmit?: () => void;
 }) {
   const { t } = useI18n();
   const house = episode && houseName(episode.beds[0].lodge_id);
@@ -33,6 +33,7 @@ export function ProfileHeader({ resident, open, episode, houseName, finalWarning
         )}
       </div>
       <div className="profile-actions">
+        {checkInSheetTo && <Link className="button-link" to={checkInSheetTo} target="_blank"><Printer size={16} aria-hidden="true" /> {t("checkin.print")}</Link>}
         {onChangeBed && <button type="button" onClick={onChangeBed}>{t("residents.transfer")}</button>}
         {onReadmit && <button type="button" className="primary" onClick={onReadmit}>{t("residents.readmit")}</button>}
         {menu.length > 0 && <RowMenu label={t("residents.moreFor", { name: residentName(resident) })} text={t("profile.moreActions")} items={menu} />}

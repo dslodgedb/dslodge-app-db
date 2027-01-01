@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 type Stay = Record<string, unknown>;
 let stays: Stay[] = [];
+let canWrite: (lodge: string) => boolean = () => true;
 let linen: { week_start: string; lodge_id: string; bed_label: string; items: string[] }[] = [];
 const rpc = vi.fn(async (name: string, _args?: unknown) => {
   if (name === "open_resident_profile") {
@@ -27,7 +28,7 @@ const beds = [
 ];
 vi.mock("@/lib/useOccupancy", () => ({ useOccupancy: () => ({ beds, loading: false, error: null, reload: vi.fn() }) }));
 vi.mock("@/auth/AuthProvider", () => ({
-  useAuth: () => ({ lodges: [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }, { id: "c", code: "CONNOLLY", name: "Connolly", short_name: "Connolly" }], canWriteLodge: () => true, isManagement: true, post: null }),
+  useAuth: () => ({ lodges: [{ id: "a", code: "AMIENS", name: "Amiens St.", short_name: "Amiens" }, { id: "c", code: "CONNOLLY", name: "Connolly", short_name: "Connolly" }], canWriteLodge: (id: string) => canWrite(id), isManagement: true, post: null }),
 }));
 
 import { I18nProvider } from "@/i18n";
@@ -50,8 +51,27 @@ const stay = (over: Stay = {}): Stay => ({
   id: "s1", lodge_id: "a", lodge_code: "AMIENS", room_code: "1", room_kind: "room", bed_number: 1, bed_label: "1A", status: "active",
   admitted_at: "2026-11-01T10:00:00Z", ended_at: null, end_reason: null, out_reason: null, out_decided_at: null, out_decided_by_name: null, version: 1, ...over,
 });
-beforeEach(() => { stays = []; linen = []; });
+beforeEach(() => { canWrite = () => true; stays = []; linen = []; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("Perfil: folha de Check-In", () => {
+  it("aparece para quem escreve na casa da estadia; não para a outra casa nem para ex-residente", async () => {
+    stays = [stay()];
+    show();
+    expect((await screen.findByRole("link", { name: "Print check-in sheet" })).getAttribute("href")).toBe("/residents/r1/check-in-sheet");
+    cleanup();
+    canWrite = (lodge) => lodge === "c";
+    show();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Print check-in sheet" })).toBeNull();
+    cleanup();
+    canWrite = () => true;
+    stays = [stay({ status: "ended", ended_at: "2026-11-05T10:00:00Z", end_reason: "out" })];
+    show();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Print check-in sheet" })).toBeNull();
+  });
+});
 
 describe("Perfil: cama", () => {
   it("mostra a etiqueta da cama atual e o botão 'Change bed'", async () => {

@@ -170,6 +170,7 @@ function Profile({ id }: { id: string }) {
         finalWarning={fwActive}
         finalOnRecord={fwOnRecord}
         fromFormer={(location.state as { from?: string } | null)?.from === "former"}
+        checkInSheetTo={canWriteHere ? `/residents/${id}/check-in-sheet` : undefined}
         onChangeBed={canWriteHere ? () => setAction("transfer") : undefined}
         onReadmit={canReadmit ? () => setAction("readmit") : undefined}
         menu={[

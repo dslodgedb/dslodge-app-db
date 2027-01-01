@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const person = { id: "r1", first_name: "Rowan", last_name: "Ellis", date_of_birth: "1986-05-08" as string | null, pass_id: "900123", notes: null };
+const stay = (o = {}) => ({ id: "s1", lodge_id: "a", lodge_code: "AMIENS", bed_label: "1A", status: "active", admitted_at: "2027-01-02T23:30:00Z", ended_at: null, end_reason: null, out_reason: null, transfer_from_stay_id: null, ...o });
+let answer: { data: unknown; error: unknown };
+const rpc = vi.fn(async (_name: string, _args: unknown) => answer);
+vi.mock("@/lib/supabase", () => ({ supabaseConfigured: true, supabase: { rpc: (n: string, a: unknown) => rpc(n, a) } }));
+import { I18nProvider } from "@/i18n";
+import { CheckInSheet } from "./CheckInSheet";
+
+const print = vi.fn();
+const set = (stays: unknown[], resident = person) => { answer = { data: { resident, stays }, error: null }; };
+const show = () => render(<I18nProvider><MemoryRouter initialEntries={["/residents/r1/check-in-sheet"]}><Routes><Route path="/residents/:id/check-in-sheet" element={<CheckInSheet />} /></Routes></MemoryRouter></I18nProvider>);
+const lines = (block: string) => Object.fromEntries([...document.querySelectorAll(`.${block} dt`)].map((x) => [x.textContent, x.nextElementSibling!.textContent]));
+const value = (label: string) => lines("checkin-fields")[label];
+beforeEach(() => { window.print = print; set([stay()]); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe("folha de Check-In", () => {
+  it("Amiens: preenche os dados do residente e deixa o telefone em branco", async () => {
+    show();
+    await screen.findByText("New Resident Check-In Sheet");
+    expect(rpc).toHaveBeenCalledWith("open_resident_profile", { p_resident: "r1" });
+    expect(screen.getByText("47/48 Amiens St")).toBeTruthy();
+    expect(["Resident", "Date of Birth", "PASS ID", "Room Number", "Date", "Contact Number"].map(value)).toEqual(["Rowan Ellis", "08/05/1986", "900123", "1A", "02/01/2027", ""]);
+    expect(screen.getByRole("img").getAttribute("src")).toBe("/check-in/amiens.jpg");
+    expect(document.querySelector(".print-page style")!.textContent).toContain("A4 portrait");
+  });
+  it("tudo o que se preenche à mão sai em branco", async () => {
+    const { container } = show();
+    await screen.findByText("New Resident Check-In Sheet");
+    for (const text of ["DRHE Guideline Sheet", "DRHE Booklet Received", "Fire Evacuation Procedure", "47/48 Amiens House Rules and Accommodation Standards Policy",
+      "Physical Disability", "Intellectual Disability", "Visual Difficulties", "Hearing Difficulties", "Towel", "Blanket", "Pillow", "Pillow Case", "Bed Sheet", "Mug"]) expect(screen.getByText(text)).toBeTruthy();
+    const boxes = [...container.querySelectorAll(".checkin-box")];
+    expect(boxes).toHaveLength(14);
+    expect(boxes.every((b) => b.textContent === "")).toBe(true);
+    expect(screen.getByText("Please sign below")).toBeTruthy();
+    expect(lines("checkin-sign")).toEqual({ Resident: "", Staff: "" });
+  });
+  it("Connolly: mesmo modelo com o nome da casa, sem nada de Amiens", async () => {
+    set([stay({ lodge_id: "c", lodge_code: "CONNOLLY", bed_label: "9A" })]);
+    const { container } = show();
+    expect(await screen.findByText("Connolly Lodge")).toBeTruthy();
+    expect(screen.getByText("Connolly Lodge House Rules and Accommodation Standards Policy")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/amiens/i);
+    expect(screen.queryByRole("img")).toBeNull();
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+  });
+  it("troca de cama na mesma estadia: cama nova, data da entrada", async () => {
+    set([stay({ status: "ended", ended_at: "2027-01-05T10:00:00Z", end_reason: "transfer" }), stay({ id: "s2", bed_label: "4C", admitted_at: "2027-01-05T10:00:00Z", transfer_from_stay_id: "s1" })]);
+    show();
+    await screen.findByText("4C");
+    expect(value("Date")).toBe("02/01/2027");
+  });
+  it("sem nascimento, a linha fica em branco", async () => {
+    set([stay()], { ...person, date_of_birth: null });
+    show();
+    await screen.findByText("Rowan Ellis");
+    expect(value("Date of Birth")).toBe("");
+  });
+  it("sem estadia atual ou com falha, explica e não imprime", async () => {
+    set([stay({ status: "ended", ended_at: "2027-01-05T10:00:00Z", end_reason: "out" })]);
+    show();
+    expect(await screen.findByText("This resident has no current stay.")).toBeTruthy();
+    cleanup();
+    answer = { data: null, error: { message: "network" } };
+    show();
+    expect(await screen.findByRole("button")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(print).not.toHaveBeenCalled();
+  });
+  it("imprime uma vez só, depois do logo (ou se o logo falhar)", async () => {
+    show();
+    const logo = await screen.findByRole("img");
+    await new Promise((r) => setTimeout(r, 450));
+    expect(print).not.toHaveBeenCalled();
+    fireEvent.load(logo);
+    fireEvent.error(logo);
+    await new Promise((r) => setTimeout(r, 450));
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+});
