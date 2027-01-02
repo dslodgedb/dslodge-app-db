@@ -30,6 +30,7 @@ const Linen = page(() => import("@/pages/Linen"), "Linen");
 const LinenPrint = page(() => import("@/pages/LinenPrint"), "LinenPrint");
 const CheckInSheet = page(() => import("@/pages/CheckInSheet"), "CheckInSheet");
 const PurchasesPrint = page(() => import("@/pages/PurchasesPrint"), "PurchasesPrint");
+const Procedures = page(() => import("@/pages/Procedures"), "Procedures");
 const Notifications = page(() => import("@/pages/Notifications"), "Notifications");
 const Warnings = page(() => import("@/pages/Warnings"), "Warnings");
 const BedMap = page(() => import("@/pages/BedMap"), "BedMap");
@@ -122,6 +123,7 @@ function Gate() {
         <Route path="dinner" element={<Dinner />} />
         <Route path="laundry" element={<Laundry />} />
         <Route path="linen" element={<Linen />} />
+        <Route path="procedures" element={<Procedures />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="continuity" element={<Continuity />} />
         {isManagement && <Route path="rota" element={<Rota />} />}

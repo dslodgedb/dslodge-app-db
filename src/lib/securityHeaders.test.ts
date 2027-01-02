@@ -30,6 +30,7 @@ describe("cabeçalhos de segurança", () => {
     expect(dir("font-src")).toContain("'self'");
     expect(dir("img-src")).toContain("data:");
   });
+  it("vídeos só do próprio site e do Supabase (Procedures)", () => expect(dir("media-src")).toBe("media-src 'self' https://*.supabase.co"));
   it("Permissions-Policy desliga câmera, microfone e geolocalização", () => {
     const p = h["permissions-policy"] ?? "";
     for (const f of ["camera", "microphone", "geolocation"]) expect(p).toContain(`${f}=()`);

@@ -982,3 +982,40 @@ label.form > small { color:var(--ink-3);font-size:.8125rem;font-weight:400 }
   .step-cards .step-time { font-size:1.125rem;line-height:1.5rem }
   .step-cards .step-state { height:22px;padding:0 7px }
 }
+
+/* ---- Procedures: material escrito, aulas em linhas e o vídeo na própria página ---- */
+.proc-head { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1rem }
+.procedures :is(.proc-head,.proc-group,.proc-text) :is(h2,h3) { margin:0;font-weight:600;letter-spacing:0 }
+.procedures .proc-head h2 { font-size:1rem;line-height:1.5rem;min-width:0 }
+.procedures :is(.proc-group,.proc-text) h3 { font-size:.8125rem;line-height:1.125rem;color:var(--ink-2) }
+.procedures ul:not(.proc-remember ul) { margin:0;padding:0;list-style:none }
+.proc-written,.proc-lessons,.proc-player { display:grid;gap:1rem;min-width:0 }
+.proc-docs { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.5rem }
+.proc-doc { display:flex;align-items:center;gap:.75rem;min-height:56px;padding:.5rem .75rem;border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);text-decoration:none }
+.proc-doc svg { flex:none;color:var(--ink-2) }
+.proc-doc-text { flex:1;min-width:0;display:grid }
+.proc-doc b { font-weight:600 }
+.proc-doc small { font-size:.8125rem;line-height:1.125rem;color:var(--ink-2) }
+.proc-lessons .filter-search { flex:0 1 18rem;border-radius:8px }
+.proc-group { display:grid;gap:.5rem }
+.proc-group ul { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.5rem }
+:root[data-theme] #root .proc-card { display:flex;align-items:center;justify-content:flex-start;gap:.75rem;width:100%;min-height:52px;padding:.5rem .75rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);box-shadow:none;color:var(--ink);text-align:left }
+.proc-play { flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--hc-soft);color:var(--hc) }
+.proc-name { flex:1;min-width:0;font-weight:500 }
+.proc-time { flex:none;font-size:.8125rem;color:var(--ink-2);font-variant-numeric:tabular-nums }
+:root[data-theme] #root .proc-card[aria-current] { border-color:var(--hc);box-shadow:inset 0 0 0 1px var(--hc) }
+:root[data-theme] #root :is(.proc-doc,.proc-card:not([aria-current])):hover { border-color:var(--ink-3) }
+.proc-player { scroll-margin-top:72px }
+.proc-player:focus { outline:none }
+.proc-stage { display:grid;gap:1rem 1.5rem;align-items:start }
+.proc-video { display:grid;align-content:center;min-width:0;aspect-ratio:16/9 }
+.proc-video video { display:block;width:100%;height:100%;border-radius:8px;background:#fff7ea }
+.proc-text { display:grid;gap:.5rem;min-width:0 }
+.proc-text :is(ol,ul) { display:grid;gap:.5rem;margin:0;padding-left:1.25rem }
+.proc-remember { display:grid;gap:.5rem;margin-top:.5rem;padding:.75rem 1rem;border-radius:8px;background:var(--surface-2) }
+@media (min-width:1100px) { .proc-stage { grid-template-columns:minmax(0,1.9fr) minmax(15rem,1fr) } }
+@media (max-width:719px) {
+  .proc-lessons .filter-search { flex:1 1 100%;min-height:44px }
+  :root[data-theme] .procedures .proc-head .tab { min-height:44px }
+  :root[data-theme] #root .proc-player .icon-button { flex:none;width:44px;min-height:44px }
+}

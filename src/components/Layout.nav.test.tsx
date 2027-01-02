@@ -53,6 +53,11 @@ describe("menu lateral em módulos", () => {
     expect(within(menu).queryByText("Overview")).toBeNull();
     expect(menu.querySelector(".nav-group")!.classList.contains("is-open")).toBe(true);
   });
+  it("Procedures is always in sight, for every account", async () => {
+    expect(GROUPS[0].items.map((i) => i.to)).toEqual(["/", "/tasks", "/procedures", "/notifications"]);
+    role = "station"; window.localStorage.setItem("nav.open", "[]"); show("/");
+    expect((await screen.findAllByRole("link", { name: "Procedures" })).length).toBeGreaterThan(0);
+  });
   it("Roster sits in Operations and only for management", async () => {
     expect(GROUPS.find((g) => g.label === "nav.groupOccurrences")!.items.map((i) => i.to)).toEqual(["/handover", "/maintenance", "/rota"]);
     show("/");
@@ -62,7 +67,7 @@ describe("menu lateral em módulos", () => {
     expect(screen.queryByRole("link", { name: /Roster/ })).toBeNull();
   });
   it("every route that existed before is still in the menu", () => {
-    expect(GROUPS.flatMap((g) => g.items.map((i) => i.to)).sort()).toEqual(["/", "/tasks", "/notifications", "/residents", "/sheet", "/absences", "/no-shows", "/warnings", "/beds", "/continuity", "/handover", "/maintenance", "/fridge", "/deliveries", "/dinner", "/laundry", "/linen", "/rota", "/purchases", "/price-history", "/hours", "/vacations", "/reports", "/users", "/audit", "/settings"].sort());
+    expect(GROUPS.flatMap((g) => g.items.map((i) => i.to)).sort()).toEqual(["/", "/tasks", "/procedures", "/notifications", "/residents", "/sheet", "/absences", "/no-shows", "/warnings", "/beds", "/continuity", "/handover", "/maintenance", "/fridge", "/deliveries", "/dinner", "/laundry", "/linen", "/rota", "/purchases", "/price-history", "/hours", "/vacations", "/reports", "/users", "/audit", "/settings"].sort());
   });
   it("only overdue checks are red; the other counts are neutral", async () => {
     show("/handover");

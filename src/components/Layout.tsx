@@ -4,7 +4,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { transitionKind, type TransitionKind } from "@/lib/transition";
 import {
-  BedDouble, Layers, Settings2, ListChecks, ClipboardCheck, Eye, History, House, LayoutGrid, NotebookPen, Plane, ScrollText,
+  BedDouble, Layers, Settings2, ListChecks, ClipboardCheck, Eye, GraduationCap, History, House, LayoutGrid, NotebookPen, Plane, ScrollText,
   Bell, Search, PanelLeftClose, PanelLeftOpen, CalendarDays, FileText, ChartColumn, ChevronDown, ShieldAlert, ShoppingCart, Timer, TrendingUp, TreePalm, Shirt, Thermometer, Truck, UserX, Users, UtensilsCrossed, Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -38,6 +38,7 @@ export const GROUPS: Group[] = [
     items: [
       { to: "/", label: "nav.today", icon: House },
       { to: "/tasks", label: "nav.tasks", icon: ListChecks },
+      { to: "/procedures", label: "nav.procedures", icon: GraduationCap },
       { to: "/notifications", label: "nav.notifications", icon: Bell, managementOnly: true },
     ],
   },
