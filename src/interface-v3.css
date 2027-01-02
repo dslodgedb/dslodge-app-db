@@ -692,6 +692,7 @@ a.mention-hl:hover { text-decoration:underline;text-underline-offset:3px }
 .dinner-totals { min-height:48px;align-items:center;gap:8px 32px;margin:0 0 16px }
 :root[data-theme] .dinner-totals .big-number { font-size:1.5rem;line-height:1.875rem }
 :root[data-theme] .took-btn { min-height:44px }
+:root[data-theme] button.took-btn.is-on:not(.primary) { background:var(--ok);color:var(--surface) }
 :root[data-theme] .dinner-list .task-item:not(.no-check) { grid-template-columns:56px minmax(0,1fr) auto;align-items:center }
 
 .machine { border-radius:12px;gap:4px }
